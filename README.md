@@ -116,8 +116,11 @@ the marks its texts mostly give it:
 - only adding: a letter the rules choose (ꦟ in *kanthil*) stays.
 
 Ta and da mahaprana (ꦡ ꦣ) are not learned: the texts write them for tha and dha (ꦛ ꦝ, PUJL th
-dh) as a variant (*dhateng* with ꦣ 387 times, with ꦝ 2,529). Names in the old spelling keep it in
-Latin and are written in aksara as they are said: *Soekarno* ꦱꦸꦏꦂꦤꦺꦴ.
+dh) as a variant (*dhateng* with ꦣ 387 times, with ꦝ 2,529). Names keep their spelling in Latin
+and are written in aksara as they are said: the old spelling (*Soekarno* ꦱꦸꦏꦂꦤ), and -o for the
+[ɔ] that PUJL writes a, in the last syllables or all of them, where the aksara texts (or else
+Latin text) write the name with a at least ten times as often (*Prabowo* ꦥꦿꦧꦮ, *Joko Widodo*
+ꦗꦏꦮꦶꦢꦢ, *Wonosobo* ꦮꦤꦱꦧ). A name they do not know is left as written (*Kartosuwiryo*).
 
 Of the aksara pages one in eight is held out; on its words (`python tools/evaluate_annotate.py
 <held-out file>`), 97.9% are given the marks their page has or, mostly, none where it has none;

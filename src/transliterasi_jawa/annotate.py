@@ -18,8 +18,10 @@ letter-for-letter Latin of the aksara.
   takes murda on every letter that has one (KAJ p. 4, c), an ordinary person's name on its first
   (p. 4, d), through the transforms' marks ʺ and ʹ. In Traditional, the texts' own marks for a word
   come first.
-- **Names in the old spelling** (*Soekarno*, which PUJL keeps) are written in aksara as they are
-  said: *Sukarno*.
+- **Names are written in aksara as they are said**, though the Latin keeps their spelling: the
+  old spelling (*Soekarno*: *Sukarno*), and -o for the a that is said [ɔ] (*Prabowo*: *Prabawa*
+  ꦥꦿꦧꦮ, *Joko Widodo*: *Jaka Widada*), where the aksara texts, or else Latin text, write the
+  name with a far more often.
 """
 
 from __future__ import annotations
@@ -30,6 +32,8 @@ from collections import Counter, defaultdict
 from functools import cache
 
 from transliterasi_jawa.lexicon import DATA, key
+from transliterasi_jawa.lexicon import default as default_lexicon
+from transliterasi_jawa.normalize import final_a, recase
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, TO_AKSARA, TO_JGST, run
 
 # A marked letter and the letter it marks, decomposed.
@@ -155,6 +159,7 @@ def murda_classes() -> dict[str, str]:
                 if kind.strip() not in MURDA_MARK:
                     raise ValueError(f"murda.tsv: {word}: {kind!r} is neither revered nor name")
                 out[key(word)] = kind.strip()
+                out[key(pronounced(word))] = kind.strip()  # Prabowo is written Prabawa
     return out
 
 
@@ -197,16 +202,43 @@ def learned(pujl_word: str) -> str | None:
     return best
 
 
+A_SHARE = 10  # how many times more often the texts must write a name with a than with o
+A_MIN = 3  # and how often at least, in aksara (in Latin, A_MIN * 10)
+
+
+def aksara_count(k: str) -> int:
+    return sum(spellings().get(k, {}).values())
+
+
+def latin_count(k: str) -> int:
+    entry = default_lexicon().get(k)
+    return entry.count if entry else 0
+
+
 def pronounced(word: str) -> str:
-    """A name in the old spelling as it is said: Soekarno → Sukarno (dj tj oe → j c u, and j
-    → y). Other words are returned as they are."""
-    if not re.search(r"dj|tj|oe", word, re.I):
-        return word
-    out = re.sub("(?i)oe", lambda m: "U" if m.group()[0].isupper() else "u", word)
-    out = re.sub("(?i)tj", lambda m: "C" if m.group()[0].isupper() else "c", out)
-    out = re.sub("(?i)dj", lambda m: "\0" if m.group()[0].isupper() else "\1", out)
-    out = out.replace("j", "y").replace("J", "Y").replace("\0", "J").replace("\1", "j")
-    return out
+    """A name as it is said, for aksara: the old spelling (Soekarno → Sukarno: dj tj oe → j c u,
+    and j → y), and final -o for [ɔ], which PUJL writes a, with the o before it or every o
+    (Prabowo → Prabawa, Widodo → Widada, Wonosobo → Wanasaba), where the aksara texts write the a far more often than the o
+    (A_SHARE), or else Latin text does. Lowercase words, which the normalizer has seen to, and
+    other words are returned as they are."""
+    out = word
+    if re.search(r"dj|tj|oe", word, re.I):
+        out = re.sub("(?i)oe", lambda m: "U" if m.group()[0].isupper() else "u", out)
+        out = re.sub("(?i)tj", lambda m: "C" if m.group()[0].isupper() else "c", out)
+        out = re.sub("(?i)dj", lambda m: "\0" if m.group()[0].isupper() else "\1", out)
+        out = out.replace("j", "y").replace("J", "Y").replace("\0", "J").replace("\1", "j")
+    k = out.lower()
+    if not out[:1].isupper() or k != key(out) or not k.endswith("o"):
+        return out
+    best = None
+    for count, least in ((aksara_count, A_MIN), (latin_count, A_MIN * 10)):
+        own = count(k)
+        found = [(count(c), c) for c in dict.fromkeys(final_a(k) + [k.replace("o", "a")])]
+        found = [(n, c) for n, c in found if n >= least and n >= A_SHARE * own]
+        if found:
+            best = max(found)[1]
+            break
+    return recase(best, out) if best else out
 
 
 def to_aksara(pujl: str, traditional: bool = False) -> str:

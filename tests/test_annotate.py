@@ -25,9 +25,18 @@ def test_learned():
 
 
 def test_pronounced():
-    assert annotate.pronounced("Soekarno") == "Sukarno"
+    assert annotate.pronounced("Soekarno") == "Sukarna"  # said [sukarn\u0254]
     assert annotate.pronounced("Djojohadikoesoemo") == "Joyohadikusumo"
     assert annotate.pronounced("Jawa") == "Jawa"
+    # -o for [\u0254] in a name, where the texts write a: Prabowo is Prabawa in aksara
+    assert annotate.pronounced("Prabowo") == "Prabawa"
+    assert annotate.pronounced("Widodo") == "Widada"
+    assert annotate.pronounced("Wonosobo") == "Wanasaba"
+    assert annotate.pronounced("Soeharto") == "Suharta"
+    # but not a word the texts write with o, nor a name they do not know
+    assert annotate.pronounced("Loro") == "Loro"
+    assert annotate.pronounced("Ronaldo") == "Ronaldo"
+    assert latin_to_aksara("Pak Prabowo") == "\ua9a5\ua98f\ua9c0\ua9a5\ua9bf\ua9a7\ua9ae"
 
 
 def test_to_aksara():
