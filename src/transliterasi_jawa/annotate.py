@@ -12,7 +12,12 @@ letter-for-letter Latin of the aksara.
   choose (*ṇ* in *kaṇṭil*) is never taken away, and a word whose texts spell it otherwise in
   any other way (other letters) takes nothing from them. Ta and da mahaprana (ꦡ ꦣ) are not
   learned: the texts write them for tha and dha (ꦛ ꦝ, PUJL th dh), as a variant.
-- **Simplified.** Only swara, as `ˆ` before the word: Simplified writes no murda.
+- **Simplified.** Only swara, as `ˆ` before the word: the texts' murda are not KAJ's Simplified
+  murda, which is for names held in honour (KAJ pp. 4-5).
+- **Murda for names** (both spellings), as the owner sets it in `data/murda.tsv`: a revered name
+  takes murda on every letter that has one (KAJ p. 4, c), an ordinary person's name on its first
+  (p. 4, d), through the transforms' marks ʺ and ʹ. In Traditional, the texts' own marks for a word
+  come first.
 - **Names in the old spelling** (*Soekarno*, which PUJL keeps) are written in aksara as they are
   said: *Sukarno*.
 """
@@ -133,6 +138,35 @@ def overrides() -> dict[str, str | None]:
     return out
 
 
+MURDA_MARK = {"revered": "\u02ba", "name": "\u02b9"}  # ʺ and ʹ, read by the transforms
+
+
+@cache
+def murda_classes() -> dict[str, str]:
+    """The owner's murda for names (`data/murda.tsv`: word, then `revered` for every letter that
+    has a murda, or `name` for the first only; `#` starts a comment)."""
+    out: dict[str, str] = {}
+    path = DATA / "murda.tsv"
+    if path.exists():
+        for line in path.read_text().splitlines():
+            line = line.split("#", 1)[0].rstrip()
+            if line:
+                word, kind = line.split("\t")[:2]
+                if kind.strip() not in MURDA_MARK:
+                    raise ValueError(f"murda.tsv: {word}: {kind!r} is neither revered nor name")
+                out[key(word)] = kind.strip()
+    return out
+
+
+def murda_mark(pujl_word: str) -> str:
+    """ʺ or ʹ for a capitalized word in `data/murda.tsv`, else nothing: *budi* "mind" is not the
+    name *Budi*."""
+    if not pujl_word[:1].isupper():
+        return ""
+    kind = murda_classes().get(key(pujl_word))
+    return MURDA_MARK[kind] if kind else ""
+
+
 def marked(pujl_word: str) -> str | None:
     """The word's JGST with the marks its aksara texts mostly give it, or None if they give it
     none, or are too few or too divided to say. The owner's decisions (`overrides`) come first."""
@@ -179,14 +213,15 @@ def to_aksara(pujl: str, traditional: bool = False) -> str:
     """PUJL to aksara, with the marks aksara texts give each word."""
     pujl = WORD.sub(lambda m: pronounced(m.group()), pujl)
     if not traditional:
-        def swara_mark(m: re.Match) -> str:
+        def marks(m: re.Match) -> str:
             w = m.group()
             j = marked(w)
             if j and VOWEL.match(j) and not VOWEL.match(run(TO_JGST, w.lower())):
-                return "\u02c6" + w
-            return w
-        return run(TO_AKSARA, WORD.sub(swara_mark, pujl))
-    jgst = run(TO_JGST, pujl)
+                return murda_mark(w) + "\u02c6" + w
+            return murda_mark(w) + w
+        return run(TO_AKSARA, WORD.sub(marks, pujl))
+    # The texts' marks for a word come first; the owner's murda for names where they give none.
+    jgst = run(TO_JGST, WORD.sub(lambda m: m.group() if marked(m.group()) else murda_mark(m.group()) + m.group(), pujl))
     at = 0
     for m in WORD.finditer(pujl):
         better = marked(m.group())

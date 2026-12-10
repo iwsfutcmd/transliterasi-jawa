@@ -108,7 +108,7 @@ spellings: `data/aksara.tsv`. [annotate.py](src/transliterasi_jawa/annotate.py) 
 the marks its texts mostly give it:
 
 - in **Traditional** spelling, murda and mahaprana letters (ꦑ ꦓ ꦖ ꦙ ꦟ ꦜ ꦞ ꦦ ꦨ ꦯ ꦰ ꦘ), long
-  vowels and swara; in **Simplified**, swara only (it writes no murda);
+  vowels and swara; in **Simplified**, their swara only (its murda is another matter, below);
 - only where the spelling is the rules' but for marks, cecak inside a word and doubling aside
   (old books write both), and where the mark is the majority's (two thirds for swara, since
   native words take ha): *Pakubuwana*, *Surakarta*, *Sinuhun*, *Semar*, *Ramayana* (ā),
@@ -129,6 +129,14 @@ has them on 88%; of the marks on the pages, 58% are given.
 marks, none or another spelling, for review by eye. The owner's decisions go in
 `data/marks_override.tsv` (word, then the JGST to use, or `-` for none) and come before what the
 texts say.
+
+**Murda for names.** KAJ (pp. 4-5) allows murda, in Simplified too, for the name of God and of
+people, places and things held in honour, and on the first letter only for an ordinary person's
+name; it is never required. Which name is which is the owner's call, in `data/murda.tsv`: a word,
+then `revered` or `name`. annotate.py puts the transforms' marks before such a word when it is
+capitalized (ʺ revered, ʹ name; *budi* "mind" is not *Budi*): *Sinuhun Pakubuwana* with
+*Pakubuwana* revered is ꦱꦶꦤꦸꦲꦸꦤ꧀ꦦꦑꦸꦨꦸꦮꦟ in Simplified. In Traditional, the texts' marks for a word
+come first, and the owner's murda applies where they give none.
 
 ## Data
 

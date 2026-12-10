@@ -51,3 +51,19 @@ def test_overrides(tmp_path, monkeypatch):
         assert annotate.marked("Pakubuwana") == "p\u0323a\u1e33u\u1e05uwa\u1e47a"
     finally:
         annotate.overrides.cache_clear()
+
+
+def test_murda_for_names(tmp_path, monkeypatch):
+    (tmp_path / "murda.tsv").write_text("# the owner's choices\nPakubuwana\trevered\nBudi\tname\n")
+    monkeypatch.setattr(annotate, "DATA", tmp_path)
+    annotate.murda_classes.cache_clear()
+    try:
+        # Simplified: every murda of a revered name, the first of an ordinary one
+        assert "\ua9a6\ua991\ua9b8\ua9a8\ua9b8\ua9ae\ua99f" in annotate.to_aksara("Sinuhun Pakubuwana")
+        assert annotate.to_aksara("Budi Harja").startswith("\ua9a8\ua9b8\ua9a2\ua9b6")
+        # Traditional: the same where the texts give a word no marks of their own
+        assert annotate.to_aksara("Budi Harja", traditional=True).startswith("\ua9a8")
+        # Only a name: budi "mind" is not Budi
+        assert "\ua9a8" not in annotate.to_aksara("budi luhur")
+    finally:
+        annotate.murda_classes.cache_clear()

@@ -39,7 +39,9 @@ transforms). See [README.md](README.md).
   `python tools/evaluate_normalize.py [--show N]` (normalizer), `python tools/evaluate_annotate.py
   <held-out file> [--show N]` (murda and swara; the file comes from `aksara_spellings.py --held`).
 - Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
-  Simplified gets swara only. Names in the old spelling are written in aksara as said.
+  Simplified gets their swara. Murda for names (KAJ pp. 4-5) is the owner's call in
+  `data/murda.tsv` (revered: every letter; name: the first), passed to the transforms as ʺ and ʹ.
+  Names in the old spelling are written in aksara as said.
 - The owner's decisions on learned marks are in `data/marks_override.tsv`; they win over the
   texts. `python tools/list_marks.py` lists every learned mark for review.
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
