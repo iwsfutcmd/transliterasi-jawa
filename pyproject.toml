@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "transliterasi-jawa"
+version = "0.1.0"
+description = "Aksara Jawa to Latin, with word spaces from a dictionary"
+requires-python = ">=3.10"
+dependencies = ["PyICU"]
+
+[project.optional-dependencies]
+tools = ["mwparserfromhell", "wordfreq"]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

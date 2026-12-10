@@ -1,0 +1,3 @@
+[submodule "vendor/cldr-rbt"]
+	path = vendor/cldr-rbt
+	url = https://github.com/iwsfutcmd/cldr-rbt
