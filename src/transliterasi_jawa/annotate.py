@@ -215,12 +215,75 @@ def latin_count(k: str) -> int:
     return entry.count if entry else 0
 
 
+def a_reading(k: str) -> str | None:
+    """The a-reading of a word ending in o (karto → karta), if the aksara texts write it far more
+    often than the o (A_SHARE), or else Latin text does."""
+    for count, least in ((aksara_count, A_MIN), (latin_count, A_MIN * 10)):
+        own = count(k)
+        found = [(count(c), c) for c in dict.fromkeys(final_a(k) + [k.replace("o", "a")])]
+        found = [(n, c) for n, c in found if n >= least and n >= A_SHARE * own]
+        if found:
+            return max(found)[1]
+    return None
+
+
+ELEMENT_MIN = 4  # letters in a name element (karto, rejo), so that Tokyo is not tok + yo
+ELEMENT_NAMES = 2  # names in the lexicon an element must be found in
+ELEMENT_LEADS = ("su",)  # the prefix a name may put before an element (Kartosuwiryo)
+
+
+def elements(k: str, allowed: frozenset[str] | None = None) -> list[tuple[str, str, str]] | None:
+    """A name in -o read as name elements, each ending in o and with its a-reading attested
+    (Kartosuwiryo: karto, su + wiryo → karta, wirya), as (lead, element, reading), in as few
+    elements as can be; None unless two or more different elements cover the whole word."""
+    if not k.endswith("o"):
+        return None
+    ends = [0] + [m.end() for m in re.finditer("o", k)]
+    best: dict[int, list[tuple[str, str, str]]] = {0: []}
+    for j in ends[1:]:
+        for i in ends:
+            if i >= j or i not in best:
+                continue
+            piece = k[i:j]
+            for lead in ("",) + ELEMENT_LEADS:
+                element = piece[len(lead):]
+                if not piece.startswith(lead) or len(element) < ELEMENT_MIN:
+                    continue
+                if allowed is not None and element not in allowed:
+                    continue
+                reading = a_reading(element)
+                if reading:
+                    found = best[i] + [(lead, element, reading)]
+                    if j not in best or len(found) < len(best[j]):
+                        best[j] = found
+                    break
+    out = best.get(len(k))
+    # One element is the whole word; the same one twice is a reduplication (solo-solo).
+    if not out or len(out) < 2 or len({e for _, e, _ in out}) < len(out):
+        return None
+    return out
+
+
+@cache
+def name_elements() -> frozenset[str]:
+    """The elements found in ELEMENT_NAMES or more of the lexicon's words in -o: a chance piece of
+    a foreign name (coro in Coronado, cino in Mendocino) is not."""
+    found = defaultdict(set)
+    for k in default_lexicon().entries:
+        if k.endswith("o") and k.isalpha():
+            for _, element, _ in elements(k) or ():
+                found[element].add(k)
+    return frozenset(e for e, names in found.items() if len(names) >= ELEMENT_NAMES)
+
+
 def pronounced(word: str) -> str:
     """A name as it is said, for aksara: the old spelling (Soekarno → Sukarno: dj tj oe → j c u,
     and j → y), and final -o for [ɔ], which PUJL writes a, with the o before it or every o
-    (Prabowo → Prabawa, Widodo → Widada, Wonosobo → Wanasaba), where the aksara texts write the a far more often than the o
-    (A_SHARE), or else Latin text does. Lowercase words, which the normalizer has seen to, and
-    other words are returned as they are."""
+    (Prabowo → Prabawa, Widodo → Widada, Wonosobo → Wanasaba), where the aksara texts write the
+    a far more often than the o (A_SHARE), or else Latin text does; or else element by element,
+    where every element is found in other names (Kartosuwiryo → Kartasuwirya, Diponegoro →
+    Dipanegara). Lowercase words, which the normalizer has seen to, and other words are returned
+    as they are."""
     out = word
     if re.search(r"dj|tj|oe", word, re.I):
         out = re.sub("(?i)oe", lambda m: "U" if m.group()[0].isupper() else "u", out)
@@ -230,14 +293,10 @@ def pronounced(word: str) -> str:
     k = out.lower()
     if not out[:1].isupper() or k != key(out) or not k.endswith("o"):
         return out
-    best = None
-    for count, least in ((aksara_count, A_MIN), (latin_count, A_MIN * 10)):
-        own = count(k)
-        found = [(count(c), c) for c in dict.fromkeys(final_a(k) + [k.replace("o", "a")])]
-        found = [(n, c) for n, c in found if n >= least and n >= A_SHARE * own]
-        if found:
-            best = max(found)[1]
-            break
+    best = a_reading(k)
+    if not best:
+        parts = elements(k, name_elements())
+        best = "".join(lead + reading for lead, _, reading in parts) if parts else None
     return recase(best, out) if best else out
 
 

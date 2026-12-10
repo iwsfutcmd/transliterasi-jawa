@@ -120,7 +120,13 @@ dh) as a variant (*dhateng* with ꦣ 387 times, with ꦝ 2,529). Names keep thei
 and are written in aksara as they are said: the old spelling (*Soekarno* ꦱꦸꦏꦂꦤ), and -o for the
 [ɔ] that PUJL writes a, in the last syllables or all of them, where the aksara texts (or else
 Latin text) write the name with a at least ten times as often (*Prabowo* ꦥꦿꦧꦮ, *Joko Widodo*
-ꦗꦏꦮꦶꦢꦢ, *Wonosobo* ꦮꦤꦱꦧ). A name they do not know is left as written (*Kartosuwiryo*).
+ꦗꦏꦮꦶꦢꦢ, *Wonosobo* ꦮꦤꦱꦧ). A name they do not know whole is read element by element (*karto*,
+*su* + *wiryo*), if each element's a is so attested and the element is found in at least one other
+of the lexicon's names in -o (*Kartosuwiryo* ꦏꦂꦠꦱꦸꦮꦶꦂꦪ, *Diponegoro* ꦢꦶꦥꦤꦼꦒꦫ, *Sidoarjo*): of
+the lexicon's names, 82 are read so, all Javanese, and where the aksara texts write one they write
+the a. A Javanese word in a foreign name by chance (*cino* in *Mendocino*, *coro* in
+*Coronado*), a reduplication (*gadogado*) and a name with an element found in no other name it reads
+(*Cokroaminoto*) are left as written.
 
 Of the aksara pages one in eight is held out; on its words (`python tools/evaluate_annotate.py
 <held-out file>`), 97.9% are given the marks their page has or, mostly, none where it has none;

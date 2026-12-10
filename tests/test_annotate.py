@@ -36,6 +36,16 @@ def test_pronounced():
     # but not a word the texts write with o, nor a name they do not know
     assert annotate.pronounced("Loro") == "Loro"
     assert annotate.pronounced("Ronaldo") == "Ronaldo"
+    # or element by element, where each element is found in other names
+    assert annotate.pronounced("Kartosuwiryo") == "Kartasuwirya"  # karto, su + wiryo
+    assert annotate.pronounced("Kartosoewirjo") == "Kartasuwirya"
+    assert annotate.pronounced("Diponegoro") == "Dipanegara"
+    assert annotate.pronounced("Sidoarjo") == "Sidaarja"
+    # but not a foreign name with Javanese words in it by chance, nor a reduplication
+    assert annotate.pronounced("Coronado") == "Coronado"
+    assert annotate.pronounced("Mendocino") == "Mendocino"
+    assert annotate.pronounced("Tokyo") == "Tokyo"
+    assert annotate.pronounced("Gadogado") == "Gadogado"
     assert latin_to_aksara("Pak Prabowo") == "\ua9a5\ua98f\ua9c0\ua9a5\ua9bf\ua9a7\ua9ae"
 
 
