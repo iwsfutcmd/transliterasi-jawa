@@ -53,15 +53,63 @@ segment("akuharepmangansega")   # PUJL already: spaces only
   once, sorted, with nothing else from the book (no glosses, labels, phrases or examples). Made by
   [tools/rw_words.py](tools/rw_words.py) from the EPUB.
 - `data/wikimedia.tsv`: word counts from the Javanese Wikipedia, Wikisource and Wiktionary (dumps
-  of December 2026), every word seen twice or more. One article in 16 is held out of the counts.
+  of December 2026), every word seen twice or more, in the articles and lines that pass the
+  spelling checks below. One article in 16 is held out of the counts.
   Made by [tools/count_wikimedia.py](tools/count_wikimedia.py). From text under
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by the contributors to those
   projects; shared under the same licence.
-- `data/lexicon.tsv`: the two together, without the English glosses that the EPUB sets in bold by
-  mistake ([tools/build_lexicon.py](tools/build_lexicon.py)). This is what the segmenter reads.
+- `data/leipzig.tsv`: word counts from the Javanese web corpora of the
+  [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download/Javanese)
+  (jav-id_web_2013_30K and jav-id_web_2015_30K), every word seen twice or more, from the
+  sentences that pass the spelling checks below; one in 16 is held out. Made by
+  [tools/count_leipzig.py](tools/count_leipzig.py). The corpora are under CC BY (D. Goldhahn,
+  T. Eckart and U. Quasthoff, "Building Large Monolingual Dictionaries at the Leipzig Corpora
+  Collection: From 100 to 200 Languages", LREC 2012); so are these counts.
+- `data/lexicon.tsv`: all three together, without the English glosses that the EPUB sets in bold
+  by mistake ([tools/build_lexicon.py](tools/build_lexicon.py)). This is what the segmenter
+  reads.
 - `data/eval/review.txt`: 156 sentences written for a review of the cldr-rbt transforms.
 - `data/eval/wikipedia.txt`: 2,000 Javanese sentences from the held-out Wikipedia articles
   ([tools/sample_heldout.py](tools/sample_heldout.py)); CC BY-SA 4.0, as above.
+
+### Spelling of the sources
+
+Sources other than Robson & Wibisono do not all write standard PUJL, and a second spelling of a
+common word would be counted as a word of its own: *opo* beside *apa*. Every text is checked
+([tools/orthography.py](tools/orthography.py)) before its words are counted, and left out for:
+
+- **final -o**: an open *a* written as it is said (*opo*, *lungo*, *konco* for *apa*, *lunga*,
+  *kanca*), checked on pairs whose -o form is no standard word (so not *loro* "two", *ngono*
+  "like that");
+- **the pre-1972 spelling**: *dj*, *tj*, *oe* where the word respelled is in Robson & Wibisono
+  (*djawa*, *tahoen*), not in names that keep it (*Soekarno*);
+- **another language**: a line of a Wikimedia article with more Indonesian or English function
+  words than Javanese ones (a quotation, a list of references); a web sentence needs Javanese
+  function words and no Indonesian ones.
+
+A Wikimedia article is left out whole for its spelling, and so is a Leipzig website whose
+sentences together write final -o or the old spelling; one word is no evidence there, since it
+may be a name (the village of Soko, Raden Adjeng).
+The accents are not checked: Wikipedia writes *é* and *è* in about four words in five that have
+them, Leipzig's web text in one in ten, and the lexicon folds them anyway.
+
+| Source | Texts | final -o | old spelling | Indonesian | accents | Left out |
+|---|---|---:|---:|---:|---:|---|
+| Javanese Wikipedia | 76,310 articles | 0.8% | 0.02% | 1.5% | 77% | 81 articles for final -o, 209 for old spelling |
+| Javanese Wikisource | 1,857 texts | 0.0% | 3.5% | 3.3% | 86% | 1 for final -o, 32 for old spelling |
+| Javanese Wiktionary | 67,572 entries | 0.0% | 0.00% | 0.1% | 97% | none |
+| Leipzig web 2013 | 29,999 sentences | 0.3% | 0.02% | 22% | 4% | 44% (mostly Indonesian, or too short to tell) |
+| Leipzig web 2015 | 29,995 sentences | 0.6% | 0.02% | 48% | 10% | 67% (likewise) |
+
+*final -o*: share of the pairs' words written with -o; *old spelling*: share of all words;
+*Indonesian*: Indonesian function words against Javanese ones; *accents*: share of common words
+with é or è (*dhèwèké*, *kabèh*) that are written with them. Rates are from the held-out articles
+(one in 16) for Wikimedia, and from every sentence for Leipzig. Of the Leipzig sentences, 25,204
+are counted and 1,620 held out, mostly literary prose from the magazine Panjebar Semangat, in standard
+spelling without accents.
+
+To check a new source: `python tools/orthography.py report <name>=<file>` (`<name>:strict=` for
+web text).
 
 ## Measurements
 
@@ -72,9 +120,16 @@ boundaries with the sentence's own spaces. *Found* is the share of its boundarie
 | | Spelling | Boundaries | Transform alone: found, false | With the segmenter: found, false |
 |---|---|---:|---|---|
 | Review sentences | Simplified | 451 | 21%, 1 | 77%, 2 |
-| | Traditional | 460 | 38%, 3 | 80%, 2 |
+| | Traditional | 460 | 38%, 3 | 81%, 2 |
 | Wikipedia, held out | Simplified | 10,610 | 12%, 20 | 79%, 60 |
-| | Traditional | 11,395 | 35%, 80 | 81%, 85 |
+| | Traditional | 11,395 | 35%, 80 | 81%, 86 |
+| Leipzig web, held out | Simplified | 8,585 | 13%, 26 | 76%, 53 |
+| | Traditional | 8,969 | 34%, 87 | 80%, 81 |
+
+The Leipzig sentences are not in this repository: `tools/count_leipzig.py --held` writes them,
+and `python tools/evaluate.py <file>` measures them. Adding the Leipzig counts to the lexicon
+took these from 75% and 78% to 76% and 80%, with no more false spaces; the other figures moved by
+one boundary in a hundred or less.
 
 The costs (`Settings` in segment.py) were tuned on half of the Wikipedia sentences, for as many
 boundaries as possible with false spaces kept under 1%; on the other half alone the figures are

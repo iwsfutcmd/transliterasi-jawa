@@ -9,6 +9,11 @@ of letters, with an apostrophe or hyphen inside, in Latin script; they are count
 in NFC. One article in 16 (by the MD5 of its text) is held out: not counted, but written to
 `--held` for `tools/sample_heldout.py`, so the segmenter can be measured on text it has not seen.
 
+An article is counted only if its spelling is standard (`tools/orthography.py`): without final -o
+(*opo* for *apa*) and without the pre-1972 spelling (*djawa*, *tahoen*). In the articles that
+are, a line with more Indonesian or English function words than Javanese ones (a quotation, a
+list of references) is left out. How many articles were left out, and why, goes to stderr.
+
 The counts come from text under CC BY-SA 4.0, and `data/wikimedia.tsv` is shared under it too.
 """
 
@@ -19,6 +24,7 @@ import bz2
 import collections
 import hashlib
 import re
+import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
@@ -28,8 +34,11 @@ from pathlib import Path
 import mwparserfromhell
 import icu
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from orthography import Profile  # noqa: E402
+
 WORD = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f]|['\u2019\u02bc-](?=[^\W\d_]))*")
-LATIN = icu.UnicodeSet(r"[[:Latin:][:M:]['’ʼ\-]]")
+LATIN = icu.UnicodeSet(r"[[:Latin:][:M:]['\u2019\u02bc\-]]")
 MIN_COUNT = 2
 
 
@@ -55,16 +64,24 @@ def plain(wikitext: str) -> str:
         return ""
 
 
-def count(wikitext: str) -> tuple[collections.Counter[str] | None, str]:
+def count(wikitext: str) -> tuple[collections.Counter[str] | None, str, str | None]:
+    """Word counts (None for a held-out article), held-out text, and why the article was left
+    out, if it was."""
     text = plain(wikitext)
     if held_out(wikitext):
-        return None, text
+        return None, text, None
     words: collections.Counter[str] = collections.Counter()
-    for match in WORD.finditer(text):
-        word = match.group().replace("’", "'").replace("ʼ", "'").lower()
-        if LATIN.containsAll(word):
-            words[word] += 1
-    return words, ""
+    verdict = Profile.of(text).spelling()
+    if verdict:
+        return words, "", verdict
+    for line in text.splitlines():
+        if Profile.of(line).language():
+            continue
+        for match in WORD.finditer(line):
+            word = match.group().replace("\u2019", "'").replace("\u02bc", "'").lower()
+            if LATIN.containsAll(word):
+                words[word] += 1
+    return words, "", None
 
 
 def main() -> None:
@@ -76,11 +93,15 @@ def main() -> None:
     total: collections.Counter[str] = collections.Counter()
     with Pool() as pool, args.held.open("w") as held:
         for dump in args.dumps:
-            for words, text in pool.imap_unordered(count, articles(dump), chunksize=50):
+            why: collections.Counter[str] = collections.Counter()
+            for words, text, verdict in pool.imap_unordered(count, articles(dump), chunksize=50):
                 if words is None:
                     held.write(text + "\n\x00\n")
+                    why["held out"] += 1
                 else:
                     total.update(words)
+                    why[verdict or "counted"] += 1
+            print(f"{dump.name}: {dict(why.most_common())}", file=sys.stderr)
     collator = icu.Collator.createInstance(icu.Locale("jv"))
     rows = sorted((w for w, n in total.items() if n >= MIN_COUNT), key=collator.getSortKey)
     with args.out.open("w") as out:

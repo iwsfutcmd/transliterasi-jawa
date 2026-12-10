@@ -15,6 +15,12 @@ dictionary-based segmenter. See [README.md](README.md).
   owner judges a bare word list fair use). Never commit the EPUB, text from it or anything
   else out of a book. The book is in the owner's library (the bookshelf repo): fetch it to
   `~/books-cache`, run `tools/rw_words.py`, and evict it when done.
+- **Check every new source's spelling before counting it.** Sources other than Robson &
+  Wibisono may write final -a as -o (*opo*), the pre-1972 spelling (*djawa*), no accents, or
+  another language altogether. Run `python tools/orthography.py report` on it, look at what it
+  flags, and count it through the same checks (as `count_wikimedia.py` and `count_leipzig.py`
+  do). Extend the checks when a source shows a new pattern.
+- **Leipzig data is CC BY**: `data/leipzig.tsv` keeps that licence and its attribution.
 - **Wikimedia data is CC BY-SA 4.0**: `data/wikimedia.tsv` and `data/eval/wikipedia.txt` keep
   that licence and its attribution in the README.
 - **Unicode:** NFC; write invisible characters as `\u` escapes in source and data; sort word lists
@@ -26,5 +32,6 @@ dictionary-based segmenter. See [README.md](README.md).
 - Tests: `python -m pytest`. Measurement: `python tools/evaluate.py [--show N]`.
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
   measure again.
-- Data is rebuilt with `tools/count_wikimedia.py`, `tools/rw_words.py`, `tools/build_lexicon.py`
-  and `tools/sample_heldout.py`, in that order (their docstrings say how).
+- Data is rebuilt with `tools/count_wikimedia.py`, `tools/count_leipzig.py`, `tools/rw_words.py`,
+  `tools/build_lexicon.py` and `tools/sample_heldout.py`, in that order (their docstrings say
+  how).

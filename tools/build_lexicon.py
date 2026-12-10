@@ -1,9 +1,12 @@
-"""data/lexicon.tsv, the segmenter's word list, from data/rw.txt and data/wikimedia.tsv.
+"""data/lexicon.tsv, the segmenter's word list, from data/rw.txt, data/wikimedia.tsv and
+data/leipzig.tsv.
 
     python tools/build_lexicon.py
 
-Each row is a word, its count in the Wikimedia dumps, and where it was found: `r` for Robson &
-Wibisono, `w` for Wikimedia. A word found only in Robson & Wibisono counts 1.
+Each row is a word, its count in the Wikimedia dumps and the Leipzig corpora together, and where
+it was found: `r` for Robson & Wibisono, `w` for Wikimedia, `l` for Leipzig. A word found only in
+Robson & Wibisono counts 1. Both corpora were checked for nonstandard spelling as they were
+counted (`tools/orthography.py`).
 
 Robson & Wibisono's list has English glosses that the EPUB sets in bold by mistake (*cook*,
 *with*). A word is taken for one of those, and left out, when it is at least a word in a million
@@ -27,9 +30,12 @@ RATIO = 0.5
 
 def main() -> None:
     counts: dict[str, int] = {}
-    for line in (DATA / "wikimedia.tsv").read_text().splitlines():
-        word, n = line.split("\t")
-        counts[word] = int(n)
+    found: dict[str, str] = {}
+    for name, letter in (("wikimedia.tsv", "w"), ("leipzig.tsv", "l")):
+        for line in (DATA / name).read_text().splitlines():
+            word, n = line.split("\t")
+            counts[word] = counts.get(word, 0) + int(n)
+            found[word] = found.get(word, "") + letter
     total = sum(counts.values())
     rw: set[str] = set()
     dropped = []
@@ -44,10 +50,10 @@ def main() -> None:
     collator = icu.Collator.createInstance(icu.Locale("jv"))
     with (DATA / "lexicon.tsv").open("w") as out:
         for word in sorted(rw | counts.keys(), key=collator.getSortKey):
-            sources = ("r" if word in rw else "") + ("w" if word in counts else "")
+            sources = ("r" if word in rw else "") + found.get(word, "")
             out.write(f"{word}\t{counts.get(word, 1)}\t{sources}\n")
     print(f"{len(rw)} from Robson & Wibisono ({len(dropped)} taken for English and left out), "
-          f"{len(counts)} from Wikimedia", file=sys.stderr)
+          f"{len(counts)} from the corpora", file=sys.stderr)
 
 
 if __name__ == "__main__":
