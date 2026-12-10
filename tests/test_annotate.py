@@ -46,6 +46,12 @@ def test_pronounced():
     assert annotate.pronounced("Mendocino") == "Mendocino"
     assert annotate.pronounced("Tokyo") == "Tokyo"
     assert annotate.pronounced("Gadogado") == "Gadogado"
+    # the owner's names (data/names.tsv), then Javanese Wikipedia's, where the texts say nothing
+    assert annotate.pronounced("Tjokroaminoto") == "Cakraaminata"
+    assert annotate.pronounced("Cokroyasan") == "Cakrayasan"  # not only a final -o
+    assert annotate.pronounced("Tobo") == "Taba"  # not Toba, for Lake Toba in Latin text
+    assert annotate.pronounced("Gondo") == "Gonda"  # the texts' gonda, not Wikipedia's Ganda
+    assert annotate.pronounced("Slendro") == "Slendro"
     assert latin_to_aksara("Pak Prabowo") == "\ua9a5\ua98f\ua9c0\ua9a5\ua9bf\ua9a7\ua9ae"
 
 

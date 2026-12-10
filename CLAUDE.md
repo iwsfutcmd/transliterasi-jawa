@@ -27,7 +27,8 @@ transforms). See [README.md](README.md).
   flags, and count it through the same checks (as `count_wikimedia.py` and `count_leipzig.py`
   do). Extend the checks when a source shows a new pattern.
 - **Leipzig data is CC BY**: `data/leipzig.tsv` keeps that licence and its attribution.
-- **Wikimedia data is CC BY-SA 4.0**: `data/wikimedia.tsv` and `data/eval/wikipedia.txt` keep
+- **Wikimedia data is CC BY-SA 4.0**: `data/wikimedia.tsv`, `data/aksara.tsv`,
+  `data/names_wikipedia.tsv` and `data/eval/wikipedia.txt` keep
   that licence and its attribution in the README.
 - **Unicode:** NFC; write invisible characters as `\u` escapes in source and data; sort word lists
   with ICU collation; keep words in their own script.
@@ -41,11 +42,14 @@ transforms). See [README.md](README.md).
 - Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
   Simplified gets their swara. Murda for names (KAJ pp. 4-5) is the owner's call in
   `data/murda.tsv` (revered: every letter; name: the first), passed to the transforms as ʺ and ʹ.
-  Names are written in aksara as said (old spelling; -o for [ɔ] where the texts write a).
+  Names are written in aksara as said (old spelling; -o for [ɔ] where the texts write a). The
+  owner's names are in `data/names.tsv` (as written, then as said); they win over the texts and
+  Javanese Wikipedia's list.
 - The owner's decisions on learned marks are in `data/marks_override.tsv`; they win over the
   texts. `python tools/list_marks.py` lists every learned mark for review.
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
   measure again.
 - Data is rebuilt with `tools/count_wikimedia.py`, `tools/count_leipzig.py`, `tools/rw_words.py`,
-  `tools/build_lexicon.py`, `tools/sample_heldout.py` and `tools/aksara_spellings.py` (which
-  segments with the lexicon), in that order (their docstrings say how).
+  `tools/build_lexicon.py`, `tools/sample_heldout.py`, `tools/aksara_spellings.py` (which
+  segments with the lexicon) and `tools/wikipedia_names.py` (which checks with the aksara
+  spellings), in that order (their docstrings say how).

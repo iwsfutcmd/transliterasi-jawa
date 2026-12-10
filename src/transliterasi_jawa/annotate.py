@@ -215,10 +215,11 @@ def latin_count(k: str) -> int:
     return entry.count if entry else 0
 
 
-def a_reading(k: str) -> str | None:
+def a_reading(k: str, aksara: bool = True, latin: bool = True) -> str | None:
     """The a-reading of a word ending in o (karto → karta), if the aksara texts write it far more
     often than the o (A_SHARE), or else Latin text does."""
-    for count, least in ((aksara_count, A_MIN), (latin_count, A_MIN * 10)):
+    routes = ((aksara_count, A_MIN),) * aksara + ((latin_count, A_MIN * 10),) * latin
+    for count, least in routes:
         own = count(k)
         found = [(count(c), c) for c in dict.fromkeys(final_a(k) + [k.replace("o", "a")])]
         found = [(n, c) for n, c in found if n >= least and n >= A_SHARE * own]
@@ -276,27 +277,56 @@ def name_elements() -> frozenset[str]:
     return frozenset(e for e, names in found.items() if len(names) >= ELEMENT_NAMES)
 
 
+def read_names(path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if path.exists():
+        for line in path.read_text().splitlines():
+            line = line.split("#", 1)[0].rstrip()
+            if line:
+                word, said = line.split("\t")[:2]
+                out[key(word)] = unicodedata.normalize("NFC", said.strip())
+    return out
+
+
+@cache
+def names() -> tuple[dict[str, str], dict[str, str]]:
+    """Names as they are said: the owner's (`data/names.tsv`: the name as written, then as said,
+    in PUJL; `#` starts a comment), and Javanese Wikipedia's (`data/names_wikipedia.tsv`, from
+    `tools/wikipedia_names.py`)."""
+    return read_names(DATA / "names.tsv"), read_names(DATA / "names_wikipedia.tsv")
+
+
 def pronounced(word: str) -> str:
     """A name as it is said, for aksara: the old spelling (Soekarno → Sukarno: dj tj oe → j c u,
     and j → y), and final -o for [ɔ], which PUJL writes a, with the o before it or every o
     (Prabowo → Prabawa, Widodo → Widada, Wonosobo → Wanasaba), where the aksara texts write the
-    a far more often than the o (A_SHARE), or else Latin text does; or else element by element,
-    where every element is found in other names (Kartosuwiryo → Kartasuwirya, Diponegoro →
-    Dipanegara). Lowercase words, which the normalizer has seen to, and other words are returned
-    as they are."""
+    a far more often than the o (A_SHARE), or else Javanese Wikipedia does (Tobo → Taba,
+    Cokroyasan → Cakrayasan), or else Latin text does; or else element by element, where every
+    element is found in other names (Kartosuwiryo → Kartasuwirya, Diponegoro → Dipanegara). The
+    owner's names come before all of these (Tjokroaminoto → Cakraaminata). Lowercase words, which
+    the normalizer has seen to, and other words are returned as they are."""
     out = word
     if re.search(r"dj|tj|oe", word, re.I):
         out = re.sub("(?i)oe", lambda m: "U" if m.group()[0].isupper() else "u", out)
         out = re.sub("(?i)tj", lambda m: "C" if m.group()[0].isupper() else "c", out)
         out = re.sub("(?i)dj", lambda m: "\0" if m.group()[0].isupper() else "\1", out)
         out = out.replace("j", "y").replace("J", "Y").replace("\0", "J").replace("\1", "j")
-    k = out.lower()
-    if not out[:1].isupper() or k != key(out) or not k.endswith("o"):
+    if not out[:1].isupper():
         return out
-    best = a_reading(k)
-    if not best:
-        parts = elements(k, name_elements())
-        best = "".join(lead + reading for lead, _, reading in parts) if parts else None
+    owner, wikipedia = names()
+    for said in (owner.get(key(word)), owner.get(key(out))):
+        if said:
+            return recase(said, out)
+    k = out.lower()
+    if k != key(out):
+        return out
+    best = k.endswith("o") and a_reading(k, latin=False)
+    best = best or wikipedia.get(key(word)) or wikipedia.get(k)
+    if not best and k.endswith("o"):
+        best = a_reading(k, aksara=False)
+        if not best:
+            parts = elements(k, name_elements())
+            best = "".join(lead + reading for lead, _, reading in parts) if parts else None
     return recase(best, out) if best else out
 
 

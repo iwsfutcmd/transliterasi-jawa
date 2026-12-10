@@ -118,15 +118,30 @@ the marks its texts mostly give it:
 Ta and da mahaprana (ꦡ ꦣ) are not learned: the texts write them for tha and dha (ꦛ ꦝ, PUJL th
 dh) as a variant (*dhateng* with ꦣ 387 times, with ꦝ 2,529). Names keep their spelling in Latin
 and are written in aksara as they are said: the old spelling (*Soekarno* ꦱꦸꦏꦂꦤ), and -o for the
-[ɔ] that PUJL writes a, in the last syllables or all of them, where the aksara texts (or else
-Latin text) write the name with a at least ten times as often (*Prabowo* ꦥꦿꦧꦮ, *Joko Widodo*
-ꦗꦏꦮꦶꦢꦢ, *Wonosobo* ꦮꦤꦱꦧ). A name they do not know whole is read element by element (*karto*,
-*su* + *wiryo*), if each element's a is so attested and the element is found in at least one other
-of the lexicon's names in -o (*Kartosuwiryo* ꦏꦂꦠꦱꦸꦮꦶꦂꦪ, *Diponegoro* ꦢꦶꦥꦤꦼꦒꦫ, *Sidoarjo*): of
-the lexicon's names, 82 are read so, all Javanese, and where the aksara texts write one they write
-the a. A Javanese word in a foreign name by chance (*cino* in *Mendocino*, *coro* in
-*Coronado*), a reduplication (*gadogado*) and a name with an element found in no other name it reads
-(*Cokroaminoto*) are left as written.
+[ɔ] that PUJL writes a. The first of these that speaks for a name decides:
+
+1. the owner's names, `data/names.tsv`: the name as written, then as said (*Tjokroaminoto*
+   *Cakraaminata*, as Javanese Wikipedia's article writes it, ꦕꦏꦿꦲꦩꦶꦤꦠ);
+2. the aksara texts, where they write the name with a, in the last syllables or all of them, at
+   least ten times as often as with o (*Prabowo* ꦥꦿꦧꦮ, *Joko Widodo* ꦗꦏꦮꦶꦢꦢ, *Wonosobo* ꦮꦤꦱꦧ);
+3. Javanese Wikipedia, `data/names_wikipedia.tsv`: 796 names, mostly of villages, whose
+   Indonesian spelling redirects to a PUJL title (*Banjarejo* → *Banjareja*, *Cokroyasan* →
+   *Cakrayasan*) or whose lead gives them in aksara (*Ganjar Pranowo*: *Pranawa*). Where the aksara
+   texts write these names, they write the a (151 names) and not the o (2: *Slendro*, *Trowulan*,
+   left out); Wikipedia's a before a consonant cluster (*Gondo*: *Ganda*) loses to the texts'
+   (*gonda* 17 times, *ganda* 10). Names it spells two ways (*Bojonegoro*) and words Robson &
+   Wibisono list with o (*Semono*) are left out too ([tools/wikipedia_names.py](tools/wikipedia_names.py));
+4. Latin text, as for the aksara texts but at least 30 times;
+5. element by element (*karto*, *su* + *wiryo*), if each element's a is attested as in 2 or 4
+   and the element is found in at least one other of the lexicon's names in -o (*Kartosuwiryo*
+   ꦏꦂꦠꦱꦸꦮꦶꦂꦪ, *Diponegoro* ꦢꦶꦥꦤꦼꦒꦫ, *Sidoarjo*): of the lexicon's names, 82 are read so, all
+   Javanese, and where the aksara texts write one they write the a. A Javanese word in a foreign
+   name by chance (*cino* in *Mendocino*, *coro* in *Coronado*) and a reduplication (*gadogado*)
+   are left as written.
+
+Against Javanese Wikipedia's list, 2, 4 and 5 alone give 173 names as it does, leave 616 as
+written and give 7 other letters, all the o before a cluster as in *Gondo*. Latin counts alone
+read *Tobo* as *Toba*, for Lake Toba; Wikipedia's *Taba* comes first.
 
 Of the aksara pages one in eight is held out; on its words (`python tools/evaluate_annotate.py
 <held-out file>`), 97.9% are given the marks their page has or, mostly, none where it has none;
@@ -172,6 +187,10 @@ come first, and the owner's murda applies where they give none.
 - `data/aksara.tsv`: how the aksara of Javanese Wikisource and Wikipedia spell 18,000 words, in
   JGST, from the pages not held out ([tools/aksara_spellings.py](tools/aksara_spellings.py)).
   CC BY-SA 4.0, as above.
+- `data/names_wikipedia.tsv`: 796 names as Javanese Wikipedia spells them where Latin writes o for
+  a, from its redirects and leads ([tools/wikipedia_names.py](tools/wikipedia_names.py)).
+  CC BY-SA 4.0, as above.
+- `data/names.tsv`: the owner's names, as written and as said.
 - `data/eval/review.txt`: 156 sentences written for a review of the cldr-rbt transforms.
 - `data/eval/wikipedia.txt`: 2,000 Javanese sentences from the held-out Wikipedia articles
   ([tools/sample_heldout.py](tools/sample_heldout.py)); CC BY-SA 4.0, as above.
