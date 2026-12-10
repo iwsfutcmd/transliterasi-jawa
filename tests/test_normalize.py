@@ -64,3 +64,12 @@ def test_measured():
                 total += 1
                 letters += kind(gold, sp, b) == "letters" and sp != gold
     assert letters / total < 0.02
+
+
+def test_final_o_is_not_a_suffix_after_o():
+    # Tono is not ton + -o (tona); a known word still is: doso → dosa
+    assert normalize("Tono teka") == "Tono teka"
+    assert normalize("tono") == "tono"
+    assert normalize("kenongo") == "kenongo"
+    assert normalize("doso") == "dosa"
+    assert normalize("jupuko") == "jupuka"

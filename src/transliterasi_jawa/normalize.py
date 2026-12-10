@@ -180,11 +180,20 @@ class Normalizer:
             k = modern(k)[0]  # the suffix is split off the word in its new spelling
         for suffix, standard in SUFFIXES:
             stem = k[: -len(suffix)]
-            if k.endswith(suffix) and len(stem) >= 3:
-                stem_k = self.letters(stem, old, capital)
-                st = self.forms.get(stem_k)
-                if st and st.known():
-                    return (st.best() or stem_k) + standard, stem_k + key(standard)
+            if not k.endswith(suffix) or len(stem) < 3:
+                continue
+            stem_k = self.letters(stem, old, capital)
+            st = self.forms.get(stem_k)
+            if not st or not st.known():
+                continue
+            whole = stem_k + key(standard)
+            # -o for -a after a stem whose last vowel is o is more likely the word's own final
+            # -o, with the o before it (Tono, boro, sobo), than a suffix: ton-o is not tona.
+            # Only a known word is taken so (doso: dosa).
+            if suffix.endswith("o") and re.search(r"o[^aiueo]*$", stem) and not (
+                    whole in self.forms and self.forms[whole].known()):
+                continue
+            return (st.best() or stem_k) + standard, whole
         return None
 
     def word(self, written: str, name: bool, old: bool) -> Change:
