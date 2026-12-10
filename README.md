@@ -134,12 +134,17 @@ and are written in aksara as they are said: the old spelling (*Soekarno* ꦱꦸ�
 4. Latin text, as for the aksara texts but at least 30 times;
 5. element by element (*karto*, *su* + *wiryo*), if each element's a is attested as in 2 or 4
    and the element is found in at least one other of the lexicon's names in -o (*Kartosuwiryo*
-   ꦏꦂꦠꦱꦸꦮꦶꦂꦪ, *Diponegoro* ꦢꦶꦥꦤꦼꦒꦫ, *Sidoarjo*): of the lexicon's names, 82 are read so, all
-   Javanese, and where the aksara texts write one they write the a. A Javanese word in a foreign
-   name by chance (*cino* in *Mendocino*, *coro* in *Coronado*) and a reduplication (*gadogado*)
-   are left as written.
+   ꦏꦂꦠꦱꦸꦮꦶꦂꦪ, *Diponegoro* ꦢꦶꦥꦤꦼꦒꦫ, *Sidoarjo*). This follows Uhlenbeck (1969: 332): a man's
+   adult name is two components, both nearly always ending in -a, from a stock of about 200; a
+   second component of two vowels takes di-, wi- or su- (*Wongsodikromo*: *Wangsadikrama*); and
+   the exceptions are first components *Adi-* and *Mangun-* and second component *-ningrat*
+   (*Adinegoro*: *Adinegara*, *Suryoningrat*: *Suryaningrat*). He also finds that "e and o hardly
+   ever occur in Javanese non-motivated names" (p. 335): a Javanese name's o is [ɔ]. Of the
+   lexicon's names, 108 are read so, all Javanese, and where the aksara texts write one they
+   write the a. A Javanese word in a foreign name by chance (*cino* in *Mendocino*, *coro* in
+   *Coronado*) and a reduplication (*gadogado*) are left as written.
 
-Against Javanese Wikipedia's list, 2, 4 and 5 alone give 173 names as it does, leave 616 as
+Against Javanese Wikipedia's list, 2, 4 and 5 alone give 182 names as it does, leave 603 as
 written and give 7 other letters, all the o before a cluster as in *Gondo*. Latin counts alone
 read *Tobo* as *Toba*, for Lake Toba; Wikipedia's *Taba* comes first.
 
@@ -274,3 +279,7 @@ not come back the same from aksara (old spellings like *djawa*, foreign letters)
 - A ha between vowels is dropped when the word without it is commoner (*ꦠꦲꦸꦤ꧀* *taun*, not
   *tahun*). Otherwise no letters change.
 - PUJL only: JGST output (`m0-jgst`) is not segmented yet.
+
+## References
+
+- E. M. Uhlenbeck, "Systematic Features of Javanese Personal Names", *Word* 25 (1969): 321–335.

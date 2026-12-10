@@ -41,6 +41,11 @@ def test_pronounced():
     assert annotate.pronounced("Kartosoewirjo") == "Kartasuwirya"
     assert annotate.pronounced("Diponegoro") == "Dipanegara"
     assert annotate.pronounced("Sidoarjo") == "Sidaarja"
+    # di- and wi- before a second component, and the components that do not end in -a
+    # (Uhlenbeck 1969: 332)
+    assert annotate.pronounced("Wongsodikromo") == "Wangsadikrama"
+    assert annotate.pronounced("Adinegoro") == "Adinegara"
+    assert annotate.pronounced("Suryoningrat") == "Suryaningrat"
     # but not a foreign name with Javanese words in it by chance, nor a reduplication
     assert annotate.pronounced("Coronado") == "Coronado"
     assert annotate.pronounced("Mendocino") == "Mendocino"

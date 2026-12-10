@@ -230,25 +230,38 @@ def a_reading(k: str, aksara: bool = True, latin: bool = True) -> str | None:
 
 ELEMENT_MIN = 4  # letters in a name element (karto, rejo), so that Tokyo is not tok + yo
 ELEMENT_NAMES = 2  # names in the lexicon an element must be found in
-ELEMENT_LEADS = ("su",)  # the prefix a name may put before an element (Kartosuwiryo)
+# The prefix a name may put before an element: su- (Kartosuwiryo), and di- or wi- to give a
+# second component of two vowels a third (Karta-dikrama, Citra-wiguna: Uhlenbeck 1969: 332).
+ELEMENT_LEADS = ("su",)
+SECOND_LEADS = ("di", "wi")
+# Components that do not end in -a (Uhlenbeck 1969: 332): first Adi- and Mangun-, second -ningrat.
+FIRST_PARTS = ("adi", "mangun")
+LAST_PARTS = ("ningrat",)
 
 
 def elements(k: str, allowed: frozenset[str] | None = None) -> list[tuple[str, str, str]] | None:
-    """A name in -o read as name elements, each ending in o and with its a-reading attested
+    """A name read as name elements, each ending in o and with its a-reading attested
     (Kartosuwiryo: karto, su + wiryo → karta, wirya), as (lead, element, reading), in as few
     elements as can be; None unless two or more different elements cover the whole word."""
+    tail = next((t for t in LAST_PARTS if k.endswith(t) and len(k) > len(t)), None)
+    if tail:
+        k = k[: -len(tail)]
     if not k.endswith("o"):
         return None
-    ends = [0] + [m.end() for m in re.finditer("o", k)]
     best: dict[int, list[tuple[str, str, str]]] = {0: []}
-    for j in ends[1:]:
+    for first in FIRST_PARTS:
+        if k.startswith(first) and len(k) > len(first):
+            best[len(first)] = [("", first, first)]
+    ends = sorted(set(best) | {m.end() for m in re.finditer("o", k)})
+    for j in ends:
         for i in ends:
             if i >= j or i not in best:
                 continue
             piece = k[i:j]
-            for lead in ("",) + ELEMENT_LEADS:
+            leads = ("",) + ELEMENT_LEADS + (SECOND_LEADS if i else ())
+            for lead in leads:
                 element = piece[len(lead):]
-                if not piece.startswith(lead) or len(element) < ELEMENT_MIN:
+                if not piece.startswith(lead) or len(element) < ELEMENT_MIN or "o" in lead:
                     continue
                 if allowed is not None and element not in allowed:
                     continue
@@ -259,6 +272,8 @@ def elements(k: str, allowed: frozenset[str] | None = None) -> list[tuple[str, s
                         best[j] = found
                     break
     out = best.get(len(k))
+    if out and tail:
+        out = out + [("", tail, tail)]
     # One element is the whole word; the same one twice is a reduplication (solo-solo).
     if not out or len(out) < 2 or len({e for _, e, _ in out}) < len(out):
         return None
@@ -271,7 +286,7 @@ def name_elements() -> frozenset[str]:
     a foreign name (coro in Coronado, cino in Mendocino) is not."""
     found = defaultdict(set)
     for k in default_lexicon().entries:
-        if k.endswith("o") and k.isalpha():
+        if k.isalpha() and k.endswith(("o",) + LAST_PARTS):
             for _, element, _ in elements(k) or ():
                 found[element].add(k)
     return frozenset(e for e, names in found.items() if len(names) >= ELEMENT_NAMES)
@@ -322,8 +337,8 @@ def pronounced(word: str) -> str:
         return out
     best = k.endswith("o") and a_reading(k, latin=False)
     best = best or wikipedia.get(key(word)) or wikipedia.get(k)
-    if not best and k.endswith("o"):
-        best = a_reading(k, aksara=False)
+    if not best and k.endswith(("o",) + LAST_PARTS):
+        best = k.endswith("o") and a_reading(k, aksara=False)
         if not best:
             parts = elements(k, name_elements())
             best = "".join(lead + reading for lead, _, reading in parts) if parts else None
