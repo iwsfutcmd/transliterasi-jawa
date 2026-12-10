@@ -1,0 +1,66 @@
+"""Latin in any spelling to standard PUJL (normalize.py)."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from transliterasi_jawa import latin_to_aksara, normalize
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize("written, standard", [
+    # Final a written o, with the a before it.
+    ("Aku ora ngerti opo sing kudu dilakoni.", "Aku ora ngerti apa sing kudu dilakoni."),
+    ("konco-koncone mangan sego", "kanca-kancané mangan sega"),
+    # Both readings common: left as written.
+    ("loro", "loro"),
+    ("ngono", "ngono"),
+    # Accents from the dictionary: taling gets é è, pepet stays e.
+    ("dheweke seneng banget", "dhèwèké seneng banget"),
+    ("kowe teka", "kowé teka"),
+    # Pepet and a written other ways.
+    ("Ånå wong têkå", "Ana wong teka"),
+    # The old spelling, with both readings of dj and tj.
+    ("ing tahoen iku wong Djawa", "ing tahun iku wong Jawa"),
+    ("setja", "setya"),
+    # Names keep their old spelling.
+    ("omahe Pak Soekarno", "omahé Pak Soekarno"),
+    # Words no source has stay as they are.
+    ("xyzzo", "xyzzo"),
+])
+def test_normalize(written, standard):
+    assert normalize(written) == standard
+
+
+def test_soft_hyphen():
+    assert normalize("na­nging") == "nanging"
+
+
+def test_to_aksara():
+    assert latin_to_aksara("opo") == latin_to_aksara("apa") == "ꦲꦥ"
+
+
+def test_measured():
+    """Words already standard are seldom given other letters (most of those are corrections of
+    the test sentences' own spelling)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from evaluate_normalize import SPELLINGS, kind, respell
+    from transliterasi_jawa.normalize import WORD
+    sentences = (ROOT / "data/eval/review.txt").read_text().splitlines()
+    letters = total = 0
+    for sentence in sentences:
+        spelled, pairs = respell(sentence, SPELLINGS["final -o"])
+        got = [m.group() for m in WORD.finditer(normalize(spelled))]
+        given = [m.group() for m in WORD.finditer(spelled)]
+        if len(got) != len(given):
+            continue
+        j = 0
+        for g, b in zip(given, got):
+            if j < len(pairs) and g == pairs[j][1]:
+                gold, sp = pairs[j]
+                j += 1
+                total += 1
+                letters += kind(gold, sp, b) == "letters" and sp != gold
+    assert letters / total < 0.02

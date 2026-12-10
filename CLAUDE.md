@@ -1,8 +1,11 @@
 # transliterasi-jawa
 
-Aksara Jawa to Latin with word spaces: the transforms of
-[cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt) (a submodule in `vendor/cldr-rbt`), then a
-dictionary-based segmenter. See [README.md](README.md).
+Javanese between aksara and Latin, liberal in what it takes and conservative in what it gives
+(the owner's aim): aksara to Latin with word spaces (the transforms of
+[cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt), a submodule in `vendor/cldr-rbt`, then a
+dictionary-based segmenter), and Latin in any spelling to standard PUJL and on to aksara (a
+dictionary-based normalizer, then the transforms). Next: marking murda, swara and Traditional
+spellings for the aksara. See [README.md](README.md).
 
 ## Rules
 
@@ -10,6 +13,9 @@ dictionary-based segmenter. See [README.md](README.md).
 - **A space only where it is well defended.** A missing space is better than a space inside a
   word (the owner's rule for the transforms, and for this). Measure every change to the segmenter
   with `python tools/evaluate.py` and report the false spaces, not only the ones found.
+- **The same for the normalizer:** a word left as written is better than a word changed into
+  another. Measure every change with `python tools/evaluate_normalize.py` and report the words
+  given other letters, not only the ones restored.
 - **Robson & Wibisono: a word list only.** `data/rw.txt` holds the Javanese words of the
   dictionary's bold runs and nothing else: no glosses, labels, phrases or example sentences (the
   owner judges a bare word list fair use). Never commit the EPUB, text from it or anything
@@ -29,7 +35,8 @@ dictionary-based segmenter. See [README.md](README.md).
 
 ## Working here
 
-- Tests: `python -m pytest`. Measurement: `python tools/evaluate.py [--show N]`.
+- Tests: `python -m pytest`. Measurement: `python tools/evaluate.py [--show N]` (segmenter),
+  `python tools/evaluate_normalize.py [--show N]` (normalizer).
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
   measure again.
 - Data is rebuilt with `tools/count_wikimedia.py`, `tools/count_leipzig.py`, `tools/rw_words.py`,

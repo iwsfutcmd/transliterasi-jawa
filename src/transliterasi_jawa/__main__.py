@@ -1,10 +1,14 @@
-"""Aksara Jawa to Latin (PUJL), with word spaces.
+"""Javanese between aksara and Latin.
 
     python -m transliterasi_jawa [--traditional] [--latin] [--no-segment] [TEXT …]
+    python -m transliterasi_jawa --to-aksara [--traditional] [--no-normalize] [TEXT …]
+    python -m transliterasi_jawa --normalize [TEXT …]
 
-Reads TEXT, or standard input line by line. --traditional reads Traditional spelling (KAJ 2021);
---latin takes text already in PUJL and only adds spaces; --no-segment gives the transform's output
-alone.
+Reads TEXT, or standard input line by line. By default, aksara to Latin (PUJL) with word spaces:
+--traditional reads Traditional spelling (KAJ 2021); --latin takes text already in PUJL and only
+adds spaces; --no-segment gives the transform's output alone. --to-aksara goes the other way,
+from Latin in any spelling (normalized first, unless --no-normalize), into Simplified aksara, or
+Traditional with --traditional. --normalize gives the standard PUJL alone.
 """
 
 from __future__ import annotations
@@ -12,21 +16,30 @@ from __future__ import annotations
 import argparse
 import sys
 
+from transliterasi_jawa.normalize import normalize
 from transliterasi_jawa.segment import segment
-from transliterasi_jawa.transforms import to_latin
+from transliterasi_jawa.transforms import to_aksara, to_latin
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("text", nargs="*")
-    ap.add_argument("--traditional", action="store_true", help="read Traditional spelling")
+    ap.add_argument("--traditional", action="store_true", help="Traditional spelling")
     ap.add_argument("--latin", action="store_true", help="input is PUJL already: only segment it")
     ap.add_argument("--no-segment", action="store_true", help="the transform alone")
+    ap.add_argument("--to-aksara", action="store_true", help="Latin to aksara")
+    ap.add_argument("--no-normalize", action="store_true", help="with --to-aksara: input is PUJL")
+    ap.add_argument("--normalize", action="store_true", help="Latin to standard PUJL only")
     args = ap.parse_args()
     lines = [" ".join(args.text)] if args.text else (l.rstrip("\n") for l in sys.stdin)
     for line in lines:
-        out = line if args.latin else to_latin(line, args.traditional)
-        print(out if args.no_segment else segment(out))
+        if args.normalize:
+            print(normalize(line))
+        elif args.to_aksara:
+            print(to_aksara(line if args.no_normalize else normalize(line), args.traditional))
+        else:
+            out = line if args.latin else to_latin(line, args.traditional)
+            print(out if args.no_segment else segment(out))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,14 @@
 # transliterasi-jawa
 
-Aksara Jawa to Latin (PUJL, the everyday Latin spelling of Javanese), with word spaces.
+Javanese between aksara Jawa and Latin, liberal in what it takes and conservative in what it
+gives:
+
+- **aksara to Latin** (PUJL, the everyday Latin spelling of Javanese), with word spaces;
+- **Latin in any spelling to standard PUJL**, and from there to aksara: *opo*, *dheweke*,
+  *tahoen* become *apa*, *dhèwèké*, *tahun* before they are written ꦲꦥ, ꦝꦺꦮꦺꦏꦺ, ꦠꦲꦸꦤ꧀.
+
+Either way, a change is made only where it is well defended; otherwise the text is left as it
+is.
 
 Aksara Jawa write no spaces. The transforms in [cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt)
 put a space only where the aksara themselves show that a word ends, so most words run together:
@@ -16,10 +24,17 @@ python -m transliterasi_jawa --latin manganhati              # mangan ati
 ```
 
 ```python
-from transliterasi_jawa import transliterate, segment
+from transliterasi_jawa import transliterate, segment, normalize, latin_to_aksara
 transliterate("ꦲꦶꦏꦶꦲꦤ")             # 'iki ana'
 transliterate(aksara, traditional=True)
 segment("akuharepmangansega")   # PUJL already: spaces only
+normalize("dheweke lungo")      # 'dhèwèké lunga'
+latin_to_aksara("dheweke lungo") # 'ꦝꦺꦮꦺꦏꦺꦭꦸꦔ'
+```
+
+```sh
+python -m transliterasi_jawa --normalize Konco-koncone padha mangan sego   # Kanca-kancané padha mangan sega
+python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꦲꦥꦏꦧꦫꦺ
 ```
 
 ## How it works
@@ -45,6 +60,46 @@ segment("akuharepmangansega")   # PUJL already: spaces only
    Two words that repeat, or that the lexicon hyphenates and whose consonants repeat, are joined
    with a hyphen (*anak-anak*, *bola-bali*, *pangarep-arep*). The segmenter changes no letters,
    except that it drops a silent ha.
+
+## Latin to aksara
+
+The aksara need the standard spelling: PUJL *e* is pepet (ꦼ) and *é*, *è* taling (ꦺ), and *a* and
+*o* are different letters. People write Javanese in Latin otherwise: final *a* as it is said, *o*
+(*opo*, *lungo*, *konco*); *e* for every e (*dheweke*); the pre-1972 spelling (*djaman*, *tjara*,
+*tahoen*); *ê ĕ* for pepet and *å* for a. The normalizer
+([normalize.py](src/transliterasi_jawa/normalize.py)) looks each word up by its letters alone and
+weighs the spellings the sources give it:
+
+- **Letters.** Final *o* is tried as *a* (and an *o* before it: *konco* → *kanca*), and the old
+  spelling in its new one (*dj* as *j* or *dy*, *tj* as *c* or *ty*, *oe* as *u*, *j* as *y*). A
+  word is respelled only if it is rare beside the respelling (20 times rarer), and only if no
+  other respelling comes near (*bolo* could be *bola* or *bala*): *sego* → *sega*, but *loro*
+  stays, since *lara* and *loro* are both common words. A capitalized word is respelled only into
+  a word of Robson & Wibisono's: *Djawa* → *Jawa*, but *Soekarno* stays. A word with a suffix is
+  spelled as its stem and the suffix: *koncone* → *kancané*.
+- **Accents.** The letters then take the accents of the commonest spelling in Wikipedia, which
+  writes them (Leipzig's text does not): *dheweke* → *dhèwèké*, *seneng* stays *seneng*, unless
+  the plain spelling is over three times commoner, which a pepet word's is.
+- **Anything else** stays as written, with *ê ĕ ə* as *e* and *å* as *a*.
+
+`python tools/evaluate_normalize.py` spells the held-out Wikipedia sentences the ways people
+write, normalizes them, and compares:
+
+| Spelled with | Words respelled | Restored | Left as spelled | Other accents | Other letters |
+|---|---:|---:|---:|---:|---:|
+| e for é, è | 2,283 | 86% | 10% | 4.0% | 0.2% |
+| that, and final -o | 5,745 | 88% | 9% | 2.4% | 0.5% |
+| e for é, è, and the old spelling | 9,247 | 85% | 11% | 4.2% | 0.2% |
+
+*Other accents* are mostly where the dictionary and Wikipedia disagree (*akéh*, *akèh*). Of the
+words the spelling left alone, the normalizer gives 4–5% accents the sentence did not write
+(*dening* → *déning*, *liyane* → *liyané*: Wikipedia writes both) and 0.1–0.2% other letters, most
+of them corrections of the sentence's own spelling (*sego* → *sega*, *Toemoeli* → *Tumuli*).
+
+Not yet: aksara murda, swara for loans and names, and the Sanskrit spellings of Traditional
+aksara (*dharma* with ꦣ). The transforms take marks for them (`ˆ` for swara, JGST for
+Traditional), which a dictionary built from aksara text could supply. Old spellings in names
+are kept in Latin, but the aksara read them as written (*Soekarno* ꦱꦺꦴꦮꦼꦏꦂꦤꦺꦴ).
 
 ## Data
 
