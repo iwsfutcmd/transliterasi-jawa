@@ -35,7 +35,7 @@ def test_normalize(written, standard):
 
 
 def test_soft_hyphen():
-    assert normalize("na­nging") == "nanging"
+    assert normalize("na\u00adnging") == "nanging"
 
 
 def test_to_aksara():
