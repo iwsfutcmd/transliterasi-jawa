@@ -96,10 +96,34 @@ words the spelling left alone, the normalizer gives 4–5% accents the sentence 
 (*dening* → *déning*, *liyane* → *liyané*: Wikipedia writes both) and 0.1–0.2% other letters, most
 of them corrections of the sentence's own spelling (*sego* → *sega*, *Toemoeli* → *Tumuli*).
 
-Not yet: aksara murda, swara for loans and names, and the Sanskrit spellings of Traditional
-aksara (*dharma* with ꦣ). The transforms take marks for them (`ˆ` for swara, JGST for
-Traditional), which a dictionary built from aksara text could supply. Old spellings in names
-are kept in Latin, but the aksara read them as written (*Soekarno* ꦱꦺꦴꦮꦼꦏꦂꦤꦺꦴ).
+### Murda, mahaprana and swara
+
+PUJL writes *Pakubuwana* as it writes *pakulitan* and *Islam* as it writes *iku*, but aksara
+texts write ꦦꦑꦸꦨꦸꦮꦟ with murda and ꦆꦱ꧀ꦭꦩ꧀ with swara, where *iku* has ha (ꦲꦶꦏꦸ). No rule
+can know which words take them; the texts can.
+[tools/aksara_spellings.py](tools/aksara_spellings.py) reads the aksara of Javanese Wikisource
+(transcribed books of the 19th and early 20th centuries, and a Bible) and Wikipedia into JGST,
+the letter-for-letter Latin, splits it into words with the segmenter, and keeps each word's
+spellings: `data/aksara.tsv`. [annotate.py](src/transliterasi_jawa/annotate.py) then gives a word
+the marks its texts mostly give it:
+
+- in **Traditional** spelling, murda and mahaprana letters (ꦑ ꦓ ꦖ ꦙ ꦟ ꦜ ꦞ ꦦ ꦨ ꦯ ꦰ ꦘ), long
+  vowels and swara; in **Simplified**, swara only (it writes no murda);
+- only where the spelling is the rules' but for marks, cecak inside a word and doubling aside
+  (old books write both), and where the mark is the majority's (two thirds for swara, since
+  native words take ha): *Pakubuwana*, *Surakarta*, *Sinuhun*, *Semar*, *Ramayana* (ā),
+  *Islam*, *Inggris*, *April*;
+- only adding: a letter the rules choose (ꦟ in *kanthil*) stays.
+
+Ta and da mahaprana (ꦡ ꦣ) are not learned: the texts write them for tha and dha (ꦛ ꦝ, PUJL th
+dh) as a variant (*dhateng* with ꦣ 387 times, with ꦝ 2,529). Names in the old spelling keep it in
+Latin and are written in aksara as they are said: *Soekarno* ꦱꦸꦏꦂꦤꦺꦴ.
+
+Of the aksara pages one in eight is held out; on its words (`python tools/evaluate_annotate.py
+<held-out file>`), 97.9% are given the marks their page has or, mostly, none where it has none;
+0.33% are given marks their page does not have, mostly words the texts spell both ways (*Islam*
+with ha on some pages, *Pakubuwana* with and without murda). Of the words given marks, the page
+has them on 88%; of the marks on the pages, 58% are given.
 
 ## Data
 
@@ -123,6 +147,9 @@ are kept in Latin, but the aksara read them as written (*Soekarno* ꦱꦺꦴꦮ�
 - `data/lexicon.tsv`: all three together, without the English glosses that the EPUB sets in bold
   by mistake ([tools/build_lexicon.py](tools/build_lexicon.py)). This is what the segmenter
   reads.
+- `data/aksara.tsv`: how the aksara of Javanese Wikisource and Wikipedia spell 18,000 words, in
+  JGST, from the pages not held out ([tools/aksara_spellings.py](tools/aksara_spellings.py)).
+  CC BY-SA 4.0, as above.
 - `data/eval/review.txt`: 156 sentences written for a review of the cldr-rbt transforms.
 - `data/eval/wikipedia.txt`: 2,000 Javanese sentences from the held-out Wikipedia articles
   ([tools/sample_heldout.py](tools/sample_heldout.py)); CC BY-SA 4.0, as above.

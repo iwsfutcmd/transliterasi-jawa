@@ -1,0 +1,39 @@
+"""Murda, mahaprana and swara from aksara texts (annotate.py)."""
+
+from transliterasi_jawa import annotate, latin_to_aksara
+from transliterasi_jawa.transforms import TO_JGST, run
+
+
+def test_merge_adds_marks_only():
+    assert annotate.merge("pakubuwana", "p\u0323aku\u1e05uwa\u1e47a") == "p\u0323aku\u1e05uwa\u1e47a"
+    assert annotate.merge("hislam", "islam") == "islam"  # swara
+    # A letter the rules choose (ṇ before ṭ) is never taken away.
+    assert annotate.merge("ka\u1e47\u1e6dil", "kan\u1e6dil") == "ka\u1e47\u1e6dil"
+    # Spellings that differ by convention only still count: cecak inside a word, doubling.
+    assert annotate.merge("hi\u1e45ka\u014b", "hi\u014bka\u014b") == "hi\u1e45ka\u014b"
+    # Other letters: not the same word.
+    assert annotate.merge("s\u011bga", "saga") is None
+
+
+def test_learned():
+    assert annotate.marked("Pakubuwana") == "p\u0323a\u1e33u\u1e05uwa\u1e47a"
+    assert annotate.marked("Islam") == "islam"
+    # Native words keep ha; common words get nothing.
+    assert annotate.marked("ingkang") is None
+    assert annotate.marked("dhateng") is None
+    assert annotate.marked("dingin") is None
+
+
+def test_pronounced():
+    assert annotate.pronounced("Soekarno") == "Sukarno"
+    assert annotate.pronounced("Djojohadikoesoemo") == "Joyohadikusumo"
+    assert annotate.pronounced("Jawa") == "Jawa"
+
+
+def test_to_aksara():
+    # Simplified: swara only. Traditional: murda too.
+    assert latin_to_aksara("Islam") == "\ua986\ua9b1\ua9c0\ua9ad\ua9a9\ua9c0"
+    assert latin_to_aksara("Pakubuwana", traditional=True).startswith("\ua9a6\ua991\ua9b8\ua9a8")
+    assert latin_to_aksara("Pakubuwana").startswith("\ua9a5\ua98f")
+    # Old-spelled names are written as said.
+    assert latin_to_aksara("Soekarno") == latin_to_aksara("Sukarno")

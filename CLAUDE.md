@@ -4,8 +4,8 @@ Javanese between aksara and Latin, liberal in what it takes and conservative in 
 (the owner's aim): aksara to Latin with word spaces (the transforms of
 [cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt), a submodule in `vendor/cldr-rbt`, then a
 dictionary-based segmenter), and Latin in any spelling to standard PUJL and on to aksara (a
-dictionary-based normalizer, then the transforms). Next: marking murda, swara and Traditional
-spellings for the aksara. See [README.md](README.md).
+dictionary-based normalizer, then murda, mahaprana and swara learned from aksara texts, then the
+transforms). See [README.md](README.md).
 
 ## Rules
 
@@ -36,9 +36,12 @@ spellings for the aksara. See [README.md](README.md).
 ## Working here
 
 - Tests: `python -m pytest`. Measurement: `python tools/evaluate.py [--show N]` (segmenter),
-  `python tools/evaluate_normalize.py [--show N]` (normalizer).
+  `python tools/evaluate_normalize.py [--show N]` (normalizer), `python tools/evaluate_annotate.py
+  <held-out file> [--show N]` (murda and swara; the file comes from `aksara_spellings.py --held`).
+- Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
+  Simplified gets swara only. Names in the old spelling are written in aksara as said.
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
   measure again.
 - Data is rebuilt with `tools/count_wikimedia.py`, `tools/count_leipzig.py`, `tools/rw_words.py`,
-  `tools/build_lexicon.py` and `tools/sample_heldout.py`, in that order (their docstrings say
-  how).
+  `tools/build_lexicon.py`, `tools/sample_heldout.py` and `tools/aksara_spellings.py` (which
+  segments with the lexicon), in that order (their docstrings say how).

@@ -7,8 +7,9 @@
 Reads TEXT, or standard input line by line. By default, aksara to Latin (PUJL) with word spaces:
 --traditional reads Traditional spelling (KAJ 2021); --latin takes text already in PUJL and only
 adds spaces; --no-segment gives the transform's output alone. --to-aksara goes the other way,
-from Latin in any spelling (normalized first, unless --no-normalize), into Simplified aksara, or
-Traditional with --traditional. --normalize gives the standard PUJL alone.
+from Latin in any spelling (normalized first, unless --no-normalize, and given the murda,
+mahaprana and swara that aksara texts use), into Simplified aksara, or Traditional with
+--traditional. --normalize gives the standard PUJL alone.
 """
 
 from __future__ import annotations
@@ -16,9 +17,10 @@ from __future__ import annotations
 import argparse
 import sys
 
+from transliterasi_jawa import annotate
 from transliterasi_jawa.normalize import normalize
 from transliterasi_jawa.segment import segment
-from transliterasi_jawa.transforms import to_aksara, to_latin
+from transliterasi_jawa.transforms import to_latin
 
 
 def main() -> None:
@@ -36,7 +38,8 @@ def main() -> None:
         if args.normalize:
             print(normalize(line))
         elif args.to_aksara:
-            print(to_aksara(line if args.no_normalize else normalize(line), args.traditional))
+            pujl = line if args.no_normalize else normalize(line)
+            print(annotate.to_aksara(pujl, args.traditional))
         else:
             out = line if args.latin else to_latin(line, args.traditional)
             print(out if args.no_segment else segment(out))

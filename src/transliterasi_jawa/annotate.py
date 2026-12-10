@@ -1,0 +1,178 @@
+"""What PUJL does not write, and aksara do: murda, mahaprana, dirgha, swara.
+
+PUJL writes *dharma* and *darma* alike and *Islam* as it writes *iku*, but the aksara a text uses
+may differ: ꦣꦂꦩ with da mahaprana, ꦆꦱ꧀ꦭꦩ꧀ with swara i where *iku* is ꦲꦶꦏꦸ with ha. The rules
+of *Tata Tulis Aksara Jawa* cannot know these; how aksara texts spell each word can.
+`data/aksara.tsv` (from `tools/aksara_spellings.py`) has each word's spellings in JGST, the
+letter-for-letter Latin of the aksara.
+
+- **Traditional.** Each word's JGST, as jv-Latn-t-jv-latn-m0-jgst spells it, takes the marks the
+  texts mostly give it: murda and mahaprana letters (*ḳ g̣ c̣ j̣ ṇ ṭh ḍh p̣ ḅ ś ṣ jñ*), long
+  vowels (*ā ī ū*), and swara for a word's first vowel. Only marks are added: a letter the rules
+  choose (*ṇ* in *kaṇṭil*) is never taken away, and a word whose texts spell it otherwise in
+  any other way (other letters) takes nothing from them. Ta and da mahaprana (ꦡ ꦣ) are not
+  learned: the texts write them for tha and dha (ꦛ ꦝ, PUJL th dh), as a variant.
+- **Simplified.** Only swara, as `ˆ` before the word: Simplified writes no murda.
+- **Names in the old spelling** (*Soekarno*, which PUJL keeps) are written in aksara as they are
+  said: *Sukarno*.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import Counter, defaultdict
+from functools import cache
+
+from transliterasi_jawa.lexicon import DATA, key
+from transliterasi_jawa.transforms import JGST_TO_AKSARA, TO_AKSARA, TO_JGST, run
+
+# A marked letter and the letter it marks, decomposed.
+PLAIN = {
+    "k\u0323": "k", "g\u0323": "g", "c\u0323": "c", "j\u0323": "j", "n\u0323": "n",
+    "t\u0323h": "t\u0323", "d\u0323h": "d\u0323", "p\u0323": "p", "b\u0323": "b",
+    "s\u0301": "s", "s\u0323": "s", "jn\u0303": "n\u0303", "a\u0304": "a", "i\u0304": "i",
+    "u\u0304": "u",
+}
+VOWEL = re.compile("[aiueo\u00e9\u011b\u00f6]")
+WORD = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f]|['\u2019\u02bc](?=[^\W\d_]))*")
+MIN_COUNT = 3
+SHARE = 0.5
+SWARA_SHARE = 2 / 3  # native words are written with ha; a swara must be the clear majority
+MIN_LETTERS = 4  # shorter "words" are mostly pieces of longer ones the segmenter cut
+
+
+def letters(jgst: str) -> list[str]:
+    """A JGST word's letters: base and marks, with th dh \u1e6dh \u1e0dh j\u00f1 as one letter."""
+    s = unicodedata.normalize("NFD", jgst.lower())
+    out: list[str] = []
+    for c in s:
+        if unicodedata.combining(c) and out:
+            out[-1] += c
+        elif c == "h" and out and out[-1] in ("t", "d", "t\u0323", "d\u0323"):
+            out[-1] += c
+        else:
+            out.append(c)
+    merged: list[str] = []
+    for t in out:
+        if merged and merged[-1] == "j" and t == "n\u0303":
+            merged[-1] = "jn\u0303"
+        else:
+            merged.append(t)
+    return merged
+
+
+def plain(t: str) -> str:
+    return PLAIN.get(t, t)
+
+
+def swara(word: list[str]) -> list[str]:
+    """The word with a ha before its first vowel left out (hislam → islam)."""
+    if len(word) > 1 and word[0] == "h" and VOWEL.match(word[1]):
+        return word[1:]
+    return word
+
+
+def canon(word: list[str]) -> tuple[list[str], list[list[int]]]:
+    """The word's letters with spellings that differ only by convention made one: cecak and nga
+    (old books write cecak inside a word, KAJ's Traditional only at its end), a doubled consonant
+    and a single one. With, for each letter, where it was in `word`."""
+    out: list[str] = []
+    at: list[list[int]] = []
+    for i, t in enumerate(word):
+        t = "n\u0307" if t == "\u014b" else t
+        if out and plain(t) == plain(out[-1]) and not VOWEL.match(plain(t)):
+            at[-1].append(i)
+            continue
+        out.append(t)
+        at.append([i])
+    return out, at
+
+
+def merge(default: str, found: str) -> str | None:
+    """`default` with the marks of `found`, if the two are the same word but for marks and
+    conventions (`canon`); else None. Marks are only added: a marked letter of `default` stays."""
+    d, f = letters(default), letters(found)
+    if len(d) > 1 and d[0] == "h" and VOWEL.match(d[1]) and f[:1] != ["h"]:
+        d = d[1:]  # swara
+    cd, where = canon(d)
+    cf, _ = canon(f)
+    if [plain(t) for t in cd] != [plain(t) for t in cf]:
+        return None
+    out = list(d)
+    for t, g, positions in zip(cd, cf, where):
+        if g in PLAIN and t == plain(t):
+            for i in positions:
+                out[i] = g
+    return unicodedata.normalize("NFC", "".join(out))
+
+
+@cache
+def spellings() -> dict[str, Counter]:
+    out: dict[str, Counter] = defaultdict(Counter)
+    path = DATA / "aksara.tsv"
+    if path.exists():
+        for line in path.read_text().splitlines():
+            pujl, jgst, n = line.split("\t")
+            out[key(pujl)][jgst] += int(n)
+    return dict(out)
+
+
+def marked(pujl_word: str) -> str | None:
+    """The word's JGST with the marks its aksara texts mostly give it, or None if they give it
+    none, or are too few or too divided to say."""
+    found = spellings().get(key(pujl_word))
+    if not found or len(key(pujl_word)) < MIN_LETTERS:
+        return None
+    default = run(TO_JGST, pujl_word.lower())
+    votes: Counter = Counter()
+    for jgst, n in found.items():
+        m = merge(default, jgst)
+        if m is not None:
+            votes[m] += n
+    if not votes:
+        return None
+    best, n = votes.most_common(1)[0]
+    if best == default or n < MIN_COUNT or n < SHARE * sum(votes.values()) \
+            or n < SHARE / 2 * sum(found.values()):
+        return None
+    if VOWEL.match(best) and not VOWEL.match(default) and n < SWARA_SHARE * sum(votes.values()):
+        return None
+    return best
+
+
+def pronounced(word: str) -> str:
+    """A name in the old spelling as it is said: Soekarno → Sukarno (dj tj oe → j c u, and j
+    → y). Other words are returned as they are."""
+    if not re.search(r"dj|tj|oe", word, re.I):
+        return word
+    out = re.sub("(?i)oe", lambda m: "U" if m.group()[0].isupper() else "u", word)
+    out = re.sub("(?i)tj", lambda m: "C" if m.group()[0].isupper() else "c", out)
+    out = re.sub("(?i)dj", lambda m: "\0" if m.group()[0].isupper() else "\1", out)
+    out = out.replace("j", "y").replace("J", "Y").replace("\0", "J").replace("\1", "j")
+    return out
+
+
+def to_aksara(pujl: str, traditional: bool = False) -> str:
+    """PUJL to aksara, with the marks aksara texts give each word."""
+    pujl = WORD.sub(lambda m: pronounced(m.group()), pujl)
+    if not traditional:
+        def swara_mark(m: re.Match) -> str:
+            w = m.group()
+            j = marked(w)
+            if j and VOWEL.match(j) and not VOWEL.match(run(TO_JGST, w.lower())):
+                return "\u02c6" + w
+            return w
+        return run(TO_AKSARA, WORD.sub(swara_mark, pujl))
+    jgst = run(TO_JGST, pujl)
+    at = 0
+    for m in WORD.finditer(pujl):
+        better = marked(m.group())
+        if not better:
+            continue
+        default = unicodedata.normalize("NFC", run(TO_JGST, m.group().lower()))
+        found = re.compile(r"(?<![^\W\d_])" + re.escape(default) + r"(?![^\W\d_])").search(jgst, at)
+        if found:
+            jgst = jgst[: found.start()] + better + jgst[found.end():]
+            at = found.start() + len(better)
+    return run(JGST_TO_AKSARA, jgst)
