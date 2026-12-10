@@ -118,9 +118,31 @@ def spellings() -> dict[str, Counter]:
     return dict(out)
 
 
+@cache
+def overrides() -> dict[str, str | None]:
+    """The owner's decisions on learned marks (`data/marks_override.tsv`: word, then the JGST to
+    use, or `-` for none; `#` starts a comment)."""
+    out: dict[str, str | None] = {}
+    path = DATA / "marks_override.tsv"
+    if path.exists():
+        for line in path.read_text().splitlines():
+            line = line.split("#", 1)[0].rstrip()
+            if line:
+                word, jgst = line.split("\t")[:2]
+                out[key(word)] = None if jgst.strip() == "-" else unicodedata.normalize("NFC", jgst.strip())
+    return out
+
+
 def marked(pujl_word: str) -> str | None:
     """The word's JGST with the marks its aksara texts mostly give it, or None if they give it
-    none, or are too few or too divided to say."""
+    none, or are too few or too divided to say. The owner's decisions (`overrides`) come first."""
+    if key(pujl_word) in overrides():
+        return overrides()[key(pujl_word)]
+    return learned(pujl_word)
+
+
+def learned(pujl_word: str) -> str | None:
+    """`marked` as the texts alone have it."""
     found = spellings().get(key(pujl_word))
     if not found or len(key(pujl_word)) < MIN_LETTERS:
         return None

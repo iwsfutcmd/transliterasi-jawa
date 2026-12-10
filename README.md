@@ -125,6 +125,11 @@ Of the aksara pages one in eight is held out; on its words (`python tools/evalua
 with ha on some pages, *Pakubuwana* with and without murda). Of the words given marks, the page
 has them on 88%; of the marks on the pages, 58% are given.
 
+`python tools/list_marks.py` lists every word given marks, with how many texts give it these
+marks, none or another spelling, for review by eye. The owner's decisions go in
+`data/marks_override.tsv` (word, then the JGST to use, or `-` for none) and come before what the
+texts say.
+
 ## Data
 
 - `data/rw.txt`: the Javanese words of Stuart Robson and Singgih Wibisono, *Javanese English

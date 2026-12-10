@@ -37,3 +37,17 @@ def test_to_aksara():
     assert latin_to_aksara("Pakubuwana").startswith("\ua9a5\ua98f")
     # Old-spelled names are written as said.
     assert latin_to_aksara("Soekarno") == latin_to_aksara("Sukarno")
+
+
+def test_overrides(tmp_path, monkeypatch):
+    (tmp_path / "marks_override.tsv").write_text(
+        "# the owner's decisions\nIslam\t-\nsemar\ts\u0301\u011bma\u1e59  # sa murda\n")
+    monkeypatch.setattr(annotate, "DATA", tmp_path)
+    annotate.overrides.cache_clear()
+    try:
+        assert annotate.marked("Islam") is None
+        assert annotate.learned("Islam") == "islam"
+        assert annotate.marked("Semar") == "\u015b\u011bma\u1e59"
+        assert annotate.marked("Pakubuwana") == "p\u0323a\u1e33u\u1e05uwa\u1e47a"
+    finally:
+        annotate.overrides.cache_clear()

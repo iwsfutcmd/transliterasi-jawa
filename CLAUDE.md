@@ -40,6 +40,8 @@ transforms). See [README.md](README.md).
   <held-out file> [--show N]` (murda and swara; the file comes from `aksara_spellings.py --held`).
 - Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
   Simplified gets swara only. Names in the old spelling are written in aksara as said.
+- The owner's decisions on learned marks are in `data/marks_override.tsv`; they win over the
+  texts. `python tools/list_marks.py` lists every learned mark for review.
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
   measure again.
 - Data is rebuilt with `tools/count_wikimedia.py`, `tools/count_leipzig.py`, `tools/rw_words.py`,
