@@ -2,7 +2,8 @@
 
     python tools/evaluate_normalize.py [--show N] [FILE …]   (default: data/eval/wikipedia.txt)
 
-Each sentence is spelled three ways:
+Each sentence is normalized as it is written, which should change little, and spelled three
+ways:
 
 - **accents**: é and è written e (*dhèwèké* → *dheweke*);
 - **final -o**: that, and a in a final open syllable written o, with an a before it (*kanca* →
@@ -60,6 +61,7 @@ def old(word: str) -> str:
 
 
 SPELLINGS = {
+    "as written": lambda w: w,
     "accents": no_accents,
     "final -o": lambda w: final_o(no_accents(w)),
     "old": lambda w: old(no_accents(w)),

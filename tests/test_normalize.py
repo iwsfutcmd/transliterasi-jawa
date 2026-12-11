@@ -73,3 +73,13 @@ def test_final_o_is_not_a_suffix_after_o():
     assert normalize("kenongo") == "kenongo"
     assert normalize("doso") == "dosa"
     assert normalize("jupuko") == "jupuka"
+
+
+def test_written_accents_are_kept_where_attested():
+    # a writer's é or è stays where the sources write the word so (akéh 356 times beside akèh)
+    assert normalize("ak\u00e9h") == "ak\u00e9h"
+    assert normalize("g\u00e8dh\u00e8g") == "g\u00e8dh\u00e8g"  # Robson & Wibisono's, as gedhèg is
+    assert normalize("biasan\u00e9") == "biasan\u00e9"
+    # but a word without them still takes the commonest spelling's
+    assert normalize("dheweke") == "dh\u00e8w\u00e8k\u00e9"
+    assert normalize("gedheg") == "gedh\u00e8g"

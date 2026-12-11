@@ -79,7 +79,10 @@ weighs the spellings the sources give it:
   spelled as its stem and the suffix: *koncone* → *kancané*.
 - **Accents.** The letters then take the accents of the commonest spelling in Wikipedia, which
   writes them (Leipzig's text does not): *dheweke* → *dhèwèké*, *seneng* stays *seneng*, unless
-  the plain spelling is over three times commoner, which a pepet word's is.
+  the plain spelling is over three times commoner, which a pepet word's is. Accents the writer
+  gave are kept where Wikimedia text writes that spelling three times or more, or Robson &
+  Wibisono list it: the sources give accents to a word that has none, not new ones to a word that
+  has them (*akéh* stays, though *akèh* is commoner; so do *gèdhèg* and *biasané*).
 - **Anything else** stays as written, with *ê ĕ ə* as *e* and *å* as *a*.
 
 `python tools/evaluate_normalize.py` spells the held-out Wikipedia sentences the ways people
@@ -88,13 +91,18 @@ write, normalizes them, and compares:
 | Spelled with | Words respelled | Restored | Left as spelled | Other accents | Other letters |
 |---|---:|---:|---:|---:|---:|
 | e for é, è | 2,283 | 86% | 10% | 4.0% | 0.2% |
-| that, and final -o | 5,745 | 88% | 9% | 2.4% | 0.5% |
+| that, and final -o | 5,745 | 88% | 9% | 2.4% | 0.4% |
 | e for é, è, and the old spelling | 9,247 | 85% | 11% | 4.2% | 0.2% |
 
 *Other accents* are mostly where the dictionary and Wikipedia disagree (*akéh*, *akèh*). Of the
 words the spelling left alone, the normalizer gives 4–5% accents the sentence did not write
 (*dening* → *déning*, *liyane* → *liyané*: Wikipedia writes both) and 0.1–0.2% other letters, most
 of them corrections of the sentence's own spelling (*sego* → *sega*, *Toemoeli* → *Tumuli*).
+
+Normalized as they are written, the sentences' 21,486 words are left as they are (95.8%), given
+accents where they have none (3.9%), given other accents (0.2%: spellings the sources write fewer
+than three times, mostly corrections, *Bélanda* → *Belanda*, *céndérung* → *cenderung*) or other
+letters (0.2%).
 
 ### Murda, mahaprana and swara
 

@@ -73,6 +73,7 @@ class Spellings:
 
 
 ACCENT_SHARE = 0.3
+ATTESTED = 3  # how often Wikimedia text must write a spelling with é or è for it to be kept
 RIVAL = 5.0
 MIN_COUNT = 20
 
@@ -204,6 +205,13 @@ class Normalizer:
         k = key(folded)
         found = self.spell(k, old, name, written[:1].isupper())
         spelled, new_k = found or (folded.lower(), k)
+        # Accents the writer gave are kept where the spelling is attested: the sources give a
+        # word's accents for text that has none (dheweke), not to correct one that has them
+        # (akéh, not akèh; biasané, not biasane).
+        own, s = folded.lower(), self.forms.get(k)
+        if new_k == k and s and re.search("[éè]", own) and PUJL.fullmatch(own) and (
+                own in s.rw or s.counts.get(own, 0) >= ATTESTED):
+            spelled = own
         if "-" in spelled or "'" in spelled and "'" not in written:
             spelled = folded.lower() if new_k == k else new_k
         out = recase(spelled, written)
