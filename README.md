@@ -389,6 +389,8 @@ version of 12 March 2025 for aksara to Latin and v1.6 for Latin to aksara), unch
 (`tools/bennylin/harness.js`; its scripts are fetched into a cache, not kept here), beside this
 one. It needs Node and `rapidfuzz`. Its page's options are kept, except its *kopas* mode (e is
 pepet, é and è taling), which its help gives for text from Javanese Wikipedia.
+`--examples OUT` writes, instead of measuring, what each system gives for a seeded sample of
+24 sentences and 24 words, with the letters each reading gets wrong.
 
 Aksara to Latin, the 2,000 Wikipedia sentences, each written in aksara and read back. Error rate
 is edit distance over letters, *pepet-neutral* counting Benny Lin's ê as PUJL's e and leaving out

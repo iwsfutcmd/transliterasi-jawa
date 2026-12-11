@@ -1,6 +1,7 @@
 """transliterasi-jawa against Benny Lin's transliterator (bennylin.github.io/transliterasijawa).
 
     python tools/compare_bennylin.py --held <held-out file> [--cache DIR] [--json OUT]
+    python tools/compare_bennylin.py --held <held-out file> --examples OUT [--sample N]
 
 Benny Lin's scripts are fetched into the cache (default ~/.cache/transliterasi-jawa/bennylin) and
 run unchanged under Node (tools/bennylin/harness.js); they are not part of this repository. Its
@@ -342,6 +343,104 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
     return {"stats": {k: dict(v) for k, v in stats.items()}, "examples": dict(examples)}
 
 
+# Examples -------------------------------------------------------------------------------------
+
+def marked(gold: str, read: str) -> list:
+    """The reading as runs of [text, how]: 0 right, 1 a letter the alignment with the sentence
+    (pepet-neutral, markers aside) does not match, 2 the sentence's letters missing at that point
+    (the text is those letters). Spaces and punctuation are never marked."""
+    def index(text):
+        flat, at = "", []
+        for i, c in enumerate(text):
+            for x in letters(clean(c), 2):
+                flat += x
+                at.append(i)
+        return flat, at
+    (g, _), (r, rat) = index(gold), index(read)
+    bad, missing = set(), collections.defaultdict(str)
+    for op in Levenshtein.opcodes(g, r):
+        if op.tag in ("replace", "insert"):
+            bad.update(rat[op.dest_start:op.dest_end])
+        elif op.tag == "delete":
+            where = rat[op.dest_start] if op.dest_start < len(rat) else (rat[-1] + 1 if rat else 0)
+            missing[where] += g[op.src_start:op.src_end]
+    out = []
+    for i in range(len(read) + 1):
+        if i in missing:
+            out.append([missing[i], 2])
+        if i == len(read):
+            break
+        how = int(i in bad)
+        if out and out[-1][1] == how:
+            out[-1][0] += read[i]
+        else:
+            out.append([read[i], how])
+    return out
+
+
+def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: int = 0) -> dict:
+    """A random sample (seeded) of sentences under 140 characters, each written in aksara the
+    three ways and read back by both, and of held-out words seen at least 20 times, each
+    written by both."""
+    rng = random.Random(seed)
+    sample = rng.sample([s for s in sentences if len(s) < 140], n)
+    sources = {
+        "KAJ Simplified": lambda s: (to_aksara(doubled(s)), False),
+        "KAJ Traditional": lambda s: (to_aksara(s, True), True),
+        "Benny Lin": lambda s: (benny.to_aksara(s, spasi="with"), False),
+    }
+    latin = []
+    for number, sentence in enumerate(sample, 1):
+        for name, write in sources.items():
+            aksara, traditional = write(sentence)
+            row = {"sentence": number, "aksara written as": name, "aksara": aksara, "gold": sentence}
+            for sys_, out in (("ours", transliterate(aksara, traditional)),
+                              ("benny", benny.to_latin(aksara))):
+                g, r = letters(sentence, 2), letters(clean(out), 2)
+                row[sys_] = out
+                row[sys_ + " runs"] = marked(sentence, out)
+                row[sys_ + " errors"] = Levenshtein.distance(g, r)
+                row["letters"] = len(g)
+            latin.append(row)
+
+    spellings: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for line in held.read_text().splitlines():
+        reading, jgst, count = line.split("\t")
+        k = key(reading)
+        if len(k) >= 2:
+            spellings[k][jgst] += int(count)
+    words, seen = [], set()
+    for k, found in spellings.items():
+        word = standard(k)
+        if word and word not in seen and sum(found.values()) >= 20:
+            seen.add(word)
+            words.append((word, found))
+    words.sort(key=lambda w: w[0])
+    aksara = []
+    for word, found in rng.sample(words, n):
+        attested = collections.Counter()
+        for j, c in found.items():
+            attested[unicodedata.normalize("NFC", run(JGST_TO_AKSARA, j))] += c
+        total = sum(attested.values())
+        row = {"word": word, "tokens": total,
+               "pages": [[a, c] for a, c in attested.most_common(3)]}
+        for name, out in (("ours, Simplified", latin_to_aksara(word)),
+                          ("ours, Traditional", latin_to_aksara(word, True)),
+                          ("Benny Lin (kopas)", benny.to_aksara(word, "kopas", "without")),
+                          ("Benny Lin (ketik, its default)", benny.to_aksara(word, "ketik", "without"))):
+            out = unicodedata.normalize("NFC", "".join(c for c in out if c not in INVISIBLE))
+            row[name] = out
+            row[name + " share"] = attested.get(out, 0) / total
+        aksara.append(row)
+    return {"to latin": latin, "to aksara": aksara}
+
+
+def escaped(text: str) -> str:
+    """JSON with invisible characters written as \\u escapes."""
+    return re.sub("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]",
+                  lambda m: f"\\u{ord(m.group()):04x}", text)
+
+
 # Report ---------------------------------------------------------------------------------------
 
 def pct(a: float, b: float) -> str:
@@ -387,9 +486,18 @@ def main() -> None:
     ap.add_argument("--cache", type=Path, default=Path.home() / ".cache/transliterasi-jawa/bennylin")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--limit", type=int, default=0, help="at most N sentences per file")
+    ap.add_argument("--examples", type=Path,
+                    help="write a sample of sentences and words, with what each system gives, "
+                         "to this JSON file, and measure nothing")
+    ap.add_argument("--sample", type=int, default=24, help="with --examples: how many of each")
     args = ap.parse_args()
     versions = fetch(args.cache)
     benny = BennyLin(args.cache)
+    if args.examples:
+        sentences = [l for l in (ROOT / "data/eval/wikipedia.txt").read_text().splitlines() if l.strip()]
+        out = {"bennylin sha256": versions, **examples(sentences, args.held, benny, args.sample)}
+        args.examples.write_text(escaped(json.dumps(out, ensure_ascii=False, indent=1)))
+        return
     out = {"bennylin sha256": versions, "to latin": {}}
     for path in (ROOT / "data/eval/review.txt", ROOT / "data/eval/wikipedia.txt"):
         sentences = [l for l in path.read_text().splitlines() if l.strip()]
