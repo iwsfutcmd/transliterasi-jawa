@@ -44,6 +44,16 @@ from evaluate import skeleton  # noqa: E402
     ("kangngetokake", "kang ngetokake"),
     ("ingngalaga", "ing ngalaga"),
     ("massa", "massa"),
+    # Letters the aksara write and PUJL leaves out, where the word is more often written so
+    ("diyanggep", "dianggep"),
+    ("indonésiya", "indonésia"),
+    ("kapulowan", "kapuloan"),
+    ("anggawe", "nggawe"),
+    ("andhuwur", "ndhuwur"),
+    ("kuwi", "kuwi"),
+    ("piyé", "piyé"),
+    ("priyayi", "priyayi"),
+    ("anggota", "anggota"),
     # Punctuation and spaces already there are kept
     ("manganhati, ikihana.", "mangan ati, iki ana."),
 ])
@@ -56,7 +66,7 @@ def test_traditional_folds_nothing():
     assert segment("tulissan", traditional=True) == "tulissan"
 
 
-@pytest.mark.parametrize("text", ["omahé gedhé", "tulisané apik banget", "aku nglakoni gawéyan iki"])
+@pytest.mark.parametrize("text", ["omahé gedhé", "tulisané apik banget", "aku nglakoni gawéan iki"])
 def test_simplified_round_trip(text):
     """Latin to Simplified aksara, which double at suffixes, and back."""
     assert transliterate(latin_to_aksara(text)) == text

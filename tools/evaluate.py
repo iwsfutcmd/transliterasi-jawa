@@ -6,7 +6,13 @@ Each sentence is written in aksara (Simplified, and Traditional by way of JGST),
 jv-Latn-t-jv-java or jv-Latn-t-jv-java-m0-trad, and then segmented. Its word boundaries are
 compared with the sentence's own spaces, on its letters alone: case, accents, apostrophes and h
 are set aside (h, because the segmenter drops the ha of a word that starts with a vowel). A
-sentence whose letters do not come back the same (numbers, other spellings) is skipped.
+sentence whose letters do not come back the same from the segmenter (numbers, other spellings) is
+skipped; the transform's boundaries are aligned to the sentence through its letters, which may
+have a letter the aksara write and PUJL does not (ꦢꦶꦪꦫꦤꦶ diyarani: diarani).
+
+letters: of all the sentences, how many come back with their own letters from the transform
+alone and from the segmenter, and in how many the segmenter changed letters the transform had
+right (a word given other letters), at how many places.
 
 found: boundaries in the sentence that the output has; false: boundaries in the output that the
 sentence does not have, that is, spaces inside a word.
@@ -54,6 +60,22 @@ def skeleton(text: str) -> tuple[str, set[int]]:
     return letters, bounds
 
 
+def aligned(gold: str, read: str, bounds: set[int]) -> set[int]:
+    """Boundaries at letters of `read`, at the same letters of `gold`."""
+    out = set()
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, gold, read, autojunk=False).get_opcodes():
+        for p in bounds:
+            if j1 <= p < j2 or (p == j2 == len(read)):
+                out.add(i1 + (p - j1) if op == "equal" else i1)
+    return out
+
+
+def places(gold: str, read: str) -> int:
+    """How many places two strings of letters differ at."""
+    return sum(op != "equal" for op, *_ in
+               difflib.SequenceMatcher(None, gold, read, autojunk=False).get_opcodes())
+
+
 def taling(gold: str, read: str) -> collections.Counter:
     """Pairs (as written, as read) at each taling of `read` that `gold` writes é or è."""
     def letters(text: str) -> str:
@@ -72,15 +94,24 @@ def measure(sentences: list[str], show: int) -> None:
     for traditional in (False, True):
         totals = collections.Counter()
         wrong: list[tuple[str, str]] = []
+        changed: list[tuple[str, str]] = []
         for sentence in sentences:
             gold, want = skeleton(sentence)
             read = to_latin(to_aksara(sentence, traditional), traditional)
             spaced = segment(read, traditional=traditional)
             base, base_bounds = skeleton(read)
             seg, seg_bounds = skeleton(spaced)
-            if gold != base or gold != seg:
+            totals["all"] += 1
+            totals["transform letters"] += gold == base
+            totals["segmented letters"] += gold == seg
+            if gold == base and gold != seg:
+                totals["changed"] += 1
+                totals["changed places"] += places(gold, seg)
+                changed.append((sentence, spaced))
+            if gold != seg:
                 totals["skipped"] += 1
                 continue
+            base_bounds = aligned(gold, base, base_bounds)
             totals["sentences"] += 1
             totals["boundaries"] += len(want)
             totals["transform found"] += len(want & base_bounds)
@@ -101,12 +132,16 @@ def measure(sentences: list[str], show: int) -> None:
               f"{totals['transform false']} false; with the segmenter "
               f"{totals['segmented found']} ({100 * totals['segmented found'] / b:.0f}%), "
               f"{totals['segmented false']} false")
+        print(f"    letters: of {totals['all']} sentences, {totals['transform letters']} come back "
+              f"with their letters from the transform, {totals['segmented letters']} from the "
+              f"segmenter; it changed letters the transform had right in {totals['changed']} "
+              f"({totals['changed places']} places)")
         t = totals["taling"] or 1
         print(f"    taling: {totals['taling']} that the sentence writes é or è; "
               f"{totals['taling agree']} ({100 * totals['taling agree'] / t:.0f}%) as written "
               f"(é read é {totals['taling éé']}, è read è {totals['taling èè']}, "
               f"è read é {totals['taling èé']}, é read è {totals['taling éè']})")
-        for sentence, spaced in wrong[:show]:
+        for sentence, spaced in (wrong + changed)[:show]:
             print(f"      {sentence}\n    → {spaced}")
     kaj(sentences, show)
 
@@ -123,16 +158,15 @@ def kaj(sentences: list[str], show: int) -> None:
         gold, want = skeleton(sentence)
         written = doubled(sentence)
         read = to_latin(to_aksara(written), False)
-        if skeleton(read)[0] != skeleton(written)[0]:
-            totals["skipped"] += 1
-            continue
         spaced = segment(read)
         seg, seg_bounds = skeleton(spaced)
         totals["sentences"] += 1
         twice = len(skeleton(written)[0]) - len(gold)
         totals["doubled"] += twice
         ops = difflib.SequenceMatcher(None, gold, seg, autojunk=False).get_opcodes()
-        kept = sum(j2 - j1 for op, i1, i2, j1, j2 in ops if op in ("insert", "replace"))
+        # letters added just after the same letters: a consonant kept twice
+        kept = sum(j2 - j1 for op, i1, i2, j1, j2 in ops
+                   if op == "insert" and seg[j1:j2] == seg[j1 - (j2 - j1) : j1])
         lost = sum(i2 - i1 for op, i1, i2, j1, j2 in ops if op in ("delete", "replace"))
         totals["twice"] += kept
         totals["dropped"] += lost
@@ -146,7 +180,7 @@ def kaj(sentences: list[str], show: int) -> None:
             if seg_bounds - want:
                 wrong.append((sentence, spaced))
     b = totals["boundaries"] or 1
-    print(f"  Simplified, KAJ: {totals['sentences']} sentences ({totals['skipped']} skipped), "
+    print(f"  Simplified, KAJ: {totals['sentences']} sentences, "
           f"{totals['doubled']} consonants written twice: {totals['doubled'] - totals['twice']} "
           f"once, {totals['twice']} twice; {totals['dropped']} dropped")
     print(f"    {totals['same']} sentences with their letters, {totals['boundaries']} boundaries: "

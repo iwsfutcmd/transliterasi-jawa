@@ -87,11 +87,26 @@ def can_split(run: str, i: int) -> bool:
 TWICE = re.compile("(ng|ny|dh|th|[bcdfghjklmnpqrstvwxyz])\\1(?=[aeiouéè])", re.IGNORECASE)
 
 
+# Letters the aksara must write and PUJL may not: a ha between vowels (ꦩꦲꦺꦴꦱ꧀ maos), the glide
+# after i or e, u or o before another vowel (ꦢꦶꦪꦫꦤꦶ diarani, ꦏꦸꦮꦭꦶꦠꦱ꧀ kualitas; KAJ writes it,
+# PUJL only in some words: piyé, kuwi), and the ha before a nasal and a consonant that starts a
+# word (ꦲꦁꦒꦮꦺ nggawé, ꦲꦩ꧀ꦧꦺꦴꦠꦼꦤ꧀ mboten).
+UNWRITTEN = re.compile("(?<=[aeiouéè])h(?=[aeiouéè])|(?<=[ieéè])y(?=[aeiouéè])"
+                       "|(?<=[uo])w(?=[aeiouéè])|^a(?=(?:ng|ny|m|n(?![gy]))[bcdfgjklpqstvz])", re.IGNORECASE)
+
+
 def readings(piece: str) -> list[str]:
-    """The piece, and the piece without a ha between vowels."""
+    """The piece, and the piece without letters the aksara write and PUJL may not, at one or
+    more of the places it has them (diyanggep → dianggep, kepulahuwan → kepulauan)."""
+    places = list(UNWRITTEN.finditer(piece))[:4]
     out = [piece]
-    for m in re.finditer("(?<=[aeiouéèAEIOUÉÈ])h(?=[aeiouéè])", piece):
-        out.append(piece[: m.start()] + piece[m.end() :])
+    for mask in range(1, 2 ** len(places)):
+        reading, end = "", 0
+        for i, m in enumerate(places):
+            if mask >> i & 1:
+                reading += piece[end : m.start()]
+                end = m.end()
+        out.append(reading + piece[end:])
     return out
 
 
@@ -215,7 +230,7 @@ class Segmenter:
         s = self.s
         whole = self.lexicon.get(key(run))
         if whole and whole.count >= s.keep:
-            found = self.known(run) if TWICE.search(run) else None
+            found = self.known(run)  # or as it is more often written (biyasane: biasane)
             return self.hyphenate(self.respell(found[0] if found else run))
         starts = letters(run) + [len(run)]
         n = len(starts) - 1
@@ -259,11 +274,14 @@ class Segmenter:
                 groups.append([w])
             else:
                 groups[-1].append(w)
+        spans = {(a, b): reading for a, b, reading, _, known in words if known}
         out = []
         for group in groups:
             if len(group) == 1:
                 word = self.respell(group[0][2])
                 word = self.hyphenate(word) if group[0][4] else word
+            elif whole := spans.get((group[0][0], group[-1][1])):  # or one word (taun-taun)
+                word = self.hyphenate(self.respell(whole))
             else:  # words too close to call stay together, each with its own é and è, and
                 # with its letters as written: a consonant folded depends on where words meet
                 word = "".join(self.respell(run[starts[a] : starts[b]]) for a, b, *_ in group)
