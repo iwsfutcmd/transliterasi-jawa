@@ -274,6 +274,26 @@ spaces left are in names and foreign words (*Handy Smurf*, *Kumenan*), and some 
 own spelling (*dipun-gantos*). Half the Wikipedia sentences are skipped, because their letters do
 not come back the same from aksara (old spellings like *djawa*, foreign letters).
 
+The aksara do not say é or è. The transforms read taling as è where they show that its syllable
+closes a root or a word (a doubled consonant before a suffix, wignyan, cecak, layar or pangkon
+before punctuation or the end, and in Traditional before the word ends its spelling shows), and as
+é elsewhere. *Taling* in `evaluate.py` counts, wherever the sentence writes é or è, how often the
+output agrees:
+
+| | Spelling | Taling | As written | è read é | é read è |
+|---|---|---:|---|---:|---:|
+| Review sentences | Simplified | 69 | 81% (78% with é throughout) | 12 | 1 |
+| | Traditional | 70 | 81% (77%) | 12 | 1 |
+| Wikipedia, held out | Simplified | 1,445 | 69% (67%) | 435 | 6 |
+| | Traditional | 1,532 | 72% (66%) | 423 | 9 |
+
+Of the 15 read è where the sentence has é, all but one are the writer's é in a closed final
+syllable (*ébég*, *kontemporér*, *manggén*, *kabéh*, *akéh*), which PUJL writes è; the one is a
+Swedish name (*Dalén*). The rest of *è read é* are syllables inside a run of words, where only
+the words themselves can say. The sentences come to the aksara without the doubled consonants of
+Simplified spelling (jv-Java-t-jv-latn does not write them yet), so these figures do not count
+that sign.
+
 ## Limits
 
 - A space goes in only where the reading with it is clearly cheaper than every reading without
@@ -283,7 +303,7 @@ not come back the same from aksara (old spellings like *djawa*, foreign letters)
 - Words are weighed one at a time, without context, so of two readings that both make words
   (*kayane ken*, *kaya neken*) the commoner words win.
 - The lexicon folds accents (Wikipedia writes é, è and e for the same vowel), so it says nothing
-  about which e a word has: the transform decides that.
+  about which e a word has: the transform decides that, from the aksara alone (above).
 - A ha between vowels is dropped when the word without it is commoner (*ꦠꦲꦸꦤ꧀* *taun*, not
   *tahun*). Otherwise no letters change.
 - PUJL only: JGST output (`m0-jgst`) is not segmented yet.

@@ -10,6 +10,10 @@ sentence whose letters do not come back the same (numbers, other spellings) is s
 
 found: boundaries in the sentence that the output has; false: boundaries in the output that the
 sentence does not have, that is, spaces inside a word.
+
+taling: where the sentence writes é or è and the output reads taling (é or è), how often the two
+agree. The aksara do not say which; the transforms read è where they show that the syllable closes
+a root or a word.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ import argparse
 import collections
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +46,20 @@ def skeleton(text: str) -> tuple[str, set[int]]:
     return letters, bounds
 
 
+def taling(gold: str, read: str) -> collections.Counter:
+    """Pairs (as written, as read) at each taling of `read` that `gold` writes é or è."""
+    def letters(text: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFC", text.lower()) if c.isalpha() and c != "h")
+
+    def bare(text: str) -> str:
+        return "".join(unicodedata.normalize("NFD", c)[0] for c in text)
+
+    g, r = letters(gold), letters(read)
+    if bare(g) != bare(r):
+        return collections.Counter()
+    return collections.Counter((a, b) for a, b in zip(g, r) if a in "éè" and b in "éè")
+
+
 def measure(sentences: list[str], show: int) -> None:
     for traditional in (False, True):
         totals = collections.Counter()
@@ -62,6 +81,10 @@ def measure(sentences: list[str], show: int) -> None:
             totals["segmented false"] += len(seg_bounds - want)
             if seg_bounds - want:
                 wrong.append((sentence, spaced))
+            for (a, b), n in taling(sentence, spaced).items():
+                totals["taling"] += n
+                totals["taling agree"] += n * (a == b)
+                totals[f"taling {a}{b}"] += n
         name = "Traditional" if traditional else "Simplified"
         b = totals["boundaries"] or 1
         print(f"  {name}: {totals['sentences']} sentences ({totals['skipped']} skipped), "
@@ -70,6 +93,11 @@ def measure(sentences: list[str], show: int) -> None:
               f"{totals['transform false']} false; with the segmenter "
               f"{totals['segmented found']} ({100 * totals['segmented found'] / b:.0f}%), "
               f"{totals['segmented false']} false")
+        t = totals["taling"] or 1
+        print(f"    taling: {totals['taling']} that the sentence writes é or è; "
+              f"{totals['taling agree']} ({100 * totals['taling agree'] / t:.0f}%) as written "
+              f"(é read é {totals['taling éé']}, è read è {totals['taling èè']}, "
+              f"è read é {totals['taling èé']}, é read è {totals['taling éè']})")
         for sentence, spaced in wrong[:show]:
             print(f"      {sentence}\n    → {spaced}")
 
