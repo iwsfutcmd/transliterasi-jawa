@@ -10,6 +10,9 @@ sentence whose letters do not come back the same from the segmenter (numbers, ot
 skipped; the transform's boundaries are aligned to the sentence through its letters, which may
 have a letter the aksara write and PUJL does not (ꦢꦶꦪꦫꦤꦶ diyarani: diarani).
 
+JGST: the same aksara read letter for letter (jgst.py), with the segmenter's spaces carried over;
+its boundaries are aligned to the sentence through the letters, in the same sentences.
+
 letters: of all the sentences, how many come back with their own letters from the transform
 alone and from the segmenter, and in how many the segmenter changed letters the transform had
 right (a word given other letters), at how many places.
@@ -40,7 +43,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from transliterasi_jawa import andhahan  # noqa: E402
+from transliterasi_jawa import andhahan, jgst  # noqa: E402
 from transliterasi_jawa.lexicon import key  # noqa: E402
 from transliterasi_jawa.segment import segment  # noqa: E402
 from transliterasi_jawa.transforms import to_aksara, to_latin  # noqa: E402
@@ -70,6 +73,19 @@ def aligned(gold: str, read: str, bounds: set[int]) -> set[int]:
     return out
 
 
+def jgst_skeleton(text: str) -> tuple[str, set[int]]:
+    """A JGST text's letters as PUJL's skeleton, and where its words start: not at a hyphen, nor
+    at a visible pangkon (/) between letters, which is part of its word."""
+    text = unicodedata.normalize("NFD", text)
+    letters, bounds, last = "", set(), None
+    for start, end, sk in jgst.units(text):
+        if last is not None and start > last and letters and text[last:start].rstrip("\u200c") not in ("-", "/"):
+            bounds.add(len(letters))
+        letters += sk
+        last = end
+    return letters, bounds
+
+
 def places(gold: str, read: str) -> int:
     """How many places two strings of letters differ at."""
     return sum(op != "equal" for op, *_ in
@@ -97,7 +113,8 @@ def measure(sentences: list[str], show: int) -> None:
         changed: list[tuple[str, str]] = []
         for sentence in sentences:
             gold, want = skeleton(sentence)
-            read = to_latin(to_aksara(sentence, traditional), traditional)
+            aksara = to_aksara(sentence, traditional)
+            read = to_latin(aksara, traditional)
             spaced = segment(read, traditional=traditional)
             base, base_bounds = skeleton(read)
             seg, seg_bounds = skeleton(spaced)
@@ -112,6 +129,10 @@ def measure(sentences: list[str], show: int) -> None:
                 totals["skipped"] += 1
                 continue
             base_bounds = aligned(gold, base, base_bounds)
+            letter_jgst, jgst_bounds = jgst_skeleton(jgst.project(jgst.to_jgst(aksara, traditional), spaced))
+            jgst_bounds = aligned(gold, letter_jgst, jgst_bounds)
+            totals["jgst found"] += len(want & jgst_bounds)
+            totals["jgst false"] += len(jgst_bounds - want)
             totals["sentences"] += 1
             totals["boundaries"] += len(want)
             totals["transform found"] += len(want & base_bounds)
@@ -132,6 +153,8 @@ def measure(sentences: list[str], show: int) -> None:
               f"{totals['transform false']} false; with the segmenter "
               f"{totals['segmented found']} ({100 * totals['segmented found'] / b:.0f}%), "
               f"{totals['segmented false']} false")
+        print(f"    JGST: {totals['jgst found']} ({100 * totals['jgst found'] / b:.0f}%), "
+              f"{totals['jgst false']} false")
         print(f"    letters: of {totals['all']} sentences, {totals['transform letters']} come back "
               f"with their letters from the transform, {totals['segmented letters']} from the "
               f"segmenter; it changed letters the transform had right in {totals['changed']} "

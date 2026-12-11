@@ -69,6 +69,14 @@ python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꦲ
    have it twice (see "Where a suffix meets its root"), so two words that meet at a consonant
    (*kang ngetokake*) and words that keep it twice (*massa*) are left alone; and not in a run of
    words too close to call, nor in text read from Traditional aksara, which do not double.
+   **JGST** ([jgst.py](src/transliterasi_jawa/jgst.py); `--jgst`, `transliterate_jgst`): the
+   aksara read letter for letter, with every letter they write (the ha of a word that starts
+   with a vowel, glides, consonants twice, cecak ŋ apart from nga ṅ), and the segmenter's spaces
+   and hyphens carried over from the PUJL reading at the same letters: *ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ*
+   *haku haṛp maṅan sěga*. A space falls only where the letters on both sides match, before a
+   word's ha, before the a the aksara write before a nasal and a consonant (*haŋgawé*), and
+   after a pangkon read as a comma (*saṅět/ pak*). JGST to aksara ignores spaces, so they lose
+   nothing.
 3. **Taling** ([taling.py](src/transliterasi_jawa/taling.py)). The aksara write é and è alike.
    Each word found, split off or not, takes the é and è of its standard spelling (*kabupatén* →
    *kabupatèn*), and an unknown word made of a known root and affixes the root's (*dipundékék*
@@ -299,6 +307,8 @@ spaces put inside a word.
 | Wikipedia, held out | Simplified | 16,670 | 12%, 25 | 81%, 93 |
 | | Traditional | 18,033 | 35%, 139 | 83%, 144 |
 | | Simplified, KAJ | 13,683 | | 82%, 75 |
+| JGST, Wikipedia | Simplified | 16,670 | | 81%, 97 |
+| | Traditional | 18,033 | | 83%, 145 |
 | Leipzig web, held out (Dec. 2026) | Simplified | 8,585 | 13%, 26 | 76%, 53 |
 | | Traditional | 8,969 | 34%, 87 | 80%, 81 |
 

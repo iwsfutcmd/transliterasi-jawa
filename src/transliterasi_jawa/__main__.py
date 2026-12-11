@@ -1,12 +1,13 @@
 """Javanese between aksara and Latin.
 
-    python -m transliterasi_jawa [--traditional] [--latin] [--no-segment] [TEXT …]
+    python -m transliterasi_jawa [--traditional] [--latin] [--no-segment] [--jgst] [TEXT …]
     python -m transliterasi_jawa --to-aksara [--traditional] [--no-normalize] [TEXT …]
     python -m transliterasi_jawa --normalize [TEXT …]
 
 Reads TEXT, or standard input line by line. By default, aksara to Latin (PUJL) with word spaces:
 --traditional reads Traditional spelling (KAJ 2021); --latin takes text already in PUJL and only
-adds spaces; --no-segment gives the transform's output alone. --to-aksara goes the other way,
+adds spaces; --no-segment gives the transform's output alone; --jgst gives JGST, letter for
+letter, with the same word spaces. --to-aksara goes the other way,
 from Latin in any spelling (normalized first, unless --no-normalize, and given the murda,
 mahaprana and swara that aksara texts use), into Simplified aksara, or Traditional with
 --traditional. --normalize gives the standard PUJL alone.
@@ -17,7 +18,8 @@ from __future__ import annotations
 import argparse
 import sys
 
-from transliterasi_jawa import annotate
+from transliterasi_jawa import annotate, jgst
+from transliterasi_jawa.jgst import to_jgst
 from transliterasi_jawa.normalize import normalize
 from transliterasi_jawa.segment import segment
 from transliterasi_jawa.transforms import to_latin
@@ -29,6 +31,7 @@ def main() -> None:
     ap.add_argument("--traditional", action="store_true", help="Traditional spelling")
     ap.add_argument("--latin", action="store_true", help="input is PUJL already: only segment it")
     ap.add_argument("--no-segment", action="store_true", help="the transform alone")
+    ap.add_argument("--jgst", action="store_true", help="JGST, letter for letter, not PUJL")
     ap.add_argument("--to-aksara", action="store_true", help="Latin to aksara")
     ap.add_argument("--no-normalize", action="store_true", help="with --to-aksara: input is PUJL")
     ap.add_argument("--normalize", action="store_true", help="Latin to standard PUJL only")
@@ -40,6 +43,9 @@ def main() -> None:
         elif args.to_aksara:
             pujl = line if args.no_normalize else normalize(line)
             print(annotate.to_aksara(pujl, args.traditional))
+        elif args.jgst:
+            print(to_jgst(line, args.traditional) if args.no_segment
+                  else jgst.transliterate(line, args.traditional))
         else:
             out = line if args.latin else to_latin(line, args.traditional)
             print(out if args.no_segment else segment(out, traditional=args.traditional))
