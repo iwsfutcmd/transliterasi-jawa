@@ -180,6 +180,29 @@ capitalized (ʺ revered, ʹ name; *budi* "mind" is not *Budi*): *Sinuhun Pakubuw
 *Pakubuwana* revered is ꦱꦶꦤꦸꦲꦸꦤ꧀ꦦꦑꦸꦨꦸꦮꦟ in Simplified. In Traditional, the texts' marks for a word
 come first, and the owner's murda applies where they give none.
 
+### Where a suffix meets its root
+
+Simplified aksara show where a derived word's root ends (KAJ pp. 39-51); PUJL and Traditional
+aksara do not (p. 124). A root's last consonant is written twice before a suffix that starts with
+a vowel (*tulisan* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *omahé* ꦲꦺꦴꦩꦃꦲꦺ), and so is the n of -an before another suffix
+(*gambarané* ꦒꦩ꧀ꦧꦂꦫꦤ꧀ꦤꦺ); -a after a vowel takes ha where no glide joins them (*bisaa* ꦧꦶꦱꦲ,
+*priyayia* ꦥꦿꦶꦪꦪꦶꦲ); -i after a vowel, with a prefix, is -nni (*nglakoni* ꦔ꧀ꦭꦏꦺꦴꦤ꧀ꦤꦶ); pi- keeps a
+root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
+into the Latin before jv-Java-t-jv-latn makes the aksara, where:
+
+- the word is a prefix, a root of Robson & Wibisono's (two syllables or more, written 20 times
+  or more in Wikimedia text) and suffixes, and not capitalized (*Bangkalan* is a name); a bare -a
+  or -i on a consonant is not taken off a word Robson & Wibisono have whole (*antara*, not
+  *antar-a*), nor -né after a vowel doubled (*regané*, p. 45);
+- or, for a word the rules cannot take apart, the aksara texts write the letter in a third of
+  their spellings or more, after a known word of two syllables or more (*dhèwèké* ꦝꦺꦮꦺꦏ꧀ꦏꦺ);
+- and not where the texts write the word 10 times or more and never so (*sarana*, *kayata*).
+
+The texts alone cannot decide: many of them double nothing (*ukuran*: 9 doubled, 28 not), so
+that most do not is no sign. The rules change 1,709 of the 26,857 words of the evaluation
+sentences (798 different words); of 100 of these drawn at random, about 98 are right by KAJ's
+rules, and the rest take a root that is not one (*usaha* as *usah-a*).
+
 ## Data
 
 - `data/rw.txt`: the Javanese words of Stuart Robson and Singgih Wibisono, *Javanese English

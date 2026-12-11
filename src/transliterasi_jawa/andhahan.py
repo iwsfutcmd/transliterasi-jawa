@@ -1,0 +1,261 @@
+"""Where a suffix meets its root, as Simplified aksara write it (KAJ pp. 39-51).
+
+PUJL writes a derived word (*tembung andhahan*) as it is said; Simplified aksara also show where
+the root ends. A root's last consonant is written twice before a suffix that starts with a vowel
+(*nacad-a* ꦤꦕꦢ꧀ꦢ, *pelem-é* ꦥꦼꦊꦩ꧀ꦩꦺ, *tulis-an* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *lenggah-an* ꦊꦁꦒꦃꦲꦤ꧀), and so is the n
+of -an before another suffix (*sa-cilik-an-é-a* ꦱꦕꦶꦭꦶꦏ꧀ꦏꦤ꧀ꦤꦺꦪ); -a after a vowel is written with
+ha after a, and after i, é, u and o where the syllable already has the ya or wa that would join
+them (*bisa-a* ꦧꦶꦱꦲ, *priyayi-a* ꦥꦿꦶꦪꦪꦶꦲ); -i after a vowel, with a prefix, is -nni (*nyuka-ni*
+ꦚꦸꦏꦤ꧀ꦤꦶ); pi- and pri- keep a root's ha (*pi-ala* ꦥꦶꦲꦭ). Traditional spelling does none of this
+(p. 124). This module writes those letters into the Latin (*nacadda*, *bisaha*), for
+jv-Java-t-jv-latn to put into aksara.
+
+Where a word's suffixes are, two sources say:
+
+- **The rules above**, for a word made of a prefix, a root and suffixes (not a capitalized
+  word, which may be a name: *Bangkalan*), the root a word of
+  Robson & Wibisono's of two syllables or more that Wikimedia text writes 20 times or more. Of
+  several readings the longest root's is taken, and its own suffixes too (*gambar-an-é*). One
+  syllable roots are left out (*ras-i* for *rasi*), and so is a bare -a or -i on a word Robson &
+  Wibisono have whole (*antar-a* for *antara*, *mater-i*).
+- **The aksara texts** (`data/aksara.tsv`), for a word they write in the same letters but for
+  these. Where a third of their spellings or more write a letter, they add it to a word the
+  rules cannot take apart (*dhèwèk-é*: ꦝꦺꦮꦺꦏ꧀ꦏꦺ), or a ha between vowels the rules do not write
+  (*di-hakon-i*); and where they write a word 10 times or more
+  and never so, the rules' letter is not written (*sarana*, *kayata*, *wacana*; and a few that
+  are suffixes, *kebon-é*, *kecamat-an*, but not written so in the texts). Many of the texts do
+  not double at all, so that most do not is no sign.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import Counter
+from functools import cache
+
+from transliterasi_jawa.lexicon import key
+from transliterasi_jawa.normalize import spellings
+from transliterasi_jawa.transforms import TO_JGST, run
+
+VOWELS = "aiueo"
+MIN_COUNT = 3     # how often the texts must write a letter for it to count
+SHARE = 1 / 3     # and the share of the word's spellings that must
+VETO_COUNT = 10   # how often the texts must write a word, never with a letter, to rule it out
+ROOT_COUNT = 20
+# What may follow a doubled consonant: KAJ's suffixes (pp. 43-51), and -an or -en before one.
+REST = re.compile(r"(?:an|en)?(?:a|e|i|ipun|aken|ake|ana|ane)?")
+PREFIXES = ("dipun", "kapi", "kami", "pri", "dak", "tak", "kok", "di", "ka", "ke", "sa", "pa",
+            "pi", "a", "")
+# The nasal prefix, as written, and the root's first letter that it replaces ("": none).
+NASAL = (("ny", ("s", "c")), ("ng", ("k", "")), ("m", ("p", "w")), ("n", ("t",)),
+         ("mb", ("b",)), ("nd", ("d",)), ("ng", ("g",)))
+FIRST = ("an", "en", "")
+SECOND = ("nipun", "ipun", "aken", "ake", "ana", "ane", "ne", "ni", "a", "e", "i", "")
+DIGRAPHS = ("ng", "ny", "dh", "th")
+# JGST letters in PUJL's (decomposed); any other letter is its base letter.
+FOLD = {"d\u0323": "dh", "t\u0323": "th", "\u014b": "ng", "n\u0307": "ng", "n\u0303": "ny",
+        "jn\u0303": "ny", "e\u030c": "e", "o\u0308": "eu", "r\u0323": "re", "l\u0323": "le",
+        "r\u0323\u0304": "reu", "l\u0323\u0304": "leu"}
+
+Where = list[tuple[int, str]]  # (where in the word's key, the letters put in there)
+
+
+def fold(jgst: str) -> str:
+    """A JGST spelling in PUJL's letters, as a key: ṅlakonni → nglakonni, lampaḥhé → lampahhe."""
+    from transliterasi_jawa.annotate import letters
+    out = []
+    for t in letters(jgst):
+        t = unicodedata.normalize("NFD", t)
+        out.append(FOLD.get(t) or "".join(c for c in t if not unicodedata.combining(c)))
+    return "".join(out).lower()
+
+
+def insertions(plain: str, found: str) -> Where | None:
+    """Where `found` has the letters of `plain` and these besides: a consonant written twice
+    before a vowel, or ha, ya or wa between two vowels; None if it differs otherwise."""
+    i = j = 0
+    out = []
+    while j < len(found):
+        if i < len(plain) and plain[i] == found[j]:
+            i, j = i + 1, j + 1
+            continue
+        after = plain[i : i + 1]
+        twice = next((d for d in DIGRAPHS if found.startswith(d, j) and plain[i - 2 : i] == d),
+                     found[j] if plain[i - 1 : i] == found[j] else None)
+        if twice and twice[0] not in VOWELS and after and after in VOWELS:
+            out.append((i, twice))
+            j += len(twice)
+        elif found[j] in "hyw" and i and plain[i - 1] in VOWELS and after and after in VOWELS:
+            out.append((i, found[j]))
+            j += 1
+        else:
+            return None
+    return out if i == len(plain) else None
+
+
+def allowed(k: str, at: int, letter: str) -> bool:
+    """Whether KAJ writes `letter` there: ha, ya or wa between vowels, or a consonant doubled
+    before a suffix (not before -ing, which the texts also double: damělliŋ). Not the n of -né
+    and -nipun after a word that ends in a vowel, which is written once (KAJ p. 45: regané;
+    the texts often double it, nyawanné)."""
+    if letter in "hyw" and k[at - 1 : at] in tuple(VOWELS):
+        return True
+    if letter == "n" and k[at:] in ("e", "ipun") and k[at - 2 : at - 1] in tuple(VOWELS) \
+            and k[: at - 1] in known():
+        return False
+    for ending in ("ne", "nipun"):  # biasa-né, which some texts double as bias-an-é
+        if k.endswith(ending) and k[at:].startswith("an") and k[: -len(ending)] in known() \
+                and k[-len(ending) - 1] in VOWELS:
+            return False
+    return bool(REST.fullmatch(k[at:]))
+
+
+@cache
+def texts() -> dict[str, tuple[int, Counter]]:
+    """For each word the aksara texts write in its own letters but for doubled consonants and
+    ha, ya, wa between vowels: how often they write it, and how often each such letter."""
+    from transliterasi_jawa.annotate import spellings as aksara_spellings
+    out = {}
+    for k, found in aksara_spellings().items():
+        default = fold(run(TO_JGST, k))
+        initial = default == "h" + k  # the ha the aksara write before a word's first vowel
+        if not initial and default != k:
+            continue
+        total, letters = 0, Counter()
+        for jgst, n in found.items():
+            f = fold(jgst)
+            f = f[1:] if initial and f.startswith("h") else f
+            where = insertions(k, f)
+            if where is not None:
+                total += n
+                letters.update({w: n for w in where})
+        if total:
+            out[k] = (total, letters)
+    return out
+
+
+def from_texts(k: str) -> Where:
+    """The letters the texts write at the word's suffixes, in a third of its spellings or more:
+    a doubled consonant only after a known word of two syllables or more (after a prefix), so
+    not the old spellings of whole words (*ꦠꦤ꧀ꦤ* tana)."""
+    total, letters = texts().get(k, (0, Counter()))
+    return [(at, c) for (at, c), n in letters.items()
+            if n >= MIN_COUNT and n >= SHARE * total and allowed(k, at, c)
+            and (k[at - 1] in VOWELS or any(
+                k.startswith(p) and k[len(p) : at] in known()
+                and sum(v in VOWELS for v in k[len(p) : at]) >= 2 for p in PREFIXES))]
+
+
+def ruled_out(k: str, where: tuple[int, str]) -> bool:
+    """Whether the texts write the word often, and never with this letter."""
+    total, letters = texts().get(k, (0, Counter()))
+    return total >= VETO_COUNT and not letters[where]
+
+
+@cache
+def roots() -> frozenset[str]:
+    return frozenset(k for k, s in spellings().items()
+                     if s.rw and s.total >= ROOT_COUNT and sum(c in VOWELS for c in k) >= 2)
+
+
+@cache
+def known() -> frozenset[str]:
+    return frozenset(k for k, s in spellings().items() if s.known())
+
+
+@cache
+def rw_words() -> frozenset[str]:
+    return frozenset(k for k, s in spellings().items() if s.rw)
+
+
+def analyses(k: str):
+    """(prefix, the root's key, the root as written in the word, first suffix, second suffix)."""
+    for first in FIRST:
+        for second in SECOND:
+            suffix = first + second
+            if not suffix or not k.endswith(suffix):
+                continue
+            body = k[: len(k) - len(suffix)]
+            for prefix in PREFIXES:
+                if body.startswith(prefix):
+                    yield prefix, body[len(prefix) :], body[len(prefix) :], first, second
+            for written, replaced in NASAL:
+                if body.startswith(written):
+                    for r in replaced:
+                        yield written, r + body[len(written) :], body[len(written) :], first, second
+
+
+@cache
+def from_rules(k: str) -> Where | None:
+    """KAJ's letters for a word made of a known root and suffixes; None if it is not one."""
+    best = None
+    for prefix, root, written, first, second in analyses(k):
+        if root not in roots() or (best and len(root) <= len(best[0])):
+            continue
+        suffix = first + second
+        last = next((d for d in DIGRAPHS if root.endswith(d)), root[-1])
+        if suffix in ("a", "i") and last not in VOWELS and k in rw_words():
+            continue  # a word of its own: antara, materi
+        at = len(prefix) + len(written)
+        out = []
+        if prefix in ("pi", "pri") and root[0] in VOWELS:
+            out.append((len(prefix), "h"))  # pi-ala, KAJ p. 40
+        if written == root:
+            out += [(len(prefix) + i, c) for i, c in from_rules(root) or []]  # gambar-an-é
+        if suffix[0] not in VOWELS and (last not in VOWELS or first):
+            continue  # -né, -nipun, -ni after a vowel only: biasa-né, not bias-an-é
+        if last not in VOWELS and suffix[0] in VOWELS:
+            out.append((at, last))  # nacad-a
+        elif last in VOWELS and suffix == "a":
+            onset = re.search(r"([^aiueo]*)[aiueo]$", root).group(1)
+            glide = {"a": "", "i": "y", "e": "y", "u": "w", "o": "w"}[last]
+            if not glide or onset.endswith(glide):
+                out.append((at, "h"))  # bisa-a, priyayi-a
+        if first and second[:1] in tuple(VOWELS):
+            out.append((at + len(first), "n"))  # sa-cilik-an-é
+        best = (root, out)
+    for prefix in ("pri", "pi"):
+        if best is None and k.startswith(prefix) and k[len(prefix) :] in roots() \
+                and k[len(prefix)] in VOWELS:
+            best = (k[len(prefix) :], [(len(prefix), "h")])  # pi-ala, KAJ p. 40
+    if best is None and k.endswith("ni"):
+        # -i after a vowel, with a prefix: -ni in PUJL, -nni in Simplified (KAJ p. 46: nyukani,
+        # ditampani, nglakoni, mbathèni); the root's last u and i are o and è before it.
+        for prefix, root, written, first, second in analyses(k[:-2] + "a"):
+            if not prefix or first or second != "a":
+                continue
+            for r in {root, root[:-1] + "u" if root.endswith("o") else root,
+                      root[:-1] + "i" if root.endswith("e") else root}:
+                if r in roots() and r[-1] in VOWELS and (best is None or len(r) > len(best[0])):
+                    best = (r, [(len(k) - 1, "n")])
+    return best[1] if best else None
+
+
+def where(k: str, rules: bool = True) -> Where:
+    """The letters Simplified aksara add to the word `k` at its suffixes; `rules`: from the
+    rules too, not only the texts."""
+    ruled = from_rules(k) if rules else None
+    out = {w for w in ruled or [] if allowed(k, *w) and not ruled_out(k, w)}
+    # The texts add letters where the rules find no root and suffixes (dhèwèk-é), and a ha or
+    # glide between vowels (di-hakon-i); where the rules do, theirs stand (biasa-né, which some
+    # texts double as bias-an-é).
+    out |= {w for w in from_texts(k)
+            if (ruled is None or k[w[0] - 1] in VOWELS) and w[0] not in {i for i, _ in out}}
+    return sorted(out)
+
+
+def respell(word: str) -> str:
+    """The word with the letters Simplified aksara add at its suffixes: *tulisan* → *tulissan*."""
+    word = unicodedata.normalize("NFC", word)
+    k = key(word)
+    letters = [i for i, c in enumerate(word) if key(c)]
+    if len(letters) != len(k) or len(k) < 4:
+        return word
+    out = word
+    # A capitalized word may be a name (Bangkalan), not a root and suffixes: only the texts.
+    for i, c in sorted(where(k, rules=not word[:1].isupper()), reverse=True):
+        at = letters[i] if i < len(letters) else len(word)
+        caps = word[at - 1 : at].isupper() and word[at : at + 1].isupper()
+        out = out[:at] + (c.upper() if caps else c) + out[at:]
+    return out

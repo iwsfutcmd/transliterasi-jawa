@@ -13,7 +13,8 @@ letter-for-letter Latin of the aksara.
   any other way (other letters) takes nothing from them. Ta and da mahaprana (ꦡ ꦣ) are not
   learned: the texts write them for tha and dha (ꦛ ꦝ, PUJL th dh), as a variant.
 - **Simplified.** Only swara, as `ˆ` before the word: the texts' murda are not KAJ's Simplified
-  murda, which is for names held in honour (KAJ pp. 4-5).
+  murda, which is for names held in honour (KAJ pp. 4-5). Where a suffix meets its root, the
+  letters Simplified writes there (`andhahan.py`: *tulissan*, *bisaha*).
 - **Murda for names** (both spellings), as the owner sets it in `data/murda.tsv`: a revered name
   takes murda on every letter that has one (KAJ p. 4, c), an ordinary person's name on its first
   (p. 4, d), through the transforms' marks ʺ and ʹ. In Traditional, the texts' own marks for a word
@@ -31,6 +32,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from functools import cache
 
+from transliterasi_jawa import andhahan
 from transliterasi_jawa.lexicon import DATA, key
 from transliterasi_jawa.lexicon import default as default_lexicon
 from transliterasi_jawa.normalize import final_a, recase
@@ -352,9 +354,8 @@ def to_aksara(pujl: str, traditional: bool = False) -> str:
         def marks(m: re.Match) -> str:
             w = m.group()
             j = marked(w)
-            if j and VOWEL.match(j) and not VOWEL.match(run(TO_JGST, w.lower())):
-                return murda_mark(w) + "\u02c6" + w
-            return murda_mark(w) + w
+            swara = j and VOWEL.match(j) and not VOWEL.match(run(TO_JGST, w.lower()))
+            return murda_mark(w) + ("\u02c6" if swara else "") + andhahan.respell(w)
         return run(TO_AKSARA, WORD.sub(marks, pujl))
     # The texts' marks for a word come first; the owner's murda for names where they give none.
     jgst = run(TO_JGST, WORD.sub(lambda m: m.group() if marked(m.group()) else murda_mark(m.group()) + m.group(), pujl))
