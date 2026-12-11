@@ -13,7 +13,7 @@ sentence does not have, that is, spaces inside a word.
 
 taling: where the sentence writes é or è and the output reads taling (é or è), how often the two
 agree. The aksara do not say which; the transforms read è where they show that the syllable closes
-a root or a word.
+a root or a word, and the segmenter gives each word it finds its standard spelling's (taling.py).
 """
 
 from __future__ import annotations

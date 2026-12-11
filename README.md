@@ -60,6 +60,11 @@ python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꦲ
    Two words that repeat, or that the lexicon hyphenates and whose consonants repeat, are joined
    with a hyphen (*anak-anak*, *bola-bali*, *pangarep-arep*). The segmenter changes no letters,
    except that it drops a silent ha.
+3. **Taling** ([taling.py](src/transliterasi_jawa/taling.py)). The aksara write é and è alike.
+   Each word found, split off or not, takes the é and è of its standard spelling (*kabupatén* →
+   *kabupatèn*), and an unknown word made of a known root and affixes the root's (*dipundékék*
+   → *dipundèkèk*; a root's final é is è before -ni, -kaké, -kaken: *duwèni*). Other letters
+   never change. See Measurements.
 
 ## Latin to aksara
 
@@ -277,22 +282,27 @@ not come back the same from aksara (old spellings like *djawa*, foreign letters)
 The aksara do not say é or è. The transforms read taling as è where they show that its syllable
 closes a root or a word (a doubled consonant before a suffix, wignyan, cecak, layar or pangkon
 before punctuation or the end, and in Traditional before the word ends its spelling shows), and as
-é elsewhere. *Taling* in `evaluate.py` counts, wherever the sentence writes é or è, how often the
-output agrees:
+é elsewhere. The segmenter then gives each word it finds, split off or not, the accents of its
+standard spelling, and an unknown word made of a root of Robson & Wibisono's and affixes the
+root's (`taling.py`). *Taling* in `evaluate.py` counts, wherever the sentence writes é or è, how
+often the output agrees:
 
-| | Spelling | Taling | As written | è read é | é read è |
-|---|---|---:|---|---:|---:|
-| Review sentences | Simplified | 69 | 81% (78% with é throughout) | 12 | 1 |
-| | Traditional | 70 | 81% (77%) | 12 | 1 |
-| Wikipedia, held out | Simplified | 1,445 | 69% (67%) | 435 | 6 |
-| | Traditional | 1,532 | 72% (66%) | 423 | 9 |
+| | Spelling | Taling | é throughout | Transforms | With the words |
+|---|---|---:|---|---|---|
+| Review sentences | Simplified | 69 | 78% | 81% | 96% |
+| | Traditional | 70 | 77% | 81% | 96% |
+| Wikipedia, held out | Simplified | 1,445 | 67% | 69% | 94% (58 è read é, 31 é read è) |
+| | Traditional | 1,532 | 66% | 72% | 94% (63, 30) |
 
-Of the 15 read è where the sentence has é, all but one are the writer's é in a closed final
-syllable (*ébég*, *kontemporér*, *manggén*, *kabéh*, *akéh*), which PUJL writes è; the one is a
-Swedish name (*Dalén*). The rest of *è read é* are syllables inside a run of words, where only
-the words themselves can say. The sentences come to the aksara without the doubled consonants of
-Simplified spelling (jv-Java-t-jv-latn does not write them yet), so these figures do not count
-that sign.
+Of the 89 Wikipedia taling still read otherwise in Simplified, 28 are where the writer's spelling
+is not the standard one (*matèri*, *sél*, *akéh*, *kontemporér*), 25 are in words the sources do
+not have (*Bètèsda*, *rèflèk*), and 39 in words they do have but that a run of unknown or
+wrongly split words hides (*piramidhahénérgi*). The whole-word spellings do nearly all of it;
+the roots and affixes add a few words (*dipundèkèk*), because Wikimedia text already has most
+affixed words. Inside a word, syllables say little: in Robson & Wibisono's words a closed syllable
+before another is è 65% of the time, an open one 62%, so unknown words keep the transforms'
+reading. The sentences come to the aksara without the doubled consonants of Simplified spelling
+(jv-Java-t-jv-latn does not write them yet), so these figures do not count that sign.
 
 ## Limits
 
@@ -303,7 +313,7 @@ that sign.
 - Words are weighed one at a time, without context, so of two readings that both make words
   (*kayane ken*, *kaya neken*) the commoner words win.
 - The lexicon folds accents (Wikipedia writes é, è and e for the same vowel), so it says nothing
-  about which e a word has: the transform decides that, from the aksara alone (above).
+  about which e a word has: the taling step decides that, from its spellings (above).
 - A ha between vowels is dropped when the word without it is commoner (*ꦠꦲꦸꦤ꧀* *taun*, not
   *tahun*). Otherwise no letters change.
 - PUJL only: JGST output (`m0-jgst`) is not segmented yet.

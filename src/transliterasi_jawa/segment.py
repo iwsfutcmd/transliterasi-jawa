@@ -21,7 +21,7 @@ space a fixed amount more. A space is kept only where the cheapest reading witho
 Two words that repeat (*anak anak*), or that the lexicon writes with a hyphen and whose consonants
 repeat (*bola-bali*, *pangarep-arep*), are joined with one. Letters are never changed, except that a silent ha is dropped and ˆ goes
 where a space now falls (the word after it is capitalized, as jv-Latn-t-jv-java writes a swara
-after a word).
+after a word). Taling takes é or è by the words found (`taling.py`), in a run left whole too.
 """
 
 from __future__ import annotations
@@ -30,7 +30,9 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from functools import cache
+from typing import Callable
 
+from transliterasi_jawa import taling
 from transliterasi_jawa.lexicon import Lexicon, default, key
 
 MARKS = "\u02c6'\u2018\u2019\u02bf-"
@@ -88,9 +90,11 @@ def readings(piece: str) -> list[str]:
 
 
 class Segmenter:
-    def __init__(self, lexicon: Lexicon, settings: Settings = Settings()):
+    def __init__(self, lexicon: Lexicon, settings: Settings = Settings(),
+                 respell: Callable[[str], str] | None = None):
         self.lexicon = lexicon
         self.s = settings
+        self.respell = respell or (lambda word: word)  # é or è for each word's taling
         self.costs: dict[str, float | None] = {}
 
     def entry_cost(self, k: str) -> float | None:
@@ -174,11 +178,11 @@ class Segmenter:
         s = self.s
         whole = self.lexicon.get(key(run))
         if whole and whole.count >= s.keep:
-            return self.hyphenate(run)
+            return self.hyphenate(self.respell(run))
         starts = letters(run) + [len(run)]
         n = len(starts) - 1
         if n < 3:
-            return run
+            return self.respell(run)
         words = self.candidates(run, starts)
         inf = float("inf")
         split = s.split_cost
@@ -195,7 +199,7 @@ class Segmenter:
             a, b, _, cost, _ = w
             bwd[a] = min(bwd[a], cost + (split if b < n else 0.0) + bwd[b])
         if fwd[n] == inf:
-            return run
+            return self.respell(run)
         path = []
         b = n
         while b > 0:
@@ -203,7 +207,7 @@ class Segmenter:
             b = back[b][0]
         path.reverse()
         if len(path) == 1:  # one word: itself, or its reading without a silent ha (maos)
-            return self.hyphenate(path[0][2]) if path[0][4] else run
+            return self.hyphenate(self.respell(path[0][2])) if path[0][4] else self.respell(run)
         # the cheapest reading with no space at each letter
         unsplit = [inf] * (n + 1)
         for a, b, _, cost, _ in words:
@@ -220,9 +224,10 @@ class Segmenter:
         out = []
         for group in groups:
             if len(group) == 1:
-                word = self.hyphenate(group[0][2]) if group[0][4] else group[0][2]
-            else:
-                word = run[starts[group[0][0]] : starts[group[-1][1]]]
+                word = self.respell(group[0][2])
+                word = self.hyphenate(word) if group[0][4] else word
+            else:  # words too close to call stay together, each with its own é and è
+                word = "".join(self.respell(run[starts[a] : starts[b]]) for a, b, *_ in group)
             if out and word.startswith("\u02c6"):  # ˆ marked a swara after a consonant
                 word = word[1:2].upper() + word[2:]
             out.append(word)
@@ -270,7 +275,7 @@ class Segmenter:
 
 @cache
 def default_segmenter() -> Segmenter:
-    return Segmenter(default())
+    return Segmenter(default(), respell=taling.respell)
 
 
 def segment(text: str, segmenter: Segmenter | None = None) -> str:
