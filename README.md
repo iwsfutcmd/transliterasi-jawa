@@ -381,6 +381,45 @@ before another is è 65% of the time, an open one 62%, so unknown words keep the
 reading. The sentences come to the aksara without the doubled consonants of Simplified spelling,
 so these figures do not count that sign.
 
+## Compared with Benny Lin's transliterator
+
+`python tools/compare_bennylin.py --held <held-out file>` runs Benny Lin's transliterator
+([bennylin.github.io/transliterasijawa](https://bennylin.github.io/transliterasijawa/), the
+version of 12 March 2025 for aksara to Latin and v1.6 for Latin to aksara), unchanged under Node
+(`tools/bennylin/harness.js`; its scripts are fetched into a cache, not kept here), beside this
+one. It needs Node and `rapidfuzz`. Its page's options are kept, except its *kopas* mode (e is
+pepet, é and è taling), which its help gives for text from Javanese Wikipedia.
+
+Aksara to Latin, the 2,000 Wikipedia sentences, each written in aksara and read back. Error rate
+is edit distance over letters, *pepet-neutral* counting Benny Lin's ê as PUJL's e and leaving out
+its markers (_ for a ha read as a vowel, U+200B for a pangkon), *accent-blind* setting all
+accents aside. Taling counts é and è that come back as written:
+
+| Aksara written as | | Error rate, pepet-neutral | accent-blind | Words right | Taling | Boundaries found, false |
+|---|---|---:|---:|---:|---:|---|
+| KAJ Simplified | transliterasi-jawa | 2.0% | 1.8% | 90.3% | 94% | 77%, 167 |
+| | Benny Lin | 4.9% | 2.7% | 77.8% | 0% | 8%, 153 |
+| KAJ Traditional | transliterasi-jawa | 1.5% | 1.3% | 92.5% | 94% | 81%, 265 |
+| | Benny Lin | 5.0% | 2.3% | 76.0% | 0% | 8%, 8 |
+| Benny Lin's own | transliterasi-jawa | 2.4% | 2.1% | 88.6% | 94% | 74%, 280 |
+| | Benny Lin | 4.4% | 2.3% | 80.1% | 0% | 98%, 2,424 |
+
+Sentence by sentence (pepet-neutral), this one has fewer errors in 1,478 of the 2,000 written in
+KAJ Simplified and Benny Lin's in 210 (sign test p < 10⁻²⁰⁰; the difference in error rate is 2.9
+points, 95% interval 2.7 to 3.0); in Benny Lin's own aksara, 1,305 to 304. Accent-blind, on Benny
+Lin's own aksara, the two are close (692 to 588, 0.1 points). Benny Lin's reader writes no é or è
+(it reads taling e), pepet as ê, and no word spaces but where the aksara have them: its own
+aksara have U+200B between words, which it reads as spaces, and after cecak inside a word too
+(*tang gal*), whence its 2,424 false spaces. This reader sets U+200B aside and finds the words
+itself. This one's commonest error is a ha kept at the start of a word in a run it leaves whole
+(*olismehing*), which `evaluate.py` does not count, since it sets h aside.
+
+Latin to aksara, the words of the held-out pages in their standard spelling, against the aksara
+the pages write them in (by tokens): this one 84.0% in Simplified spelling, 75.7% in Traditional
+(the pages mostly write Simplified); Benny Lin's 81.7% in *kopas* mode and 70.6% in its default
+*ketik* mode, which reads every e as taling. The standard spellings are this project's, so the
+inputs favour it slightly, and the aksara favour neither: they are the pages' own.
+
 ## Limits
 
 - A space goes in only where the reading with it is clearly cheaper than every reading without

@@ -1,0 +1,417 @@
+"""transliterasi-jawa against Benny Lin's transliterator (bennylin.github.io/transliterasijawa).
+
+    python tools/compare_bennylin.py --held <held-out file> [--cache DIR] [--json OUT]
+
+Benny Lin's scripts are fetched into the cache (default ~/.cache/transliterasi-jawa/bennylin) and
+run unchanged under Node (tools/bennylin/harness.js); they are not part of this repository. Its
+page's defaults are kept except where its own help says otherwise for this kind of text (mode
+*kopas*: e is pepet and é, è taling, "for text from Javanese Wikipedia").
+
+Aksara to Latin. Each sentence of data/eval (the review's and Wikipedia's) is written in aksara
+three ways: KAJ Simplified (this project's transforms, with a root's last consonant twice before a
+suffix), KAJ Traditional, and by Benny Lin's own Latin to aksara, with its word spaces (U+200B,
+its default; they keep pasangan from being drawn across words, and set aside, as this project's
+reader sets them aside, give the same aksara as its mode without them). Both read each back, and
+the output is compared with the sentence:
+
+- letters, at three levels: *as written* (lower case, letters and their accents, with Benny
+  Lin's markers _ and U+200B taken out), *pepet-neutral* (ê and ě read e, since PUJL writes pepet
+  e), and *accent-blind* (no accents at all): the character error rate (edit distance / letters),
+  the sentences that come back exactly, and the words that do;
+- word boundaries, aligned through the letters: found and false, where a word is told by a space
+  or punctuation, and, more generously, also by Benny Lin's _ and U+200B;
+- taling: in sentences that write é or è, what each é and è comes back as, and each unaccented e
+  (in those sentences, the writer's pepet);
+- per sentence, which system has fewer accent-blind and pepet-neutral errors: wins, losses and
+  ties, a two-sided sign test, and a bootstrap 95% interval for the difference in error rate.
+
+Latin to aksara. Each word of the held-out pages (aksara_spellings.py --held) that the lexicon
+knows a standard spelling for is given in that spelling, and the aksara each system writes is
+compared with the aksara the pages wrote it in (weighted by how often), exactly and with murda,
+mahaprana and swara read as the plain letter, U+200B, ZWNJ and ZWJ aside.
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import hashlib
+import json
+import math
+import random
+import re
+import subprocess
+import sys
+import time
+import unicodedata
+import urllib.request
+from pathlib import Path
+
+from rapidfuzz.distance import Levenshtein
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "tools"))
+from evaluate import WORDS, doubled  # noqa: E402
+from transliterasi_jawa import latin_to_aksara, transliterate  # noqa: E402
+from transliterasi_jawa.lexicon import key  # noqa: E402
+from transliterasi_jawa.taling import standard  # noqa: E402
+from transliterasi_jawa.transforms import JGST_TO_AKSARA, run, to_aksara  # noqa: E402
+
+SOURCES = {
+    "trans.js": "https://jv.wikipedia.org/w/index.php?title=Panganggo:Bennylin/trans.js"
+                "&action=raw&ctype=text/javascript",
+    "transliterator-jawa.js": "https://bennylin.github.io/transliterasi/js/transliterator-jawa.js",
+}
+MARKERS = "_\u200b@#"  # Benny Lin's reader: _ a ha read as a vowel, U+200B a pangkon
+INVISIBLE = "\u200b\u200c\u200d\ufeff"
+
+
+# Benny Lin's transliterator ------------------------------------------------------------------
+
+def fetch(cache: Path) -> dict[str, str]:
+    """The scripts, fetched once into `cache`; their SHA-256, to say which version was run."""
+    cache.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for name, url in SOURCES.items():
+        path = cache / name
+        if not path.exists():
+            for attempt in range(5):
+                req = urllib.request.Request(url, headers={"User-Agent": "transliteration-comparison"})
+                try:
+                    data = urllib.request.urlopen(req, timeout=60).read()
+                    break
+                except Exception:  # noqa: BLE001 (rate limits: wait and try again)
+                    time.sleep(10 * (attempt + 1))
+            else:
+                raise SystemExit(f"could not fetch {url}")
+            if not data.lstrip().startswith(b"/*"):
+                raise SystemExit(f"{url} did not give a script")
+            path.write_bytes(data)
+        out[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return out
+
+
+class BennyLin:
+    def __init__(self, cache: Path):
+        self.proc = subprocess.Popen(["node", str(ROOT / "tools/bennylin/harness.js"), str(cache)],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                     encoding="utf-8")
+
+    def call(self, **req) -> str:
+        self.proc.stdin.write(json.dumps(req, ensure_ascii=False) + "\n")
+        self.proc.stdin.flush()
+        return json.loads(self.proc.stdout.readline())["out"] or ""
+
+    def to_aksara(self, text: str, mode: str = "kopas", spasi: str = "with") -> str:
+        return self.call(dir="latin", text=text, mode=mode, spasi=spasi)
+
+    def to_latin(self, aksara: str) -> str:
+        return self.call(dir="aksara", text=aksara)
+
+
+# Letters and boundaries ------------------------------------------------------------------------
+
+def letters(text: str, level: int) -> str:
+    """The text's letters, lower case: 1 as written, 2 with ê and ě read e, 3 with no accents."""
+    text = unicodedata.normalize("NFD", text.lower())
+    out = []
+    for c in text:
+        if unicodedata.combining(c):
+            if out and (level == 1 or (level == 2 and c not in "\u0302\u030c")):
+                out[-1] += c
+        elif c.isalpha() and c != "ˆ":
+            out.append(c)
+    return unicodedata.normalize("NFC", "".join(out))
+
+
+def clean(text: str) -> str:
+    """Benny Lin's markers out: _ (ha read as a vowel), U+200B (pangkon), @ and #."""
+    return "".join(c for c in text if c not in MARKERS)
+
+
+def bounds(text: str, generous: bool = False) -> tuple[str, set[int]]:
+    """Accent-blind letters, and where a word starts: after a space or punctuation (not a hyphen
+    or apostrophe inside a word), and if `generous` after Benny Lin's _ and U+200B too."""
+    if not generous:
+        text = clean(text)
+    text = unicodedata.normalize("NFD", text.lower())
+    out, starts, gap = "", set(), ""
+    for c in text:
+        if unicodedata.combining(c):
+            continue
+        if c.isalpha() and c != "ˆ":
+            if out and gap and gap.strip("-'‘’ʿˆ") != "" or (out and gap and " " in gap):
+                starts.add(len(out))
+            out += c
+            gap = ""
+        else:
+            gap += c
+    return out, starts
+
+
+def gold_bounds(sentence: str) -> tuple[str, set[int]]:
+    out, starts = "", set()
+    for word in WORDS.findall(sentence):
+        w = letters(word, 3)
+        if not w:
+            continue
+        if out:
+            starts.add(len(out))
+        out += w
+    return out, starts
+
+
+def aligned(gold: str, read: str, starts: set[int]) -> set[int]:
+    """Word starts at letters of `read`, at the same letters of `gold`."""
+    out = set()
+    for op in Levenshtein.opcodes(gold, read):
+        for p in starts:
+            if op.dest_start <= p < op.dest_end or p == op.dest_end == len(read):
+                out.add(op.src_start + (p - op.dest_start) if op.tag == "equal" else op.src_start)
+    return out
+
+
+def words_right(gold_words: list[str], read: str) -> int:
+    """How many of the words come back exactly, aligned through the letters."""
+    gold = "".join(gold_words)
+    spans, a = [], 0
+    for w in gold_words:
+        spans.append((a, a + len(w)))
+        a += len(w)
+    bad = set()
+    for op in Levenshtein.opcodes(gold, read):
+        if op.tag == "equal":
+            continue
+        for n, (a, b) in enumerate(spans):
+            if op.tag == "insert":
+                if a < op.src_start <= b or (op.src_start == 0 and n == 0):
+                    bad.add(n)
+            elif op.src_start < b and op.src_end > a:
+                bad.add(n)
+    return len(gold_words) - len(bad)
+
+
+def taling(gold: str, read: str) -> collections.Counter:
+    """In a sentence that writes é or è: what each é, è and unaccented e comes back as."""
+    g, r = letters(gold, 1), letters(read, 1)
+    if not re.search("[éè]", g):
+        return collections.Counter()
+    out = collections.Counter()
+    for op in Levenshtein.opcodes(letters(gold, 3), letters(read, 3)):
+        if op.tag != "equal":
+            continue
+        for i in range(op.src_end - op.src_start):
+            a, b = g[op.src_start + i], r[op.dest_start + i]
+            if a in "éèe":
+                out[(a, b if b in "éèeêě" else "other")] += 1
+    return out
+
+
+# Aksara to Latin ------------------------------------------------------------------------------
+
+def to_latin_rows(sentences: list[str], benny: BennyLin) -> dict:
+    sources = {
+        "KAJ Simplified": lambda s: (to_aksara(doubled(s)), False),
+        "KAJ Traditional": lambda s: (to_aksara(s, True), True),
+        "Benny Lin": lambda s: (benny.to_aksara(s, spasi="with"), False),
+    }
+    result = {}
+    for name, write in sources.items():
+        per = {"ours": [], "benny": []}
+        stats = {sys_: collections.Counter() for sys_ in per}
+        for sentence in sentences:
+            aksara, traditional = write(sentence)
+            outs = {"ours": transliterate(aksara, traditional), "benny": benny.to_latin(aksara)}
+            gold3, want = gold_bounds(sentence)
+            gold_words = [letters(w, 3) for w in WORDS.findall(sentence) if letters(w, 3)]
+            for sys_, out in outs.items():
+                st = stats[sys_]
+                row = {}
+                for level in (1, 2, 3):
+                    g, r = letters(sentence, level), letters(clean(out), level)
+                    d = Levenshtein.distance(g, r)
+                    st[f"errors {level}"] += d
+                    st[f"letters {level}"] += len(g)
+                    st[f"exact {level}"] += d == 0
+                    row[level] = (d, len(g))
+                    if level in (2, 3):
+                        words = [letters(w, level) for w in WORDS.findall(sentence) if letters(w, level)]
+                        st[f"words right {level}"] += words_right(words, r)
+                        st[f"words {level}"] += len(words)
+                st["sentences"] += 1
+                for generous in (False, True):
+                    read3, starts = bounds(out, generous)
+                    got = aligned(gold3, read3, starts)
+                    tag = " generous" if generous else ""
+                    st["boundaries"] += 0 if generous else len(want)
+                    st["found" + tag] += len(want & got)
+                    st["false" + tag] += len(got - want)
+                for (a, b), n in taling(sentence, clean(out)).items():
+                    st[f"taling {a}>{b}"] += n
+                st["markers"] += any(c in out for c in MARKERS)
+                st["invisible"] += any(c in out for c in INVISIBLE)
+                per[sys_].append(row)
+        result[name] = {"stats": {k: dict(v) for k, v in stats.items()},
+                        "per sentence": {sys_: [[r[2][0], r[3][0], r[3][1]] for r in rows]
+                                         for sys_, rows in per.items()},
+                        "paired": {f"level {lv}": paired([r[lv] for r in per["ours"]],
+                                                         [r[lv] for r in per["benny"]])
+                                   for lv in (2, 3)}}
+    return result
+
+
+def paired(ours: list[tuple[int, int]], benny: list[tuple[int, int]], reps: int = 2000) -> dict:
+    """Sentence by sentence: wins, losses, ties for ours (fewer errors), the sign test, and a
+    bootstrap 95% interval for Benny Lin's error rate minus ours."""
+    wins = sum(a[0] < b[0] for a, b in zip(ours, benny))
+    losses = sum(a[0] > b[0] for a, b in zip(ours, benny))
+    n = wins + losses
+    k = min(wins, losses)
+    if n:
+        p = min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n) if n <= 1000 else \
+            math.erfc(abs(wins - losses) / math.sqrt(n) / math.sqrt(2))
+    else:
+        p = 1.0
+    rng = random.Random(0)
+    m = len(ours)
+    diffs = []
+    for _ in range(reps):
+        idx = [rng.randrange(m) for _ in range(m)]
+        lo = sum(ours[i][1] for i in idx) or 1
+        diffs.append((sum(benny[i][0] for i in idx) - sum(ours[i][0] for i in idx)) / lo)
+    diffs.sort()
+    total = sum(x[1] for x in ours) or 1
+    return {"wins": wins, "losses": losses, "ties": m - n, "sign test p": p,
+            "difference": (sum(x[0] for x in benny) - sum(x[0] for x in ours)) / total,
+            "95% interval": [diffs[int(0.025 * reps)], diffs[int(0.975 * reps)]]}
+
+
+# Latin to aksara ------------------------------------------------------------------------------
+
+MURDA = dict(zip("ꦟꦯꦡꦣꦦꦨꦑꦓꦖꦙꦜꦞꦬꦰ", "ꦤꦱꦠꦢꦥꦧꦏꦒꦕꦗꦛꦝꦫꦱ"))
+SWARA = {"ꦄ": "ꦲ", "ꦆ": "ꦲꦶ", "ꦇ": "ꦲꦷ", "ꦈ": "ꦲꦸ", "ꦌ": "ꦲꦺ", "ꦎ": "ꦲꦺꦴ", "ꦍ": "ꦲꦻ"}
+
+
+def plain(aksara: str) -> str:
+    """Aksara with murda, mahaprana and swara read as the plain letter, invisibles aside."""
+    aksara = "".join(c for c in aksara if c not in INVISIBLE)
+    aksara = "".join(MURDA.get(c, c) for c in aksara)
+    return "".join(SWARA.get(c, c) for c in aksara)
+
+
+def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
+    stats: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    seen: set[str] = set()
+    examples: dict[str, list] = collections.defaultdict(list)
+    spellings: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for line in held.read_text().splitlines():
+        reading, jgst, count = line.split("\t")
+        k = key(reading)
+        if len(k) < 2:
+            continue
+        spellings[k][jgst] += int(count)
+    systems = {
+        "ours, Simplified": lambda w: latin_to_aksara(w),
+        "ours, Traditional": lambda w: latin_to_aksara(w, True),
+        "Benny Lin (kopas)": lambda w: benny.to_aksara(w, "kopas", "without"),
+        "Benny Lin (ketik, its default)": lambda w: benny.to_aksara(w, "ketik", "without"),
+    }
+    for k, found in spellings.items():
+        word = standard(k)
+        if not word or word in seen:
+            continue
+        seen.add(word)
+        attested = {unicodedata.normalize("NFC", run(JGST_TO_AKSARA, j)): n for j, n in found.items()}
+        total = sum(attested.values())
+        top = max(attested, key=attested.get)
+        outs = {name: f(word) for name, f in systems.items()}
+        for name, out in outs.items():
+            out = unicodedata.normalize("NFC", "".join(c for c in out if c not in INVISIBLE))
+            st = stats[name]
+            st["words"] += 1
+            st["tokens"] += total
+            exact = attested.get(out, 0)
+            st["tokens exact"] += exact
+            st["words as most written"] += out == "".join(c for c in top if c not in INVISIBLE)
+            loose = sum(n for a, n in attested.items() if plain(a) == plain(out))
+            st["tokens plain"] += loose
+            if not loose and len(examples[name]) < 12 and total >= 20:
+                examples[name].append((word, top, out))
+    both = stats.get("ours, Simplified"), stats.get("ours, Traditional")
+    return {"stats": {k: dict(v) for k, v in stats.items()}, "examples": dict(examples)}
+
+
+# Report ---------------------------------------------------------------------------------------
+
+def pct(a: float, b: float) -> str:
+    return f"{100 * a / b:.1f}%" if b else "–"
+
+
+def report(name: str, rows: dict) -> None:
+    print(f"\n== {name}: aksara to Latin")
+    for source, r in rows.items():
+        print(f"\n  aksara written as {source}")
+        for sys_, st in r["stats"].items():
+            label = "transliterasi-jawa" if sys_ == "ours" else "Benny Lin"
+            print(f"    {label}: {st['sentences']} sentences")
+            print("      error rate: as written {}, pepet-neutral {}, accent-blind {}".format(
+                pct(st.get("errors 1", 0), st.get("letters 1")), pct(st.get("errors 2", 0), st.get("letters 2")),
+                pct(st.get("errors 3", 0), st.get("letters 3"))))
+            print("      sentences exact: as written {}, pepet-neutral {}, accent-blind {}".format(
+                st.get("exact 1", 0), st.get("exact 2", 0), st.get("exact 3", 0)))
+            print("      words right: pepet-neutral {}, accent-blind {}".format(
+                pct(st.get("words right 2", 0), st.get("words 2")), pct(st.get("words right 3", 0), st.get("words 3"))))
+            print("      boundaries: {} found ({}), {} false; counting _ and U+200B: {} ({}), {} false".format(
+                st.get("found", 0), pct(st.get("found", 0), st["boundaries"]), st.get("false", 0),
+                st.get("found generous", 0), pct(st.get("found generous", 0), st["boundaries"]),
+                st.get("false generous", 0)))
+            tal = {k[7:]: v for k, v in st.items() if k.startswith("taling ")}
+            for g in "éèe":
+                row = {k[2:]: v for k, v in tal.items() if k[0] == g}
+                if row:
+                    print(f"      {g} (gold) read: " + ", ".join(f"{k} {v}" for k, v in
+                                                            sorted(row.items(), key=lambda x: -x[1])))
+            print(f"      sentences with markers (_ U+200B @ #): {st.get('markers', 0)}; "
+                  f"with invisible characters: {st.get('invisible', 0)}")
+        for lv, p in r["paired"].items():
+            print(f"    paired, {'pepet-neutral' if lv == 'level 2' else 'accent-blind'}: ours fewer errors "
+                  f"in {p['wins']}, Benny Lin in {p['losses']}, tied {p['ties']}; sign test p = "
+                  f"{p['sign test p']:.2g}; Benny Lin's error rate minus ours {100 * p['difference']:.1f} "
+                  f"points (95% {100 * p['95% interval'][0]:.1f} to {100 * p['95% interval'][1]:.1f})")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--held", type=Path, required=True)
+    ap.add_argument("--cache", type=Path, default=Path.home() / ".cache/transliterasi-jawa/bennylin")
+    ap.add_argument("--json", type=Path)
+    ap.add_argument("--limit", type=int, default=0, help="at most N sentences per file")
+    args = ap.parse_args()
+    versions = fetch(args.cache)
+    benny = BennyLin(args.cache)
+    out = {"bennylin sha256": versions, "to latin": {}}
+    for path in (ROOT / "data/eval/review.txt", ROOT / "data/eval/wikipedia.txt"):
+        sentences = [l for l in path.read_text().splitlines() if l.strip()]
+        if args.limit:
+            sentences = sentences[: args.limit]
+        rows = to_latin_rows(sentences, benny)
+        out["to latin"][path.name] = rows
+        report(path.name, rows)
+    print("\n== Latin to aksara: words of held-out pages, in their standard spelling")
+    ak = to_aksara_rows(args.held, benny)
+    out["to aksara"] = ak
+    for name, st in ak["stats"].items():
+        print(f"  {name}: {st['words']} words, {st['tokens']} tokens: as the pages write them "
+              f"{pct(st['tokens exact'], st['tokens'])}; as the most common spelling "
+              f"{pct(st['words as most written'], st['words'])} of words; with murda, mahaprana "
+              f"and swara aside {pct(st['tokens plain'], st['tokens'])}")
+        for word, top, given in ak["examples"].get(name, [])[:6]:
+            print(f"      {word}: pages {top}, given {given}")
+    print(f"\nBenny Lin's scripts (SHA-256): {versions}")
+    if args.json:
+        args.json.write_text(json.dumps(out, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()

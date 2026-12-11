@@ -16,7 +16,7 @@ import unicodedata
 
 from transliterasi_jawa.andhahan import FOLD
 from transliterasi_jawa.segment import segment
-from transliterasi_jawa.transforms import run, to_latin
+from transliterasi_jawa.transforms import run, to_latin, without_breaks
 
 PANGKON = "/"  # a visible pangkon in JGST: part of its word (klumpukandŕum/blék)
 SWARA = "\u02c6"  # the transforms' mark of a swara after a consonant (masˆagus)
@@ -26,7 +26,7 @@ TRADITIONAL = "jv-Latn-t-jv-java-m0-jgst-trad"  # Traditional aksara → JGST
 
 def to_jgst(aksara: str, traditional: bool = False) -> str:
     """Aksara to JGST, as the transform gives it (no word spaces inside a run of aksara)."""
-    return run(TRADITIONAL if traditional else SIMPLIFIED, aksara)
+    return run(TRADITIONAL if traditional else SIMPLIFIED, without_breaks(aksara))
 
 
 def units(text: str) -> list[tuple[int, int, str]]:
@@ -44,10 +44,10 @@ def units(text: str) -> list[tuple[int, int, str]]:
             j += 1
         piece = text[i:j].lower()
         if out and out[-1][1] == i and piece == "h" and text[out[-1][0] : i].lower() in (
-                "t", "d", "ṭ", "ḍ"):
+                "t", "d", "t\u0323", "d\u0323"):
             start = out.pop()[0]
             out.append((start, j, skeleton(text[start:j])))
-        elif out and out[-1][1] == i and piece == "ñ" and text[out[-1][0] : i].lower() == "j":
+        elif out and out[-1][1] == i and piece == "n\u0303" and text[out[-1][0] : i].lower() == "j":
             start = out.pop()[0]
             out.append((start, j, "ny"))
         else:
@@ -119,7 +119,7 @@ def project(jgst: str, spaced: str) -> str:
                 put(n, where[p])
     for (i0, j0, size0), (i1, j1, _) in zip(blocks, blocks[1:]):
         # the a that the aksara write before a nasal and a consonant at the start of a word
-        # (ꦲꦁꦒꦮ haŋgawé: nggéwé), between a gap and the word's letters
+        # (ꦲꦁꦒꦮꦺ haŋgawé: nggawé), between a gap and the word's letters
         if i0 + size0 == i1 and i1 in where and letters[j0 + size0 : j1] == "a":
             n, first = owner[j0 + size0]
             if first:

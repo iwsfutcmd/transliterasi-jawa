@@ -91,3 +91,9 @@ def test_few_false_spaces(traditional):
             false += len(got - want)
     assert boundaries > 400
     assert false < 0.01 * boundaries
+
+
+def test_line_breaks():
+    """U+200B, which some writers put between aksara, inside words too, is neither a letter nor
+    a space: the segmenter decides."""
+    assert transliterate("\ua9a0\ua981\u200b\ua992\ua9ad\ua9c0") == "tanggal"
