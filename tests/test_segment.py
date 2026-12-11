@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from transliterasi_jawa import segment, to_aksara, transliterate
+from transliterasi_jawa import latin_to_aksara, segment, to_aksara, transliterate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from evaluate import skeleton  # noqa: E402
@@ -34,11 +34,32 @@ from evaluate import skeleton  # noqa: E402
     ("bola bali", "bola-bali"),
     # but two words that are only written so sometimes do not
     ("jawa tengah", "jawa tengah"),
+    # A consonant Simplified aksara write twice where a root meets a suffix is written once
+    # (KAJ pp. 44-50), but not where two words meet at it, nor in a word that keeps it twice
+    ("tulissan", "tulisan"),
+    ("omahhé", "omahé"),
+    ("gambarranné", "gambarané"),
+    ("kacamattan", "kacamatan"),
+    ("dhéwèkké arep lunga", "dhèwèké arep lunga"),
+    ("kangngetokake", "kang ngetokake"),
+    ("ingngalaga", "ing ngalaga"),
+    ("massa", "massa"),
     # Punctuation and spaces already there are kept
     ("manganhati, ikihana.", "mangan ati, iki ana."),
 ])
 def test_segment(text, expected):
     assert segment(text) == expected
+
+
+def test_traditional_folds_nothing():
+    """Traditional aksara write no consonant twice at a suffix (KAJ p. 124)."""
+    assert segment("tulissan", traditional=True) == "tulissan"
+
+
+@pytest.mark.parametrize("text", ["omahé gedhé", "tulisané apik banget", "aku nglakoni gawéyan iki"])
+def test_simplified_round_trip(text):
+    """Latin to Simplified aksara, which double at suffixes, and back."""
+    assert transliterate(latin_to_aksara(text)) == text
 
 
 @pytest.mark.parametrize("traditional", [False, True])

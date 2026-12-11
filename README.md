@@ -59,7 +59,12 @@ python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꦲ
 
    Two words that repeat, or that the lexicon hyphenates and whose consonants repeat, are joined
    with a hyphen (*anak-anak*, *bola-bali*, *pangarep-arep*). The segmenter changes no letters,
-   except that it drops a silent ha.
+   except that it drops a silent ha, and writes once a consonant that Simplified aksara write
+   twice where a root meets a suffix (*ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀* *tulissan* → *tulisan*, *ꦲꦺꦴꦩꦃꦲꦺ* *omahhé* →
+   *omahé*; KAJ pp. 44-50). It does so only where the word, written in Simplified aksara, would
+   have it twice (see "Where a suffix meets its root"), so two words that meet at a consonant
+   (*kang ngetokake*) and words that keep it twice (*massa*) are left alone; and not in a run of
+   words too close to call, nor in text read from Traditional aksara, which do not double.
 3. **Taling** ([taling.py](src/transliterasi_jawa/taling.py)). The aksara write é and è alike.
    Each word found, split off or not, takes the é and è of its standard spelling (*kabupatén* →
    *kabupatèn*), and an unknown word made of a known root and affixes the root's (*dipundékék*
@@ -283,10 +288,12 @@ boundaries with the sentence's own spaces. *Found* is the share of its boundarie
 
 | | Spelling | Boundaries | Transform alone: found, false | With the segmenter: found, false |
 |---|---|---:|---|---|
-| Review sentences | Simplified | 451 | 21%, 1 | 77%, 2 |
+| Review sentences | Simplified | 451 | 21%, 1 | 76%, 2 |
 | | Traditional | 460 | 38%, 3 | 81%, 2 |
-| Wikipedia, held out | Simplified | 10,610 | 12%, 20 | 79%, 60 |
+| | Simplified, KAJ | 423 | | 79%, 2 |
+| Wikipedia, held out | Simplified | 10,594 | 11%, 14 | 78%, 58 |
 | | Traditional | 11,395 | 35%, 80 | 81%, 86 |
+| | Simplified, KAJ | 8,919 | | 80%, 49 |
 | Leipzig web, held out | Simplified | 8,585 | 13%, 26 | 76%, 53 |
 | | Traditional | 8,969 | 34%, 87 | 80%, 81 |
 
@@ -299,8 +306,17 @@ The costs (`Settings` in segment.py) were tuned on half of the Wikipedia sentenc
 boundaries as possible with false spaces kept under 1%; on the other half alone the figures are
 79% and 23 false of 5,168 (Simplified), 81% and 37 false of 5,597 (Traditional). Most of the false
 spaces left are in names and foreign words (*Handy Smurf*, *Kumenan*), and some are Wikipedia's
-own spelling (*dipun-gantos*). Half the Wikipedia sentences are skipped, because their letters do
+own spelling (*dipun-gantos*). The Leipzig figures, and the tuning, are from before the segmenter
+wrote doubled consonants once, which cost the Wikipedia sentences 53 boundaries and 1 false space
+in Simplified; Traditional does not change. Half the Wikipedia sentences are skipped, because their letters do
 not come back the same from aksara (old spellings like *djawa*, foreign letters).
+
+*Simplified, KAJ* writes each sentence as KAJ writes Simplified aksara, with a root's last
+consonant twice before a suffix (`andhahan.py`), which the rows above do not. Of the 854
+consonants written twice in the Wikipedia sentences, the output writes 689 once again and keeps
+165 twice, nearly all in runs of words too close to call, whose letters are kept as written. It
+drops one letter that the sentence has, in a name and not by folding (*Tony Chan* → *tonchan*). 856 of the 991 sentences come back with their own letters (466
+without the folding), and the boundaries are counted in those.
 
 The aksara do not say é or è. The transforms read taling as è where they show that its syllable
 closes a root or a word (a doubled consonant before a suffix, wignyan, cecak, layar or pangkon
@@ -314,7 +330,7 @@ often the output agrees:
 |---|---|---:|---|---|---|
 | Review sentences | Simplified | 69 | 78% | 81% | 96% |
 | | Traditional | 70 | 77% | 81% | 96% |
-| Wikipedia, held out | Simplified | 1,445 | 67% | 69% | 94% (58 è read é, 31 é read è) |
+| Wikipedia, held out | Simplified | 1,444 | 67% | 69% | 94% (58 è read é, 31 é read è) |
 | | Traditional | 1,532 | 66% | 72% | 94% (63, 30) |
 
 Of the 89 Wikipedia taling still read otherwise in Simplified, 28 are where the writer's spelling
@@ -324,8 +340,8 @@ wrongly split words hides (*piramidhahénérgi*). The whole-word spellings do ne
 the roots and affixes add a few words (*dipundèkèk*), because Wikimedia text already has most
 affixed words. Inside a word, syllables say little: in Robson & Wibisono's words a closed syllable
 before another is è 65% of the time, an open one 62%, so unknown words keep the transforms'
-reading. The sentences come to the aksara without the doubled consonants of Simplified spelling
-(jv-Java-t-jv-latn does not write them yet), so these figures do not count that sign.
+reading. The sentences come to the aksara without the doubled consonants of Simplified spelling,
+so these figures do not count that sign.
 
 ## Limits
 

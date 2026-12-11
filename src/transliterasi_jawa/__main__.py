@@ -42,7 +42,7 @@ def main() -> None:
             print(annotate.to_aksara(pujl, args.traditional))
         else:
             out = line if args.latin else to_latin(line, args.traditional)
-            print(out if args.no_segment else segment(out))
+            print(out if args.no_segment else segment(out, traditional=args.traditional))
 
 
 if __name__ == "__main__":

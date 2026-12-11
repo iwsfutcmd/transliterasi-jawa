@@ -9,7 +9,7 @@ from transliterasi_jawa.transforms import to_aksara, to_latin
 
 def transliterate(aksara: str, traditional: bool = False) -> str:
     """Aksara Jawa to PUJL, with word spaces."""
-    return segment(to_latin(aksara, traditional))
+    return segment(to_latin(aksara, traditional), traditional=traditional)
 
 
 def latin_to_aksara(latin: str, traditional: bool = False) -> str:

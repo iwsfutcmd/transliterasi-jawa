@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Callable
 
-from transliterasi_jawa import taling
+from transliterasi_jawa import andhahan, taling
 from transliterasi_jawa.lexicon import Lexicon, default, key
 
 MARKS = "\u02c6'\u2018\u2019\u02bf-"
@@ -60,6 +60,7 @@ class Settings:
     unknown_cost: float = 5.0    # for an unknown word
     unknown_letter: float = 3.0  # and for each of its letters
     min_unknown: int = 5       # letters in an unknown word
+    fold_cost: float = 1.0     # for reading a consonant written twice as one
     margin: float = 10.0       # how much cheaper a reading with a space must be than one without
     max_word: int = 24
 
@@ -81,6 +82,11 @@ def can_split(run: str, i: int) -> bool:
     return pair not in DIGRAPHS
 
 
+# A consonant written twice before a vowel, as Simplified aksara write a root's last consonant
+# before a suffix (KAJ pp. 44-50: tulissan, omahhé, nglakonni).
+TWICE = re.compile("(ng|ny|dh|th|[bcdfghjklmnpqrstvwxyz])\\1(?=[aeiouéè])", re.IGNORECASE)
+
+
 def readings(piece: str) -> list[str]:
     """The piece, and the piece without a ha between vowels."""
     out = [piece]
@@ -89,12 +95,31 @@ def readings(piece: str) -> list[str]:
     return out
 
 
+def folded(piece: str) -> list[str]:
+    """The piece with consonants written twice before a vowel written once, at one or more of
+    the places it has them (tulissan → tulisan, gambarranné → gambarané)."""
+    places = list(TWICE.finditer(piece))[:3]
+    out = []
+    for mask in range(1, 2 ** len(places)):
+        reading, end = "", 0
+        for i, m in enumerate(places):
+            if mask >> i & 1:
+                reading += piece[end : m.start()] + m.group(1)
+                end = m.end()
+        out.append(reading + piece[end:])
+    return out
+
+
 class Segmenter:
     def __init__(self, lexicon: Lexicon, settings: Settings = Settings(),
-                 respell: Callable[[str], str] | None = None):
+                 respell: Callable[[str], str] | None = None,
+                 doubles: Callable[[str], str] | None = None):
         self.lexicon = lexicon
         self.s = settings
         self.respell = respell or (lambda word: word)  # é or è for each word's taling
+        # the word as Simplified aksara write it at its suffixes (tulisan → tulissan); a piece
+        # with a consonant written twice is read with it once only where this writes it so
+        self.doubles = doubles
         self.costs: dict[str, float | None] = {}
 
     def entry_cost(self, k: str) -> float | None:
@@ -137,7 +162,12 @@ class Segmenter:
         return out
 
     def known(self, piece: str) -> tuple[str, float] | None:
-        """The piece's best reading as a word, and its cost; None if it is not one."""
+        """The piece's best reading as a word, and its cost; None if it is not one. A piece with
+        a consonant written twice may be read with it once where Simplified aksara would write
+        the word so (KAJ pp. 44-50: *tulissan* is *tulisan*), at a small cost, so that a word
+        written so in the lexicon too keeps it only if it is common so (*dhèwèké*, not
+        *dhewekke*). Two words that meet at one consonant (*kang ngetokake*) and words that keep
+        it twice (*massa*, *Mekkah*) are not folded."""
         best = None
         for n, reading in enumerate(readings(piece)):
             # without a ha, only as a word the lexicon has whole (maos), not as stem and affixes
@@ -145,6 +175,13 @@ class Segmenter:
             cost = self.word_cost(k) if n == 0 else (None if k in BOUND else self.entry_cost(k))
             if cost is not None and (best is None or cost < best[1]):
                 best = (reading, cost)
+        for reading in folded(piece) if self.doubles else ():
+            if key(self.doubles(reading)) != key(piece):
+                continue  # not a root and suffix (kangngetokake, massa, Mekkah)
+            k = key(reading)
+            cost = None if k in BOUND else self.word_cost(k)
+            if cost is not None and (best is None or cost + self.s.fold_cost < best[1]):
+                best = (reading, cost + self.s.fold_cost)
         return best
 
     def candidates(self, run: str, starts: list[int]) -> list[tuple[int, int, str, float, bool]]:
@@ -178,7 +215,8 @@ class Segmenter:
         s = self.s
         whole = self.lexicon.get(key(run))
         if whole and whole.count >= s.keep:
-            return self.hyphenate(self.respell(run))
+            found = self.known(run) if TWICE.search(run) else None
+            return self.hyphenate(self.respell(found[0] if found else run))
         starts = letters(run) + [len(run)]
         n = len(starts) - 1
         if n < 3:
@@ -226,7 +264,8 @@ class Segmenter:
             if len(group) == 1:
                 word = self.respell(group[0][2])
                 word = self.hyphenate(word) if group[0][4] else word
-            else:  # words too close to call stay together, each with its own é and è
+            else:  # words too close to call stay together, each with its own é and è, and
+                # with its letters as written: a consonant folded depends on where words meet
                 word = "".join(self.respell(run[starts[a] : starts[b]]) for a, b, *_ in group)
             if out and word.startswith("\u02c6"):  # ˆ marked a swara after a consonant
                 word = word[1:2].upper() + word[2:]
@@ -274,10 +313,14 @@ class Segmenter:
 
 
 @cache
-def default_segmenter() -> Segmenter:
-    return Segmenter(default(), respell=taling.respell)
+def default_segmenter(traditional: bool = False) -> Segmenter:
+    """The segmenter for text read from Simplified aksara, or from Traditional, which writes no
+    consonant twice at a suffix (KAJ p. 124), so that one folds none."""
+    return Segmenter(default(), respell=taling.respell,
+                     doubles=None if traditional else andhahan.respell)
 
 
-def segment(text: str, segmenter: Segmenter | None = None) -> str:
-    """`text`, with spaces between the words of each run of letters."""
-    return (segmenter or default_segmenter())(text)
+def segment(text: str, segmenter: Segmenter | None = None, traditional: bool = False) -> str:
+    """`text`, with spaces between the words of each run of letters; `traditional` if it was
+    read from Traditional aksara."""
+    return (segmenter or default_segmenter(traditional))(text)
