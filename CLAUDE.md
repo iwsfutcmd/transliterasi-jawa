@@ -34,6 +34,16 @@ transforms). See [README.md](README.md).
 - **Unicode:** NFC; write invisible characters as `\u` escapes in source and data; sort word lists
   with ICU collation; keep words in their own script.
 - Everything must work for any input: aksara in any spelling, Latin with or without accents.
+- **The aksara it writes are what matter most** (the owner's decision, December 2026): judge
+  Latin to aksara against aksara people wrote, not only by the round trip. Measure every change
+  to it with `python tools/compare_bennylin.py --held <held-out file> --to-aksara-only` (the
+  pages) and `python tools/kaj_conformance.py <examples>` (KAJ 2021's examples: the note
+  `nabu/notes/aksara-jawa/kaj2021-examples.txt` in the owner's library, fetched through the
+  bookshelf repo's relay; never commit it or text from it). Report exact and every convention
+  aside (`tools/aksara_conventions.py`), and the conventions table.
+- **No U+200B in the aksara it writes** (the owner's decision, December 2026): a word mark
+  blocks pasangan after a pangkon and changes nothing else in shaping, and line breaking and
+  search do without it.
 
 ## Working here
 

@@ -56,6 +56,7 @@ from rapidfuzz.distance import Levenshtein
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
+from aksara_conventions import count as conventions, neutral  # noqa: E402
 from evaluate import WORDS, doubled  # noqa: E402
 from transliterasi_jawa import latin_to_aksara, transliterate  # noqa: E402
 from transliterasi_jawa.lexicon import key  # noqa: E402
@@ -118,6 +119,14 @@ class BennyLin:
 
     def to_latin(self, aksara: str) -> str:
         return self.call(dir="aksara", text=aksara)
+
+
+def ketik_spelling(pujl: str) -> str:
+    """PUJL in Benny Lin's ketik spelling: pepet e as ê, taling é and è as e."""
+    text = unicodedata.normalize("NFD", pujl)
+    text = re.sub("e(?![\u0301\u0300])", "e\u0302", text)
+    text = re.sub("([eE])[\u0301\u0300]", r"\1", text)
+    return unicodedata.normalize("NFC", text)
 
 
 # Letters and boundaries ------------------------------------------------------------------------
@@ -368,8 +377,9 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
         "ours, Simplified": lambda w: latin_to_aksara(w),
         "ours, Traditional": lambda w: latin_to_aksara(w, True),
         "Benny Lin (kopas)": lambda w: benny.to_aksara(w, "kopas", "without"),
-        "Benny Lin (ketik, its default)": lambda w: benny.to_aksara(w, "ketik", "without"),
+        "Benny Lin (ketik, its default)": lambda w: benny.to_aksara(ketik_spelling(w), "ketik", "without"),
     }
+    used: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     for k, found in spellings.items():
         word = standard(k)
         if not word or word in seen:
@@ -380,6 +390,11 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
             attested[unicodedata.normalize("NFC", run(JGST_TO_AKSARA, j))] += n
         total = sum(attested.values())
         top = max(attested, key=attested.get)
+        neutral_of = collections.Counter()
+        for a, n in attested.items():
+            neutral_of[neutral(a)] += n
+            for name, c in conventions(a, word).items():
+                used["pages"][name] += c * n
         outs = {name: f(word) for name, f in systems.items()}
         for name, out in outs.items():
             out = unicodedata.normalize("NFC", "".join(c for c in out if c not in INVISIBLE))
@@ -393,10 +408,18 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
             st["tokens plain"] += loose
             st["tokens conventions aside"] += sum(n for a, n in attested.items()
                                                   if conventions_aside(a) == conventions_aside(out))
+            st["tokens neutral"] += neutral_of.get(neutral(out), 0)
+            st["words neutral as most written"] += neutral(out) == max(neutral_of, key=neutral_of.get)
+            st["neutral edits"] += Levenshtein.distance(neutral(out), neutral(top)) * total
+            st["neutral letters"] += len(neutral(top)) * total
+            for c_name, c in conventions(out, word).items():
+                used[name][c_name] += c * total
+            if not neutral_of.get(neutral(out)) and total >= 20 and len(examples[name + ", substance"]) < 40:
+                examples[name + ", substance"].append((word, top, out))
             if not loose and len(examples[name]) < 12 and total >= 20:
                 examples[name].append((word, top, out))
-    both = stats.get("ours, Simplified"), stats.get("ours, Traditional")
-    return {"stats": {k: dict(v) for k, v in stats.items()}, "examples": dict(examples)}
+    return {"stats": {k: dict(v) for k, v in stats.items()}, "examples": dict(examples),
+            "conventions": {k: dict(v) for k, v in used.items()}}
 
 
 # Round trip -----------------------------------------------------------------------------------
@@ -729,6 +752,32 @@ def report(name: str, rows: dict) -> None:
                   f"points (95% {100 * p['95% interval'][0]:.1f} to {100 * p['95% interval'][1]:.1f})")
 
 
+def report_to_aksara(held: Path, benny: BennyLin) -> dict:
+    print("\n== Latin to aksara: words of held-out pages, in their standard spelling")
+    ak = to_aksara_rows(held, benny)
+    for name, st in ak["stats"].items():
+        print(f"  {name}: {st['words']} words, {st['tokens']} tokens: as the pages write them "
+              f"{pct(st['tokens exact'], st['tokens'])}; as the most common spelling "
+              f"{pct(st['words as most written'], st['words'])} of words; with murda, mahaprana "
+              f"and swara aside {pct(st['tokens plain'], st['tokens'])}; and KAJ's nc, nj and "
+              f"initial nasal aside {pct(st['tokens conventions aside'], st['tokens'])}; with every "
+              f"convention aside {pct(st['tokens neutral'], st['tokens'])} (as the most common "
+              f"spelling {pct(st['words neutral as most written'], st['words'])} of words; CER "
+              f"{pct(st['neutral edits'], st['neutral letters'])})")
+        for word, top, given in ak["examples"].get(name + ", substance", [])[:10]:
+            print(f"      {word}: pages {top}, given {given}")
+    print("\n  Conventions (% of the times each could be used, weighted by tokens):")
+    names = list(ak["conventions"])
+    print("  " + " " * 52 + "".join(f"{n[:14]:>16}" for n in names))
+    for c in sorted({k for v in ak["conventions"].values() for k in v if not k.endswith(" of")}):
+        cells = []
+        for n in names:
+            v = ak["conventions"][n]
+            cells.append(f"{100 * v.get(c, 0) / v[c + ' of']:15.1f}%" if v.get(c + " of") else f"{'-':>16}")
+        print(f"  {c:<52}" + "".join(cells))
+    return ak
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--held", type=Path, required=True)
@@ -739,6 +788,8 @@ def main() -> None:
                     help="write a sample of sentences and words, with what each system gives, "
                          "to this JSON file, and measure nothing")
     ap.add_argument("--sample", type=int, default=24, help="with --examples: how many of each")
+    ap.add_argument("--to-aksara-only", action="store_true",
+                    help="measure only Latin to aksara, on the held-out words")
     ap.add_argument("--round-trip-only", action="store_true",
                     help="measure only the round trip (Latin to aksara and back)")
     args = ap.parse_args()
@@ -750,6 +801,11 @@ def main() -> None:
         args.examples.write_text(escaped(json.dumps(out, ensure_ascii=False, indent=1)))
         return
     out = {"bennylin sha256": versions, "round trip": {}, "to latin": {}}
+    if args.to_aksara_only:
+        out["to aksara"] = report_to_aksara(args.held, benny)
+        if args.json:
+            args.json.write_text(json.dumps(out, ensure_ascii=False, indent=1))
+        return
     for path in (ROOT / "data/eval/review.txt", ROOT / "data/eval/wikipedia.txt"):
         sentences = [l for l in path.read_text().splitlines() if l.strip()]
         if args.limit:
@@ -770,17 +826,7 @@ def main() -> None:
         rows = to_latin_rows(sentences, benny)
         out["to latin"][path.name] = rows
         report(path.name, rows)
-    print("\n== Latin to aksara: words of held-out pages, in their standard spelling")
-    ak = to_aksara_rows(args.held, benny)
-    out["to aksara"] = ak
-    for name, st in ak["stats"].items():
-        print(f"  {name}: {st['words']} words, {st['tokens']} tokens: as the pages write them "
-              f"{pct(st['tokens exact'], st['tokens'])}; as the most common spelling "
-              f"{pct(st['words as most written'], st['words'])} of words; with murda, mahaprana "
-              f"and swara aside {pct(st['tokens plain'], st['tokens'])}; and KAJ's nc, nj and "
-              f"initial nasal aside {pct(st['tokens conventions aside'], st['tokens'])}")
-        for word, top, given in ak["examples"].get(name, [])[:6]:
-            print(f"      {word}: pages {top}, given {given}")
+    out["to aksara"] = report_to_aksara(args.held, benny)
     print(f"\nBenny Lin's scripts (SHA-256): {versions}")
     if args.json:
         args.json.write_text(json.dumps(out, ensure_ascii=False, indent=1))

@@ -454,6 +454,116 @@ pepet, é and è taling), which its help gives for text from Javanese Wikipedia.
 24 sentences and 24 words, with the letters each reading gets wrong, and each library's round
 trip for the same sentences.
 
+What matters most is the aksara each writes from Latin: this package's main use is to produce
+aksara Jawa (the owner's decision, December 2026). The round trip (below) cannot judge that
+alone, since it cannot see aksara that are wrong in a way the reader undoes. So aksara are
+compared with aksara written by people, two ways:
+
+- **with the pages**: the words of the held-out Wikisource and Wikipedia pages, mostly books
+  printed long before KAJ 2021, each system writing a word's standard spelling;
+- **with KAJ 2021's own examples**: the 1,113 words and phrases that *Tata Tulis Aksara Jawa*
+  (Tim Kongres Aksara Jawa I Yogyakarta, 2021) gives in aksara with their PUJL, 495 Simplified
+  and 618 Traditional (`python tools/kaj_conformance.py <examples>`). They are read off the
+  book's tables and checked against its page images, and kept outside this repository, which
+  holds no text from a book; the tool takes their path and reports scores only.
+
+The systems do not follow one standard: KAJ 2021 changed spellings the older books use, and Benny
+Lin's follows neither throughout. So each comparison is made at several levels, from *exact* to
+*every convention aside*, where `tools/aksara_conventions.py` folds away each choice an aksara
+writer makes between accepted spellings (murda, mahaprana, swara, nc and nj with nya or na, ha
+before an initial nasal cluster, ꦁ ꦂ ꦃ or ꦔ꧀ ꦫ꧀ ꦲ꧀ closing a syllable, a consonant doubled
+after layar or before a suffix, ꦃꦲ for h between vowels, ha or a glide between vowels, dirgha,
+dirga mure for ai and au, pa cerek, nga lelet and keret, rekan, sy with pengkal, punctuation,
+invisibles): what is left is substance, the letters and vowels of the word. A table then counts
+how often each writer takes each side of each convention.
+
+### Writing aksara: against the pages
+
+The words of the held-out pages in their standard spelling, against the aksara the pages write
+them in, by occurrences (10,361 words, 106,561 occurrences). Benny Lin's *ketik* is given each
+word in its own spelling (ê for pepet, e for taling):
+
+| | As the pages write them | Marks aside | KAJ's nc, nj, nasal aside | Every convention aside | Most common spelling, every convention aside |
+|---|---:|---:|---:|---:|---:|
+| transliterasi-jawa, Simplified | 84.4% | 87.1% | 88.6% | 97.3% | 94.0% of words |
+| transliterasi-jawa, Traditional | 76.3% | 79.3% | 80.1% | 97.3% | 93.9% |
+| Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% | 97.3% | 94.0% |
+| Benny Lin, *ketik* (its default) | 82.2% | 85.3% | 85.4% | 97.3% | 94.0% |
+
+In substance the four are level: with every convention aside each writes 97.3% of occurrences
+as the pages do, with 0.5% of letters wrong. What is left is mostly the input, not the writers:
+the standard spellings come from this project's lexicon, which gives some words without the é
+or è the pages write (*he*, *den*, *sajrone* for *hé*, *dèn*, *sajroné*); every system misses
+the same ones. The differences are in conventions (% of the times each could be used):
+
+| Convention | Pages | Ours, S | Ours, T | Benny Lin | KAJ 2021, S | KAJ 2021, T |
+|---|---:|---:|---:|---:|---:|---:|
+| nc, nj with nya (ꦚ꧀ꦕ, not ꦤ꧀ꦕ) | 93% | 0% | 100% | 100% | 0% | 100% |
+| initial nasal cluster with ha (ꦲꦩ꧀ꦧ) | 0% | 100% | 100% | 0% | 100% | 100% |
+| ng, h closing before a consonant as ꦁ, ꦃ | 98% | 100% | 0-6% | 98% | 100% | 6-25% |
+| consonant doubled after layar (ꦂꦩ꧀ꦩ) | 0% | 0% | 71% | 0% | 14% | 23% |
+| root's consonant doubled before a suffix | 73% | 88% | 0% | 0% | 86% | 2% |
+| ꦃꦲ, ꦁꦔ, ꦂꦫ for h, ng, r between vowels | 18% | 13% | 0% | 0% | 15% | 1% |
+| initial vowel as swara (ꦄ, not ꦲ) | 19% | 13% | 13% | 0% | 12% | 13% |
+| vowel after a vowel as swara (ꦩꦄꦥ꦳꧀) | 7% | 2% | 0% | 0% | 33% | 19% |
+| murda (words with any) | 2.2% | 0% | 2.3% | 0% | 4.6% | 5.7% |
+| ai, au with dirga mure (ꦱꦤ꧀ꦠꦻ) | 8% | 0% | 0% | 0% | 50% | 38% |
+| pa cerek for re, nga lelet for le | 85-88% | 97% | 97% | 97% | 85-89% | 69-89% |
+
+KAJ's examples are few for some of these (6 to 33 cases each), so their shares are rough.
+Benny Lin's is the older books' practice without their marks; this one's Simplified is KAJ
+Simplified, and its Traditional KAJ Traditional, with the murda and swara the pages write
+(the owner's choice). The pages keep the older nc, nj and initial nasal where KAJ changed them
+(*banjur*, *nduwé*, *nggawé*); KAJ Traditional writes ng and h closing a syllable as nga and ha
+with a pasangan (ꦠꦔ꧀ꦒ, ꦩꦲ꧀ꦏꦺꦴꦠ), which the pages almost never do. The lexicon and the murda
+and swara were learned from the other pages of the same corpus, which favours this one in the
+first columns. The texts write da mahaprana (ꦣ) only for PUJL's dh (*padha*: 3,141
+occurrences of the held-out pages, none for d), as KAJ 2021's own text layer does; it is read as
+dha.
+
+### Writing aksara: against KAJ 2021
+
+Each example's PUJL written by each system, in the example's system (KAJ Simplified or
+Traditional), against the book. *Exact* is the same code points (U+200B and the like aside);
+*joiners aside* also sets ZWNJ aside (KAJ writes a pangkon before a cluster across words without
+one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon visible, as Unicode asks);
+*CER* is code points wrong over the book's:
+
+| | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| transliterasi-jawa | 83.2% | 92.6% | 84.0% | 92.6% | 89.5% | 96.0% | 98.0% | 98.7% | 5.4% | 2.0% |
+| Benny Lin, *kopas* | 72.3% | 79.0% | 72.3% | 79.0% | 78.2% | 87.2% | 97.2% | 96.4% | 8.7% | 5.6% |
+| Benny Lin, *ketik* | 72.7% | 79.9% | 72.7% | 79.9% | 78.6% | 88.2% | 97.6% | 97.6% | 8.6% | 5.4% |
+
+By chapter, this one writes every example of the letters, marks and numbers (BAB I) and of the
+root words (BAB II A) as KAJ does, conventions aside, and most misses are in the derived words,
+loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention aside). There:
+
+- **Doubling before a suffix, Simplified** (31 examples): this one doubles a root's last
+  consonant only where it knows the root (a word of Robson & Wibisono's that Wikimedia text
+  writes 20 times or more), so it misses *sinamakan* ꦱꦶꦤꦩꦏ꧀ꦏꦤ꧀, *sabuné* ꦱꦧꦸꦤ꧀ꦤꦺ, *nyoplokaké*
+  ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ; and it reads -ana as -an and -a, doubling the n twice (*golèkana* ꦒꦺꦴꦭꦺꦏ꧀ꦏꦤ꧀ꦤ
+  for KAJ's ꦒꦺꦴꦭꦺꦏ꧀ꦏꦤ, in 8 examples).
+- **Murda in names** (p. 20, 22 examples): KAJ's names of the revered (*Kangjeng Sunan Kudus*);
+  this one writes murda for the names in `data/murda.tsv` only.
+- **Swara for a vowel after a vowel** (*maaf* ꦩꦄꦥ꦳꧀, *bait* ꦧꦆꦠ꧀, *maéstro* ꦩꦌꦱ꧀ꦠꦿꦺꦴ) and
+  dirga mure for ai and au (*santai* ꦱꦤ꧀ꦠꦻ, *taulan* ꦠꦻꦴꦭꦤ꧀): this one writes ha.
+- **ks with sa**: KAJ Traditional writes ꦱ (*bakso* ꦧꦏ꧀ꦱꦺꦴ, *paksa*, *suksma*), this one the ꦰ
+  the pages write for it.
+- **éu**: *néutron* comes out with pepet (ꦤꦼꦈ…, ꦤꦼꦴ… in Traditional), not KAJ's taling and u
+  (ꦤꦺꦈꦠꦿꦺꦴꦤ꧀).
+
+The book contradicts itself in places, and its PUJL and its aksara do not always agree. Such
+examples are scored as printed, except the two noted: -aké after k is written with ka
+(*nyoplokaké* ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ, p. 70) and with ha (*dilakokaké* ꦢꦶꦭꦏꦺꦴꦏ꧀ꦲꦏꦺ, p. 71); a consonant
+after layar is doubled in some Traditional examples (*karma* ꦏꦂꦩ꧀ꦩ, *parkir*) and not in others;
+dha is encoded as da mahaprana (U+A9A3) in 21 examples and as dha in the others, with the same
+glyph (read as dha); *taktik dan strategi* (p. 142) writes *dan* with dha (left out); *hoaks* (p. 142) is written
+ꦲꦺꦴꦏ꧀ꦱ꧀, without its a; and some examples give the PUJL without the é the aksara write
+(*ekuivalen*, *ingangsokake*).
+
+### Reading aksara
+
 The two do not follow one standard, so the comparison judges each by its own conventions where
 they can be told apart:
 
@@ -502,22 +612,6 @@ errors are a taling where the sentence writes a plain e (Wikipedia often leaves 
 and a glide or a ha kept in a run it leaves whole, which `evaluate.py` does not count for ha,
 since it sets h aside. Benny Lin's commonest are a ha left out, a y
 or w written between vowels (*Indonèsiya*), and on KAJ Simplified aksara the doubled consonant.
-
-Latin to aksara, the words of the held-out pages in their standard spelling, against the aksara
-the pages write them in (by occurrences). The pages are Wikisource's transcribed books, mostly
-printed long before KAJ 2021, and Wikipedia's aksara articles:
-
-| | As the pages write them | Marks aside | Conventions aside |
-|---|---:|---:|---:|
-| transliterasi-jawa, Simplified | 84.4% | 87.1% | 88.6% |
-| transliterasi-jawa, Traditional | 76.3% | 79.3% | 80.1% |
-| Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% |
-| Benny Lin, *ketik* (its default) | 71.3% | 74.2% | 74.3% |
-
-The pages keep the older nc, nj and initial nasal where KAJ changed them (*banjur*, *nduwé*,
-*nggawé*), which Benny Lin's writes as they do; this one writes the doubling and the swara the
-pages write (*Israèl* ꦆꦱꦿꦲꦺꦭ꧀). The standard spellings come from this project's lexicon, and its
-murda and swara were learned from the other pages of the same corpus, which favours it.
 
 ### The round trip
 
