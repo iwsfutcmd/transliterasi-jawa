@@ -478,11 +478,11 @@ out Benny Lin's markers (_ for a ha read as a vowel, U+200B for a pangkon):
 
 | Aksara written as | | Error rate, own e | pepet-neutral | Taling as written | Boundaries found, false |
 |---|---|---:|---:|---:|---|
-| KAJ Simplified | transliterasi-jawa | 1.8% | 2.0% | 94% | 77%, 167 |
+| KAJ Simplified | transliterasi-jawa | 1.3% | 1.4% | 94% | 85%, 199 |
 | | Benny Lin | 2.7% | 4.9% | 0% | 8%, 153 |
-| KAJ Traditional | transliterasi-jawa | 1.3% | 1.5% | 94% | 81%, 265 |
+| KAJ Traditional | transliterasi-jawa | 1.1% | 1.3% | 94% | 87%, 216 |
 | | Benny Lin | 2.3% | 5.0% | 0% | 8%, 8 |
-| Benny Lin's own | transliterasi-jawa | 2.2% | 2.4% | 94% | 74%, 280 |
+| Benny Lin's own | transliterasi-jawa | 1.8% | 1.9% | 93% | 83%, 320 |
 | | Benny Lin | 2.4% | 4.4% | 0% | 7%, 129 |
 
 Benny Lin's writer puts U+200B between words, which its reader turns back into spaces. No aksara
@@ -490,16 +490,17 @@ text carries word marks, and they would give its reader the word breaks as spell
 Simplified's doubling would give it the roots, so they are taken out of its aksara before either
 reader sees them (`BennyLin.to_plain_aksara`), in the round trip too.
 
-On KAJ Simplified aksara, with each e by its own standard, this one has fewer errors in 1,017
-sentences, Benny Lin's in 421, 562 tied (sign test p ≈ 1e-55; difference 0.9 points, 95% interval
-0.8 to 1.0): Benny Lin's keeps the consonants KAJ Simplified writes twice (*kecamattan*). On its own
-aksara, which do not double them, the two are close: 693 to 595 (p = 0.006; 0.1 points, 0.0 to
-0.2). Counting é and è too, Benny Lin's reader does not try to recover them (2.9 points on KAJ
+On KAJ Simplified aksara, with each e by its own standard, this one has fewer errors in 1,207
+sentences, Benny Lin's in 257, 536 tied (sign test p ≈ 4e-136; difference 1.4 points, 95%
+interval 1.4 to 1.5): Benny Lin's keeps the consonants KAJ Simplified writes twice
+(*kecamattan*). On its own aksara, which do not double them, this one has fewer in 883, Benny
+Lin's in 403 (p ≈ 7e-41; 0.6 points, 0.5 to 0.7). Counting é and è too, Benny Lin's reader does not try to recover them (2.9 points on KAJ
 Simplified). KAJ Traditional aksara still carry conventions Benny Lin's does not follow (a
 consonant written twice after layar, ꦏꦂꦠ꧀ꦠ), so that row is not like for like. Benny Lin's
 reader writes no word spaces but at punctuation; this one finds the words itself. Its commonest
-error is a ha kept at the start of a word in a run it leaves whole (*olismehing*), which
-`evaluate.py` does not count, since it sets h aside. Benny Lin's commonest are a ha left out, a y
+errors are a taling where the sentence writes a plain e (Wikipedia often leaves the accent out),
+and a glide or a ha kept in a run it leaves whole, which `evaluate.py` does not count for ha,
+since it sets h aside. Benny Lin's commonest are a ha left out, a y
 or w written between vowels (*Indonèsiya*), and on KAJ Simplified aksara the doubled consonant.
 
 Latin to aksara, the words of the held-out pages in their standard spelling, against the aksara
@@ -530,19 +531,20 @@ reader without the U+200B its writer puts between words (above). Edits per 100 c
 
 | Latin given | transliterasi-jawa, Simplified | Traditional | Benny Lin, *kopas* | *ketik* |
 |---|---:|---:|---:|---:|
-| as written (PUJL), own e | 4.85 | 4.00 | 15.72 | 19.47 |
-| as written (PUJL), against its accents | 4.96 | 4.11 | 21.16 | 17.38 |
-| accents dropped, own e | 4.99 | 4.14 | 17.14 | 19.47 |
-| accents dropped, final a as o, own e | 5.26 | 4.39 | 20.23 | 22.56 |
-| accents dropped, pre-1972 spelling, own e | 5.16 | 4.30 | 28.74 | 31.08 |
+| as written (PUJL), own e | 3.40 | 2.96 | 15.72 | 19.47 |
+| as written (PUJL), against its accents | 3.52 | 3.07 | 21.16 | 17.38 |
+| accents dropped, own e | 3.53 | 3.09 | 17.14 | 19.47 |
+| accents dropped, final a as o, own e | 3.78 | 3.33 | 20.23 | 22.56 |
+| accents dropped, pre-1972 spelling, own e | 3.70 | 3.24 | 28.74 | 31.08 |
 
 From PUJL, with each e by its own standard, this one (Simplified) needs fewer edits than Benny
-Lin's *kopas* in 1,964 sentences, more in 13 (10.9 per 100 characters, 95% 10.7 to 11.0). Most of
+Lin's *kopas* in 1,983 sentences, more in 7 (12.3 per 100 characters, 95% 12.2 to 12.5). Most of
 it is spaces: without the U+200B, Benny Lin's reader writes almost none, and gets 0.6% of words
-right, to this one's 63.3% (12.5 space edits per 100 characters, to 2.5). Letters alone, this one
-still makes fewer (1.7 per 100 characters, 1.3 in Traditional, to 2.7), and less punctuation (0.15
-to 0.63). What this one gets wrong is mostly spaces it does not find (*lagimacakoran*) and a ha
-read as h inside a run it leaves whole (*jayahiku*). *Ketik* writes every e as taling and reads
+right, to this one's 72.6% (12.5 space edits per 100 characters, to 1.8). Letters alone, this one
+still makes fewer (0.8 per 100 characters, 0.6 in Traditional, to 2.7), and less punctuation (0.16
+to 0.63). What this one gets wrong is mostly spaces it does not find (*lagimacakoran*). Before it
+found the words in the aksara (December 2026), it needed 4.85 and 4.00 edits per 100 characters,
+got 63.3% of words right, and made 1.7 letter edits per 100 characters. *Ketik* writes every e as taling and reads
 every taling as e: held to its own standard, its pepet come back wrong. A round trip cannot see
 aksara that are wrong in a way the reader undoes, so it goes with the comparison of the aksara
 with the pages, not in place of it.
