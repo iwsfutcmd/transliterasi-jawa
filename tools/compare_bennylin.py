@@ -406,6 +406,17 @@ def edits(gold: str, out: str) -> collections.Counter:
     return n
 
 
+PEPET = re.compile("[êěÊĚ]")
+
+
+def tidy(text: str) -> str:
+    """Benny Lin's markers out (_, U+200B and other invisibles), spaces made single, none before
+    punctuation or at either end: what any user would do to the output before using it."""
+    text = "".join(c for c in text if c not in MARKERS and c not in INVISIBLE)
+    text = re.sub(r"\s+", " ", text)
+    return re.sub(r" (?=[.,;:!?)])", "", text).strip()
+
+
 def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
     """Each library's own Latin to aksara, then its own aksara to Latin, compared with the
     sentence; from the sentence as written and from it spelled the ways people write
@@ -438,8 +449,21 @@ def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
                 st["characters"] += len(gold)
                 st["exact"] += out == gold
                 st["exact, case aside"] += out.lower() == gold.lower()
-                folded = sum(v for k, v in n.items() if k != "case")
-                per.append((folded, len(gold)))
+                folded = sum(v for k, v in n.items() if k in EDITS and k != "case")
+                # tidied on both sides, so that neither is judged on spacing the sentence itself has
+                t, tg = tidy(out), tidy(gold)
+                st["exact, tidied, case aside"] += t.lower() == tg.lower()
+                nt = edits(tg, t)
+                tidied = sum(v for k, v in nt.items() if k in EDITS and k != "case")
+                st["edits, tidied, case aside"] += tidied
+                # and Benny Lin's ê (its pepet; PUJL writes e) counted as e
+                te = PEPET.sub(lambda m: "E" if m.group().isupper() else "e", t)
+                st["exact, tidied, case aside, ê as e"] += te.lower() == tg.lower()
+                pepet = sum(v for k, v in edits(tg, te).items() if k in EDITS and k != "case")
+                st["edits, tidied, case aside, ê as e"] += pepet
+                per.append((folded, tidied, pepet, len(gold)))
+                for k in ("space", "accent", "letter", "punctuation"):
+                    st[f"{k}, tidied"] += nt.get(k, 0)
                 gw = [w.lower() for w in WORDS.findall(gold)]
                 ow = [w.lower() for w in WORDS.findall(clean(out))]
                 st["words"] += len(gw)
@@ -455,7 +479,11 @@ def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
         rows_paired = {}
         for a in names[:2]:
             for b in names[2:]:
-                rows_paired[f"{a} | {b}"] = paired(rows[a]["per sentence"], rows[b]["per sentence"])
+                # case aside and tidied, so that neither is judged on what any user would tidy
+                rows_paired[f"{a} | {b}"] = paired([(t, n) for _, t, _, n in rows[a]["per sentence"]],
+                                                   [(t, n) for _, t, _, n in rows[b]["per sentence"]])
+                rows_paired[f"{a} | {b} | ê as e"] = paired([(e, n) for _, _, e, n in rows[a]["per sentence"]],
+                                                            [(e, n) for _, _, e, n in rows[b]["per sentence"]])
         result[spelling]["paired"] = rows_paired
     return result
 
@@ -473,15 +501,20 @@ def report_round_trip(name: str, rows: dict) -> None:
                     f"{pct(st.get('words right', 0), st['words'])}; edits per 100 characters, case aside "
                     f"{100 * sum(st.get(k, 0) for k in EDITS if k != 'case') / st['characters']:.2f}: "
                     + ", ".join(f"{k} {st.get(k, 0)}" for k in EDITS)
-                    + f" (of the accents, ê or ě for e {st.get('of which ê or ě for e', 0)})")
+                    + f" (of the accents, ê or ě for e {st.get('of which ê or ě for e', 0)})"
+                    + f"; tidied: exact, case aside {pct(st.get('exact, tidied, case aside', 0), st['sentences'])}, "
+                    f"edits per 100 characters {100 * st.get('edits, tidied, case aside', 0) / st['characters']:.2f}, "
+                    f"with ê as e {100 * st.get('edits, tidied, case aside, ê as e', 0) / st['characters']:.2f} ("
+                    + ", ".join(f"{k} {st.get(k + ', tidied', 0)}" for k in ("space", "accent", "letter", "punctuation"))
+                    + ")")
             if "aksara characters" in st:
                 line += (f"; aksara as from the sentence as written "
                          f"{pct(st.get('aksara as from the sentence as written', 0), st['sentences'])}, "
                          f"aksara edits {pct(st.get('aksara edits', 0), st['aksara characters'])}")
             print(line)
         for pair, p in systems["paired"].items():
-            a, b = pair.split(" | ")
-            print(f"    paired, case aside: {a} fewer edits in {p['wins']}, {b} in {p['losses']}, tied "
+            a, b, *e = pair.split(" | ")
+            print(f"    paired, case aside, tidied{', ê as e' if e else ''}: {a} fewer edits in {p['wins']}, {b} in {p['losses']}, tied "
                   f"{p['ties']}; p = {p['sign test p']:.2g}; {b} minus {a} {100 * p['difference']:.2f} "
                   f"per 100 characters (95% {100 * p['95% interval'][0]:.2f} to {100 * p['95% interval'][1]:.2f})")
 
@@ -519,6 +552,30 @@ def marked(gold: str, read: str) -> list:
         else:
             out.append([read[i], how])
     return out
+
+
+def diff_runs(gold: str, out: str) -> list:
+    """`out` as runs of [text, how], against `gold` with case aside: 0 the same, 1 changed or
+    added (spaces, punctuation and markers too), 2 the text of `gold` missing at that point."""
+    g, o = gold.lower(), out.lower()
+    bad, missing = set(), {}
+    for op in Levenshtein.opcodes(g, o):
+        if op.tag in ("replace", "insert"):
+            bad.update(range(op.dest_start, op.dest_end))
+        elif op.tag == "delete":
+            missing[op.dest_start] = missing.get(op.dest_start, "") + gold[op.src_start:op.src_end]
+    runs = []
+    for i in range(len(out) + 1):
+        if i in missing:
+            runs.append([missing[i], 2])
+        if i == len(out):
+            break
+        how = int(i in bad)
+        if runs and runs[-1][1] == how:
+            runs[-1][0] += out[i]
+        else:
+            runs.append([out[i], how])
+    return runs
 
 
 def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: int = 0) -> dict:
@@ -581,7 +638,26 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
             row[name + " share, conventions aside"] = sum(
                 c for a, c in attested.items() if conventions_aside(a) == conventions_aside(out)) / total
         aksara.append(row)
-    return {"to latin": latin, "to aksara": aksara}
+    trips = []
+    for number, sentence in enumerate(sample, 1):
+        for name, write, read in (
+                ("transliterasi-jawa, Simplified", lambda t: latin_to_aksara(t), lambda a: transliterate(a)),
+                ("transliterasi-jawa, Traditional", lambda t: latin_to_aksara(t, True), lambda a: transliterate(a, True)),
+                ("Benny Lin, kopas", lambda t: benny.to_aksara(t, "kopas", "with"), benny.to_latin),
+                ("Benny Lin, ketik", lambda t: benny.to_aksara(t, "ketik", "with"), benny.to_latin)):
+            ak = write(sentence)
+            out = read(ak)
+            trips.append({"sentence": number, "system": name, "gold": sentence, "aksara": ak, "back": out,
+                          "runs": diff_runs(sentence, out),
+                          "edits": sum(v for k, v in edits(sentence, out).items() if k in EDITS and k != "case"),
+                          "edits tidied": sum(v for k, v in edits(tidy(sentence), tidy(out)).items()
+                                              if k in EDITS and k != "case"),
+                          "edits tidied, ê as e": sum(
+                              v for k, v in edits(tidy(sentence), PEPET.sub(
+                                  lambda m: "E" if m.group().isupper() else "e", tidy(out))).items()
+                              if k in EDITS and k != "case"),
+                          "characters": len(sentence)})
+    return {"to latin": latin, "to aksara": aksara, "round trip": trips}
 
 
 def escaped(text: str) -> str:
