@@ -10,10 +10,10 @@ page's defaults are kept except where its own help says otherwise for this kind 
 
 Aksara to Latin. Each sentence of data/eval (the review's and Wikipedia's) is written in aksara
 three ways: KAJ Simplified (this project's transforms, with a root's last consonant twice before a
-suffix), KAJ Traditional, and by Benny Lin's own Latin to aksara, with its word spaces (U+200B,
-its default; they keep pasangan from being drawn across words, and set aside, as this project's
-reader sets them aside, give the same aksara as its mode without them). Both read each back, and
-the output is compared with the sentence:
+suffix), KAJ Traditional, and by Benny Lin's own Latin to aksara. Its writer puts U+200B between
+words (with either of its spasi settings); they are taken out, as no page of aksara carries word
+marks, and its reader would turn them back into spaces (`BennyLin.to_plain_aksara`; the same in
+the round trip). Both read each back, and the output is compared with the sentence:
 
 - letters, at four levels: *as written* (lower case, letters and their accents, with Benny
   Lin's markers _ and U+200B taken out), *pepet-neutral* (ê and ě read e, since PUJL writes pepet
@@ -109,6 +109,12 @@ class BennyLin:
 
     def to_aksara(self, text: str, mode: str = "kopas", spasi: str = "with") -> str:
         return self.call(dir="latin", text=text, mode=mode, spasi=spasi)
+
+    def to_plain_aksara(self, text: str, mode: str = "kopas") -> str:
+        """Its aksara as a page of aksara has them: without the U+200B its writer puts between
+        words (with either spasi), which mark word boundaries no aksara text carries and which
+        its reader turns back into spaces."""
+        return "".join(c for c in self.to_aksara(text, mode) if c not in INVISIBLE)
 
     def to_latin(self, aksara: str) -> str:
         return self.call(dir="aksara", text=aksara)
@@ -244,7 +250,7 @@ def to_latin_rows(sentences: list[str], benny: BennyLin) -> dict:
     sources = {
         "KAJ Simplified": lambda s: (to_aksara(doubled(s)), False),
         "KAJ Traditional": lambda s: (to_aksara(s, True), True),
-        "Benny Lin": lambda s: (benny.to_aksara(s, spasi="with"), False),
+        "Benny Lin": lambda s: (benny.to_plain_aksara(s), False),
     }
     result = {}
     for name, write in sources.items():
@@ -437,7 +443,8 @@ def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
     sentence; from the sentence as written and from it spelled the ways people write
     (evaluate_normalize: no accents, final -o, the pre-1972 spelling). From a respelling, the
     aksara are also compared with the aksara the same library writes from the sentence as
-    written: each is judged by its own standard."""
+    written: each is judged by its own standard. Benny Lin's aksara go to its reader without the
+    U+200B its writer puts between words: no aksara text carries word marks."""
     from evaluate_normalize import SPELLINGS, respell
     # from a respelling, each is compared with what it writes from the sentence as written in the
     # mode meant for it: Benny Lin's kopas (e pepet, é and è taling); ketik reads every e as taling
@@ -445,8 +452,8 @@ def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
     systems = {
         "transliterasi-jawa, Simplified": (lambda t: latin_to_aksara(t), lambda a: transliterate(a)),
         "transliterasi-jawa, Traditional": (lambda t: latin_to_aksara(t, True), lambda a: transliterate(a, True)),
-        "Benny Lin, kopas": (lambda t: benny.to_aksara(t, "kopas", "with"), benny.to_latin),
-        "Benny Lin, ketik": (lambda t: benny.to_aksara(t, "ketik", "with"), benny.to_latin),
+        "Benny Lin, kopas": (lambda t: benny.to_plain_aksara(t, "kopas"), benny.to_latin),
+        "Benny Lin, ketik": (lambda t: benny.to_plain_aksara(t, "ketik"), benny.to_latin),
     }
     strip = lambda a: "".join(c for c in unicodedata.normalize("NFC", a) if c not in INVISIBLE)
     result = {}
@@ -604,7 +611,7 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
     sources = {
         "KAJ Simplified": lambda s: (to_aksara(doubled(s)), False),
         "KAJ Traditional": lambda s: (to_aksara(s, True), True),
-        "Benny Lin": lambda s: (benny.to_aksara(s, spasi="with"), False),
+        "Benny Lin": lambda s: (benny.to_plain_aksara(s), False),
     }
     latin = []
     for number, sentence in enumerate(sample, 1):
@@ -657,8 +664,8 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
         for name, write, read in (
                 ("transliterasi-jawa, Simplified", lambda t: latin_to_aksara(t), lambda a: transliterate(a)),
                 ("transliterasi-jawa, Traditional", lambda t: latin_to_aksara(t, True), lambda a: transliterate(a, True)),
-                ("Benny Lin, kopas", lambda t: benny.to_aksara(t, "kopas", "with"), benny.to_latin),
-                ("Benny Lin, ketik", lambda t: benny.to_aksara(t, "ketik", "with"), benny.to_latin)):
+                ("Benny Lin, kopas", lambda t: benny.to_plain_aksara(t, "kopas"), benny.to_latin),
+                ("Benny Lin, ketik", lambda t: benny.to_plain_aksara(t, "ketik"), benny.to_latin)):
             ak = write(sentence)
             out = read(ak)
             trips.append({"sentence": number, "system": name, "gold": sentence, "aksara": ak, "back": out,
