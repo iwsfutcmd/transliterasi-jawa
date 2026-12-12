@@ -39,15 +39,7 @@ def to_aksara(pujl: str, traditional: bool = False) -> str:
     return run(TO_AKSARA, pujl)
 
 
-# Line-break opportunities some writers and tools put between aksara, inside words as well as
-# between them (ꦠꦁ\u200bꦒꦭ꧀ tanggal): not letters, and not word spaces.
-BREAKS = dict.fromkeys(map(ord, "\u200b\u2060"))
-
-
-def without_breaks(aksara: str) -> str:
-    return aksara.translate(BREAKS)
-
-
 def to_latin(aksara: str, traditional: bool = False) -> str:
-    """Aksara Jawa to PUJL, read as Simplified or Traditional spelling (no dictionary)."""
-    return run(TRADITIONAL if traditional else SIMPLIFIED, without_breaks(aksara))
+    """Aksara Jawa to PUJL, read as Simplified or Traditional spelling (no dictionary). A U+200B
+    in the aksara is a word space, as the transforms read it."""
+    return run(TRADITIONAL if traditional else SIMPLIFIED, aksara)

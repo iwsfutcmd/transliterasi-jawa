@@ -100,7 +100,9 @@ def test_few_false_spaces(traditional):
     assert false < 0.01 * boundaries
 
 
-def test_line_breaks():
-    """U+200B, which some writers put between aksara, inside words too, is neither a letter nor
-    a space: the segmenter decides."""
-    assert transliterate("\ua9a0\ua981\u200b\ua992\ua9ad\ua9c0") == "tanggal"
+def test_word_spaces():
+    """U+200B is a word space, as the transforms read it: whoever put it there says a word ends
+    there. U+2060 WORD JOINER says none does."""
+    assert transliterate("\ua9b2\ua9b6\ua98f\ua9b6\u200b\ua9b2\ua9a4") == "iki ana"
+    assert transliterate("\ua994\ua997\ua98f\ua9c0\u200b\ua984\ua9a7\ua9c0\ua9a2\ua9b8\ua9ad\ua9c0") == "ngajak Abdul"
+    assert transliterate("\ua9a0\ua981\u2060\ua992\ua9ad\ua9c0") == "tanggal"

@@ -16,7 +16,7 @@ import unicodedata
 
 from transliterasi_jawa.andhahan import FOLD
 from transliterasi_jawa.segment import segment
-from transliterasi_jawa.transforms import run, to_latin, without_breaks
+from transliterasi_jawa.transforms import run, to_latin
 
 PANGKON = "/"  # a visible pangkon in JGST: part of its word (klumpukandŕum/blék)
 SWARA = "\u02c6"  # the transforms' mark of a swara after a consonant (masˆagus)
@@ -26,7 +26,7 @@ TRADITIONAL = "jv-Latn-t-jv-java-m0-jgst-trad"  # Traditional aksara → JGST
 
 def to_jgst(aksara: str, traditional: bool = False) -> str:
     """Aksara to JGST, as the transform gives it (no word spaces inside a run of aksara)."""
-    return run(TRADITIONAL if traditional else SIMPLIFIED, without_breaks(aksara))
+    return run(TRADITIONAL if traditional else SIMPLIFIED, aksara)
 
 
 def units(text: str) -> list[tuple[int, int, str]]:
