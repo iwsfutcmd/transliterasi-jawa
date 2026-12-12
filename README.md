@@ -301,31 +301,32 @@ spaces put inside a word.
 
 | | Spelling | Boundaries | Transform alone: found, false | With the segmenter: found, false |
 |---|---|---:|---|---|
-| Review sentences | Simplified | 509 | 20%, 1 | 78%, 2 |
-| | Traditional | 515 | 38%, 3 | 82%, 2 |
-| | Simplified, KAJ | 478 | | 80%, 2 |
-| Wikipedia, held out | Simplified | 16,670 | 12%, 25 | 81%, 93 |
-| | Traditional | 18,033 | 35%, 139 | 83%, 144 |
-| | Simplified, KAJ | 13,683 | | 82%, 75 |
-| JGST, Wikipedia | Simplified | 16,670 | | 81%, 97 |
-| | Traditional | 18,033 | | 83%, 145 |
-| Leipzig web, held out (Dec. 2026) | Simplified | 8,585 | 13%, 26 | 76%, 53 |
-| | Traditional | 8,969 | 34%, 87 | 80%, 81 |
+| Review sentences | Simplified | 512 | 20%, 1 | 83%, 2 |
+| | Traditional | 518 | 38%, 3 | 87%, 2 |
+| | Simplified, KAJ | 486 | | 85%, 2 |
+| Wikipedia, held out | Simplified | 16,967 | 12%, 26 | 86%, 106 |
+| | Traditional | 18,410 | 35%, 141 | 88%, 154 |
+| | Simplified, KAJ | 14,100 | | 87%, 88 |
+| JGST, Wikipedia | Simplified | 16,967 | | 86%, 111 |
+| | Traditional | 18,410 | | 88%, 155 |
+| Leipzig web, held out | Simplified | 12,147 | 13%, 26 | 83%, 72 |
+| | Traditional | 12,705 | 34%, 118 | 85%, 103 |
 
 *Letters* counts the sentences that come back with their own letters (case, accents and h set
 aside):
 
 | | Spelling | Sentences | From the transform | From the segmenter | Letters the transform had right, changed |
 |---|---|---:|---:|---:|---:|
-| Review sentences | Simplified | 156 | 132 | 150 | 0 |
-| | Traditional | 156 | 135 | 152 | 0 |
-| Wikipedia, held out | Simplified | 2,000 | 990 | 1,461 | 9 |
-| | Traditional | 2,000 | 1,067 | 1,572 | 7 |
+| Review sentences | Simplified | 156 | 132 | 151 | 0 |
+| | Traditional | 156 | 135 | 153 | 0 |
+| Wikipedia, held out | Simplified | 2,000 | 990 | 1,483 | 11 |
+| | Traditional | 2,000 | 1,067 | 1,599 | 8 |
+| Leipzig web, held out | Simplified | 1,301 | 743 | 998 | 26 |
+| | Traditional | 1,301 | 770 | 1,037 | 23 |
 
 Until the segmenter left out letters the aksara write and PUJL may not, only the sentences that
 came back with their letters from the transform were measured, half of Wikipedia's (10,610
-Simplified boundaries, 79% found, 60 false; Traditional 11,395, 81%, 86); the Leipzig figures
-are from then. Of the letters changed, most are a spelling that varies, given the more common
+Simplified boundaries, 79% found, 60 false; Traditional 11,395, 81%, 86). Of the letters changed, most are a spelling that varies, given the more common
 one (*kegiyatan* → *kegiatan*, *anggadhahi* → *nggadhahi*), and some two words that meet at a
 consonant written twice and could be a root and suffix (*botol lan* → *botolan*). Of the
 sentences still skipped, nearly all have a word the lexicon does not know with a glide or a
@@ -337,19 +338,37 @@ and `python tools/evaluate.py <file>` measures them. Adding the Leipzig counts t
 took these from 75% and 78% to 76% and 80%, with no more false spaces; the other figures moved by
 one boundary in a hundred or less.
 
-The costs (`Settings` in segment.py) were tuned on half of the Wikipedia sentences, for as many
-boundaries as possible with false spaces kept under 1%; on the other half alone the figures are
-79% and 23 false of 5,168 (Simplified), 81% and 37 false of 5,597 (Traditional). Most of the false
-spaces left are in names and foreign words (*Handy Smurf*, *Kumenan*), and some are Wikipedia's
-own spelling (*dipun-gantos*). The tuning is from before the segmenter wrote doubled consonants
-once, which cost those sentences 53 boundaries and 1 false space in Simplified (Traditional does
-not fold), and before it left out letters the aksara write.
+The costs (`Settings` in segment.py) were tuned on the even lines of the Wikipedia sentences,
+for as many boundaries as possible with no more false spaces than before (December 2026); the odd
+lines and the Leipzig sentences check them. Two changes came first. A ha between vowels where two
+words meet may go with either word, and the segmenter had counted a reading that put the space on
+its other side (*bukuh iki* for *buku iki*) as one without it, and kept the words together; and a
+word repeated with an affix is now hyphenated (*adep-adepan*, *kasendat-sendat*), as PUJL writes
+it, where the two halves had been taken for two words. Then the margin went from 10 to 9 and the
+cost of a space from 2 to 1. Before and after:
+
+| | Spelling | Found, false: before | after |
+|---|---|---|---|
+| Wikipedia, even lines (tuning) | Simplified | 80.4%, 53 | 85.7%, 56 |
+| | Traditional | 83.2%, 81 | 87.4%, 80 |
+| Wikipedia, odd lines | Simplified | 80.9%, 40 | 86.2%, 50 |
+| | Traditional | 83.5%, 63 | 87.8%, 74 |
+| Leipzig web | Simplified | 77.1%, 75 | 82.9%, 72 |
+| | Traditional | 80.7%, 113 | 85.5%, 103 |
+
+Lower margins find more (margin 6: 91% on the even lines) at about one false space for every
+twelve to fourteen boundaries more. Most of the false spaces left are in place names that Wikipedia writes as
+one word (*Sumbermulya*, *Kedungmalang*), names and foreign words (*Handy Smurf*, *tentojouna*),
+and where Wikipedia leaves out a space itself (*inggedong*), which the segmenter puts back and the
+measure counts as false. Of the letters changed, the new ones are glide spellings given the
+more common one as before (*biyasané* → *biasané*, *ruwang* → *ruang*), now that those words are
+split off, and two more roots and suffixes (*bagel lan* → *bagelan*, *usul lan* → *usulan*).
 
 *Simplified, KAJ* writes each sentence as KAJ writes Simplified aksara, with a root's last
 consonant twice before a suffix (`andhahan.py`), which the rows above do not. Of the 1,721
-consonants written twice in the 2,000 Wikipedia sentences, the output writes 1,508 once again and
-keeps 213 twice, nearly all in runs of words too close to call, whose letters are kept as
-written. 1,239 sentences come back with their own letters, and the boundaries are counted in
+consonants written twice in the 2,000 Wikipedia sentences, the output writes 1,535 once again and
+keeps 186 twice, nearly all in runs of words too close to call, whose letters are kept as
+written. 1,274 sentences come back with their own letters, and the boundaries are counted in
 those.
 
 The aksara do not say é or è. The transforms read taling as è where they show that its syllable
@@ -369,7 +388,7 @@ often the output agrees:
 
 These are in the sentences measured before the segmenter left out letters the aksara write. In
 all the sentences that now come back with their letters, the last column is 95% for the review
-(78 of 82) and 94% for Wikipedia (Simplified 2,211 of 2,349; Traditional 2,349 of 2,497).
+(78 of 82) and 94% for Wikipedia (Simplified 2,255 of 2,397; Traditional 2,401 of 2,551).
 
 Of the 89 Wikipedia taling still read otherwise in Simplified, 28 are where the writer's spelling
 is not the standard one (*matèri*, *sél*, *akéh*, *kontemporér*), 25 are in words the sources do

@@ -7,7 +7,9 @@ words, and drops the ha that the aksara write at the start of a word that begins
 
 A run is read as the cheapest sequence of words, a word costing -log of its frequency, and each
 space a fixed amount more. A space is kept only where the cheapest reading without it costs
-`margin` more, so a run that is one word, or that could be one, stays whole. A word is:
+`margin` more, so a run that is one word, or that could be one, stays whole. A ha between vowels
+where two words meet may go with either (*buku iki*, *bukuh iki*): a reading that puts the space
+on its other side has the boundary too. A word is:
 
 - a word in Robson & Wibisono, or one of four letters or more found at least `min_count` times in
   Wikimedia text, which costs more (mostly names; shorter ones are mostly abbreviations);
@@ -18,8 +20,9 @@ space a fixed amount more. A space is kept only where the cheapest reading witho
 - anything else, at a high cost, so that one unknown word does not stop the rest of the run from
   being split (*nanging duwé fumarol kang*). A run that is all unknown is left whole.
 
-Two words that repeat (*anak anak*), or that the lexicon writes with a hyphen and whose consonants
-repeat (*bola-bali*, *pangarep-arep*), are joined with one. Letters are never changed, except that a silent ha is dropped and ˆ goes
+Two words that repeat (*anak anak*), or repeat with an affix (*adep-adepan*, *kasendat-sendat*),
+or that the lexicon writes with a hyphen and whose consonants repeat (*bola-bali*,
+*pangarep-arep*), are joined with one. Letters are never changed, except that a silent ha is dropped and ˆ goes
 where a space now falls (the word after it is capitalized, as jv-Latn-t-jv-java writes a swara
 after a word). Taling takes é or è by the words found (`taling.py`), in a run left whole too.
 """
@@ -47,6 +50,8 @@ SHORT = {"ya", "yo", "lo", "bu", "ta", "to"}
 PREFIXES = ("dipun", "kapi", "kami", "di", "ka", "ke", "sa", "pa", "pi", "dak", "tak", "kok")
 SUFFIXES = ("nipun", "ipun", "kaken", "aken", "kake", "ake", "ana", "ane", "ne", "na", "ni", "an",
             "ku", "mu", "e", "a", "i")
+# Suffixes on the second half of a word repeated (adep-adepan, omah-omahé, kanca-kancané).
+REPEAT_SUFFIXES = {"e", "ne", "an", "ane", "ipun", "nipun", "ku", "mu", "ake", "aken"}
 BOUND = {"ipun", "nipun", "aken", "kaken", "ake", "kake", "ane", "dipun"}
 
 
@@ -54,14 +59,14 @@ BOUND = {"ipun", "nipun", "aken", "kaken", "ake", "kake", "ane", "dipun"}
 class Settings:
     keep: int = 3              # a run that is a word this often or more is left whole
     min_count: int = 20        # a word must be at least this frequent, or in Robson & Wibisono
-    split_cost: float = 2.0    # for each space
+    split_cost: float = 1.0    # for each space
     wiki_only_cost: float = 4.0  # for a word not in Robson & Wibisono
     affix_cost: float = 5.0    # for each affix
     unknown_cost: float = 5.0    # for an unknown word
     unknown_letter: float = 3.0  # and for each of its letters
     min_unknown: int = 5       # letters in an unknown word
     fold_cost: float = 1.0     # for reading a consonant written twice as one
-    margin: float = 10.0       # how much cheaper a reading with a space must be than one without
+    margin: float = 9.0       # how much cheaper a reading with a space must be than one without
     max_word: int = 24
 
 
@@ -261,16 +266,23 @@ class Segmenter:
         path.reverse()
         if len(path) == 1:  # one word: itself, or its reading without a silent ha (maos)
             return self.hyphenate(self.respell(path[0][2])) if path[0][4] else self.respell(run)
-        # the cheapest reading with no space at each letter
-        unsplit = [inf] * (n + 1)
-        for a, b, _, cost, _ in words:
-            c = fwd[a] + (split if a else 0.0) + cost + (split if b < n else 0.0) + bwd[b]
-            for i in range(a + 1, b):
-                if c < unsplit[i]:
-                    unsplit[i] = c
+        # the cheapest reading with no space at the boundary: a ha between vowels where words
+        # meet may go with either word (buku iki, not bukuh iki), and a reading that puts the
+        # space on its other side has the same boundary
+        through = [(fwd[a] + (split if a else 0.0) + cost + (split if b < n else 0.0) + bwd[b], a, b)
+                   for a, b, _, cost, _ in words]
+
+        def unsplit(i: int) -> float:
+            lo, hi = i, i
+            if self.loose_h(run, starts, i):
+                hi = i + 1
+            elif self.loose_h(run, starts, i - 1):
+                lo = i - 1
+            return min((c for c, a, b in through if a < lo and b > hi), default=inf)
+
         groups = [[path[0]]]
         for w in path[1:]:
-            if unsplit[w[0]] - fwd[n] >= s.margin:
+            if unsplit(w[0]) - fwd[n] >= s.margin:
                 groups.append([w])
             else:
                 groups[-1].append(w)
@@ -291,6 +303,12 @@ class Segmenter:
         out[0] = out[0].rstrip("\u02c6") if len(out) > 1 else out[0]
         return " ".join(out)
 
+    @staticmethod
+    def loose_h(run: str, starts: list[int], i: int) -> bool:
+        """Whether letter i is a ha between vowels, which may end one word or start the next."""
+        return (0 < i < len(starts) - 2 and run[starts[i]] in "hH"
+                and base(run[starts[i - 1]]) in "aeiou" and base(run[starts[i + 1]]) in "aeiou")
+
     def hyphenate(self, word: str) -> str:
         """The word with the hyphens the lexicon writes in it (buku-buku)."""
         where = self.lexicon.hyphens(key(word))
@@ -309,8 +327,26 @@ class Segmenter:
             return False
         if first.replace("h", "") == second.replace("h", ""):
             return True
+        if self.affixed_repeat(first, second):
+            return True
         c1, c2 = re.sub("[aeiou]", "", first), re.sub("[aeiou]", "", second)
         return self.lexicon.hyphenated(first, second) and (c1 == c2 or c1.endswith(c2))
+
+    def affixed_repeat(self, first: str, second: str) -> bool:
+        """Whether the second word repeats the first with a suffix (adep-adepan, omah-omahé), or the
+        first repeats the second with a prefix (kasendat-sendat): a stem of three letters or more,
+        or four with a prefix."""
+        for prefix in ("",) + PREFIXES:
+            if not first.startswith(prefix):
+                continue
+            stem = first[len(prefix) :]
+            if len(stem) < 3:
+                continue
+            if second == stem and prefix and len(stem) >= 4:
+                return True
+            if second.startswith(stem) and second[len(stem) :] in REPEAT_SUFFIXES:
+                return True
+        return False
 
     def redouble(self, text: str) -> str:
         """Joins with a hyphen two words that repeat, or that the lexicon hyphenates."""

@@ -19,6 +19,9 @@ from evaluate import skeleton  # noqa: E402
     ("wonghapik", "wong apik"),
     ("sabenhésuk", "saben ésuk"),
     ("sekolahkuhanahing", "sekolahku ana ing"),
+    # A ha between vowels may end one word or start the next: either way there is a space
+    ("bukuhiki", "buku iki"),
+    ("sangkalahingbasa", "sangkala ing basa"),
     # A ha between vowels that the aksara write and PUJL does not
     ("mahos", "maos"),
     # A word is left whole, known or not: no space unless it is well defended
@@ -32,6 +35,10 @@ from evaluate import skeleton  # noqa: E402
     ("bukubuku", "buku-buku"),
     ("tahuntahun", "taun-taun"),
     ("bola bali", "bola-bali"),
+    # and so does a word repeated with an affix
+    ("adep adepan", "adep-adepan"),
+    ("omahomahé", "omah-omahé"),
+    ("kasendat sendat", "kasendat-sendat"),
     # but two words that are only written so sometimes do not
     ("jawa tengah", "jawa tengah"),
     # A consonant Simplified aksara write twice where a root meets a suffix is written once
