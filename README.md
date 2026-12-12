@@ -392,35 +392,64 @@ pepet, é and è taling), which its help gives for text from Javanese Wikipedia.
 `--examples OUT` writes, instead of measuring, what each system gives for a seeded sample of
 24 sentences and 24 words, with the letters each reading gets wrong.
 
-Aksara to Latin, the 2,000 Wikipedia sentences, each written in aksara and read back. Error rate
-is edit distance over letters, *pepet-neutral* counting Benny Lin's ê as PUJL's e and leaving out
-its markers (_ for a ha read as a vowel, U+200B for a pangkon), *accent-blind* setting all
-accents aside. Taling counts é and è that come back as written:
+The two do not follow one standard, so the comparison judges each by its own conventions where
+they can be told apart:
 
-| Aksara written as | | Error rate, pepet-neutral | accent-blind | Words right | Taling | Boundaries found, false |
-|---|---|---:|---:|---:|---:|---|
-| KAJ Simplified | transliterasi-jawa | 2.0% | 1.8% | 90.3% | 94% | 77%, 167 |
-| | Benny Lin | 4.9% | 2.7% | 77.8% | 0% | 8%, 153 |
-| KAJ Traditional | transliterasi-jawa | 1.5% | 1.3% | 92.5% | 94% | 81%, 265 |
-| | Benny Lin | 5.0% | 2.3% | 76.0% | 0% | 8%, 8 |
-| Benny Lin's own | transliterasi-jawa | 2.4% | 2.1% | 88.6% | 94% | 74%, 280 |
-| | Benny Lin | 4.4% | 2.3% | 80.1% | 0% | 98%, 2,424 |
+- **Doubling.** KAJ Simplified writes a root's last consonant twice before a vowel suffix
+  (pp. 44-50). Benny Lin's leaves that to the typist (its FAQ: *lanjarran*), and its Latin writes
+  what the aksara do. Its reading of KAJ Simplified aksara is judged against the sentence with
+  the doubling (`evaluate.doubled`), and its Latin to aksara is given the doubled spelling.
+- **é, è and pepet.** Its reader writes taling as e and pepet as ê: *accent-blind* figures set
+  accents aside, and é and è are counted on their own.
+- **nc, nj and a word-initial nasal.** KAJ writes nc and nj with na (p. 38) and a word-initial
+  nasal before a stop with ha (p. 40: ꦲꦤ꧀ꦢꦢꦶ); Benny Lin's, like the older books, writes nya
+  and no ha (ꦤ꧀ꦢꦢꦶ). *Conventions aside* reads both as one.
+- Murda and swara: *marks aside* reads them as the plain letter. Punctuation is not counted.
 
-Sentence by sentence (pepet-neutral), this one has fewer errors in 1,478 of the 2,000 written in
-KAJ Simplified and Benny Lin's in 210 (sign test p < 10⁻²⁰⁰; the difference in error rate is 2.9
-points, 95% interval 2.7 to 3.0); in Benny Lin's own aksara, 1,305 to 304. Accent-blind, on Benny
-Lin's own aksara, the two are close (692 to 588, 0.1 points). Benny Lin's reader writes no é or è
-(it reads taling e), pepet as ê, and no word spaces but where the aksara have them: its own
-aksara have U+200B between words, which it reads as spaces, and after cecak inside a word too
-(*tang gal*), whence its 2,424 false spaces. This reader sets U+200B aside and finds the words
-itself. This one's commonest error is a ha kept at the start of a word in a run it leaves whole
-(*olismehing*), which `evaluate.py` does not count, since it sets h aside.
+Aksara to Latin, the 2,000 Wikipedia sentences, each written in aksara and read back. Error
+rate is edit distance over letters; *pepet-neutral* counts ê as e and leaves out Benny Lin's
+markers (_ for a ha read as a vowel, U+200B for a pangkon); *own Latin* judges Benny Lin's
+reading of KAJ Simplified aksara against the sentence with its doubling:
+
+| Aksara written as | | Error rate, accent-blind, own Latin | pepet-neutral, own Latin | Taling as written | Boundaries found, false |
+|---|---|---:|---:|---:|---|
+| KAJ Simplified | transliterasi-jawa | 1.8% | 2.0% | 94% | 77%, 167 |
+| | Benny Lin | 1.9% | 4.0% | 0% | 8%, 153 |
+| KAJ Traditional | transliterasi-jawa | 1.3% | 1.5% | 94% | 81%, 265 |
+| | Benny Lin | 2.3% | 5.0% | 0% | 8%, 8 |
+| Benny Lin's own | transliterasi-jawa | 2.1% | 2.4% | 94% | 74%, 280 |
+| | Benny Lin | 2.3% | 4.4% | 0% | 98%, 2,424 |
+
+Like for like, letters with accents aside on KAJ Simplified aksara, the two are level: this one
+has fewer errors in 691 sentences, Benny Lin's in 622, 687 tied (sign test p = 0.06; difference
+0.1 points, 95% interval 0.0 to 0.2). Against PUJL, the sentence as written, the difference is
+2.9 points (1,478 sentences to 210), most of it é and è, which Benny Lin's reader does not try
+to recover. KAJ Traditional aksara still carry conventions Benny Lin's does not follow (a
+consonant written twice after layar, ꦏꦂꦠ꧀ꦠ), so that row is not like for like. Benny Lin's
+reader has no word spaces but where the aksara have them: its own aksara have U+200B between
+words, which it reads as spaces, and after cecak inside a word too (*tang gal*), whence its
+2,424 false spaces. This reader sets U+200B aside and finds the words itself. Its commonest
+error is a ha kept at the start of a word in a run it leaves whole (*olismehing*), which
+`evaluate.py` does not count, since it sets h aside.
 
 Latin to aksara, the words of the held-out pages in their standard spelling, against the aksara
-the pages write them in (by tokens): this one 84.0% in Simplified spelling, 75.7% in Traditional
-(the pages mostly write Simplified); Benny Lin's 81.7% in *kopas* mode and 70.6% in its default
-*ketik* mode, which reads every e as taling. The standard spellings are this project's, so the
-inputs favour it slightly, and the aksara favour neither: they are the pages' own.
+the pages write them in (by occurrences). The pages are Wikisource's transcribed books, mostly
+printed long before KAJ 2021, and Wikipedia's aksara articles:
+
+| | As the pages write them | Marks aside | Conventions aside |
+|---|---:|---:|---:|
+| transliterasi-jawa, Simplified | 84.4% | 87.1% | 88.6% |
+| transliterasi-jawa, Traditional | 76.3% | 79.3% | 80.1% |
+| Benny Lin, *kopas*, given the doubled spelling | 85.5% | 88.6% | 88.7% |
+| Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% |
+| Benny Lin, *ketik* (its default) | 71.3% | 74.2% | 74.3% |
+
+Given the doubling its FAQ asks for (which this project's morphology supplies), Benny Lin's
+matches the pages more often, because the pages keep the older nc, nj and initial nasal where
+KAJ changed them (*banjur*, *nduwé*, *nggawé*); with those set aside the two are level. This
+one writes swara where the pages do (*Israèl* ꦆꦱꦿꦲꦺꦭ꧀). The standard spellings come from this
+project's lexicon, and its murda and swara were learned from the other pages of the same
+corpus, which favours it.
 
 ## Limits
 

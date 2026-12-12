@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 from evaluate import WORDS, doubled  # noqa: E402
-from transliterasi_jawa import latin_to_aksara, transliterate  # noqa: E402
+from transliterasi_jawa import andhahan, latin_to_aksara, transliterate  # noqa: E402
 from transliterasi_jawa.lexicon import key  # noqa: E402
 from transliterasi_jawa.taling import standard  # noqa: E402
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, run, to_aksara  # noqa: E402
@@ -236,6 +236,15 @@ def to_latin_rows(sentences: list[str], benny: BennyLin) -> dict:
                     st[f"letters {level}"] += len(g)
                     st[f"exact {level}"] += d == 0
                     row[level] = (d, len(g))
+                    if sys_ == "benny" and level in (2, 3):
+                        # Benny Lin's own Latin writes the doubling its FAQ asks the typist for (only
+                        # KAJ Simplified aksara carry it: report that row, the others are as plain)
+                        gd = letters(doubled(sentence), level)
+                        dd = Levenshtein.distance(gd, r)
+                        st[f"errors {level} doubled"] += dd
+                        st[f"letters {level} doubled"] += len(gd)
+                        st[f"exact {level} doubled"] += dd == 0
+                        row[f"{level} doubled"] = (dd, len(gd))
                     if level in (2, 3):
                         words = [letters(w, level) for w in WORDS.findall(sentence) if letters(w, level)]
                         st[f"words right {level}"] += words_right(words, r)
@@ -256,9 +265,12 @@ def to_latin_rows(sentences: list[str], benny: BennyLin) -> dict:
         result[name] = {"stats": {k: dict(v) for k, v in stats.items()},
                         "per sentence": {sys_: [[r[2][0], r[3][0], r[3][1]] for r in rows]
                                          for sys_, rows in per.items()},
-                        "paired": {f"level {lv}": paired([r[lv] for r in per["ours"]],
-                                                         [r[lv] for r in per["benny"]])
-                                   for lv in (2, 3)}}
+                        "paired": {**{f"level {lv}": paired([r[lv] for r in per["ours"]],
+                                                            [r[lv] for r in per["benny"]])
+                                      for lv in (2, 3)},
+                                   **{f"level {lv} doubled": paired([r[lv] for r in per["ours"]],
+                                                                    [r[f"{lv} doubled"] for r in per["benny"]])
+                                      for lv in (2, 3)}}}
     return result
 
 
@@ -301,6 +313,21 @@ def plain(aksara: str) -> str:
     return "".join(SWARA.get(c, c) for c in aksara)
 
 
+NASAL_PALATAL = re.compile("\ua99a\ua9c0(?=[\ua995\ua997])")  # nya pangkon before ca, ja
+INITIAL_HA = re.compile("^\ua9b2(?:\ua981|(?=[\ua9a4\ua9a9\ua99a\ua994]\ua9c0))")  # ha (+ cecak) before a nasal cluster
+
+
+def conventions_aside(aksara: str) -> str:
+    """`plain`, and KAJ's choices where older practice differs read as one: nc and nj with nya
+    or na (KAJ p. 38 writes na), and a word-initial nasal before a stop with or without ha (KAJ
+    p. 40 writes ha: ꦲꦤ꧀ꦢꦢꦶ, ꦲꦁꦒꦮ; older books ꦤ꧀ꦢꦢꦶ, ꦔ꧀ꦒꦮ)."""
+    aksara = NASAL_PALATAL.sub("\ua9a4\ua9c0", plain(aksara))
+    m = INITIAL_HA.match(aksara)
+    if m:
+        aksara = ("\ua994\ua9c0" if m.group() == "\ua9b2\ua981" else "") + aksara[m.end():]
+    return aksara
+
+
 def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
     stats: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     seen: set[str] = set()
@@ -316,6 +343,7 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
         "ours, Simplified": lambda w: latin_to_aksara(w),
         "ours, Traditional": lambda w: latin_to_aksara(w, True),
         "Benny Lin (kopas)": lambda w: benny.to_aksara(w, "kopas", "without"),
+        "Benny Lin (kopas, doubled as its FAQ asks)": lambda w: benny.to_aksara(andhahan.respell(w), "kopas", "without"),
         "Benny Lin (ketik, its default)": lambda w: benny.to_aksara(w, "ketik", "without"),
     }
     for k, found in spellings.items():
@@ -323,7 +351,9 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
         if not word or word in seen:
             continue
         seen.add(word)
-        attested = {unicodedata.normalize("NFC", run(JGST_TO_AKSARA, j)): n for j, n in found.items()}
+        attested: collections.Counter = collections.Counter()
+        for j, n in found.items():
+            attested[unicodedata.normalize("NFC", run(JGST_TO_AKSARA, j))] += n
         total = sum(attested.values())
         top = max(attested, key=attested.get)
         outs = {name: f(word) for name, f in systems.items()}
@@ -337,6 +367,8 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
             st["words as most written"] += out == "".join(c for c in top if c not in INVISIBLE)
             loose = sum(n for a, n in attested.items() if plain(a) == plain(out))
             st["tokens plain"] += loose
+            st["tokens conventions aside"] += sum(n for a, n in attested.items()
+                                                  if conventions_aside(a) == conventions_aside(out))
             if not loose and len(examples[name]) < 12 and total >= 20:
                 examples[name].append((word, top, out))
     both = stats.get("ours, Simplified"), stats.get("ours, Traditional")
@@ -394,13 +426,16 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
         for name, write in sources.items():
             aksara, traditional = write(sentence)
             row = {"sentence": number, "aksara written as": name, "aksara": aksara, "gold": sentence}
-            for sys_, out in (("ours", transliterate(aksara, traditional)),
-                              ("benny", benny.to_latin(aksara))):
-                g, r = letters(sentence, 2), letters(clean(out), 2)
+            # each against its own Latin: Benny Lin's writes the doubling its FAQ asks for, which
+            # only KAJ Simplified aksara carry
+            own = doubled(sentence) if name == "KAJ Simplified" else sentence
+            for sys_, out, gold in (("ours", transliterate(aksara, traditional), sentence),
+                                    ("benny", benny.to_latin(aksara), own)):
+                g, r = letters(gold, 2), letters(clean(out), 2)
                 row[sys_] = out
-                row[sys_ + " runs"] = marked(sentence, out)
+                row[sys_ + " runs"] = marked(gold, out)
                 row[sys_ + " errors"] = Levenshtein.distance(g, r)
-                row["letters"] = len(g)
+                row[sys_ + " letters"] = len(g)
             latin.append(row)
 
     spellings: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
@@ -427,10 +462,13 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
         for name, out in (("ours, Simplified", latin_to_aksara(word)),
                           ("ours, Traditional", latin_to_aksara(word, True)),
                           ("Benny Lin (kopas)", benny.to_aksara(word, "kopas", "without")),
+                          ("Benny Lin (kopas, doubled)", benny.to_aksara(andhahan.respell(word), "kopas", "without")),
                           ("Benny Lin (ketik, its default)", benny.to_aksara(word, "ketik", "without"))):
             out = unicodedata.normalize("NFC", "".join(c for c in out if c not in INVISIBLE))
             row[name] = out
             row[name + " share"] = attested.get(out, 0) / total
+            row[name + " share, conventions aside"] = sum(
+                c for a, c in attested.items() if conventions_aside(a) == conventions_aside(out)) / total
         aksara.append(row)
     return {"to latin": latin, "to aksara": aksara}
 
@@ -473,8 +511,14 @@ def report(name: str, rows: dict) -> None:
                                                             sorted(row.items(), key=lambda x: -x[1])))
             print(f"      sentences with markers (_ U+200B @ #): {st.get('markers', 0)}; "
                   f"with invisible characters: {st.get('invisible', 0)}")
+        b = r["stats"]["benny"]
+        print("    Benny Lin against its own Latin, the doubling typed: pepet-neutral {}, accent-blind {}".format(
+            pct(b.get("errors 2 doubled", 0), b.get("letters 2 doubled")),
+            pct(b.get("errors 3 doubled", 0), b.get("letters 3 doubled"))))
         for lv, p in r["paired"].items():
-            print(f"    paired, {'pepet-neutral' if lv == 'level 2' else 'accent-blind'}: ours fewer errors "
+            what = ("pepet-neutral" if lv.startswith("level 2") else "accent-blind") + \
+                (", Benny Lin against its own Latin" if lv.endswith("doubled") else "")
+            print(f"    paired, {what}: ours fewer errors "
                   f"in {p['wins']}, Benny Lin in {p['losses']}, tied {p['ties']}; sign test p = "
                   f"{p['sign test p']:.2g}; Benny Lin's error rate minus ours {100 * p['difference']:.1f} "
                   f"points (95% {100 * p['95% interval'][0]:.1f} to {100 * p['95% interval'][1]:.1f})")
@@ -513,7 +557,8 @@ def main() -> None:
         print(f"  {name}: {st['words']} words, {st['tokens']} tokens: as the pages write them "
               f"{pct(st['tokens exact'], st['tokens'])}; as the most common spelling "
               f"{pct(st['words as most written'], st['words'])} of words; with murda, mahaprana "
-              f"and swara aside {pct(st['tokens plain'], st['tokens'])}")
+              f"and swara aside {pct(st['tokens plain'], st['tokens'])}; and KAJ's nc, nj and "
+              f"initial nasal aside {pct(st['tokens conventions aside'], st['tokens'])}")
         for word, top, given in ak["examples"].get(name, [])[:6]:
             print(f"      {word}: pages {top}, given {given}")
     print(f"\nBenny Lin's scripts (SHA-256): {versions}")
