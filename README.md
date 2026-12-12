@@ -390,7 +390,8 @@ version of 12 March 2025 for aksara to Latin and v1.6 for Latin to aksara), unch
 one. It needs Node and `rapidfuzz`. Its page's options are kept, except its *kopas* mode (e is
 pepet, é and è taling), which its help gives for text from Javanese Wikipedia.
 `--examples OUT` writes, instead of measuring, what each system gives for a seeded sample of
-24 sentences and 24 words, with the letters each reading gets wrong.
+24 sentences and 24 words, with the letters each reading gets wrong, and each library's round
+trip for the same sentences.
 
 The two do not follow one standard, so the comparison judges each by its own conventions where
 they can be told apart:
@@ -450,6 +451,39 @@ KAJ changed them (*banjur*, *nduwé*, *nggawé*); with those set aside the two a
 one writes swara where the pages do (*Israèl* ꦆꦱꦿꦲꦺꦭ꧀). The standard spellings come from this
 project's lexicon, and its murda and swara were learned from the other pages of the same
 corpus, which favours it.
+
+### The round trip
+
+The fairest test needs no shared standard: each library writes properly spelled Latin in aksara
+by its own conventions, reads its own aksara back, and is judged against the sentence it was
+given (`--round-trip-only` measures only this). Capitals are set aside, since aksara have none;
+*tidied* takes out Benny Lin's markers (_ and U+200B), makes spaces single and drops spaces before
+punctuation, on both sides, as any user would. Edits per 100 characters of the 2,000 Wikipedia
+sentences:
+
+| Latin given | transliterasi-jawa, Simplified | Traditional | Benny Lin, *kopas* | *kopas*, ê as e | *ketik* |
+|---|---:|---:|---:|---:|---:|
+| as written (PUJL) | 4.96 | 4.11 | 8.95 | 5.17 | 5.13 |
+| accents dropped | 5.06 | 4.21 | 8.95 | 5.17 | 5.13 |
+| accents dropped, final a as o | 5.33 | 4.46 | 12.04 | 8.27 | 8.22 |
+| accents dropped, pre-1972 spelling | 5.23 | 4.36 | 21.73 | 17.96 | 17.92 |
+
+From PUJL, this one (Simplified) needs fewer edits than Benny Lin's *kopas* in 1,538 sentences,
+more in 320 (p ≈ 1e-175; 4.0 per 100 characters, 95% 3.8 to 4.2). Counting its ê as e, the two
+are close: 975 to 791 (p = 1e-5; 0.2, 95% 0.0 to 0.4); Traditional, which does not double, 1,118 to
+638 (1.1, 0.9 to 1.2). What this one gets wrong is mostly spaces it does not find
+(*lagimacakoran*) and a ha read as h inside a run it leaves whole (*jayahiku*); Benny Lin's, é and
+è, which it reads as e, and ê for pepet. A round trip cannot see aksara that are wrong in a way
+the reader undoes: Benny Lin's *ketik* writes every e as taling and reads every taling as e, and
+comes back as well as *kopas*, though its aksara match the pages far less often (above). So the
+round trip goes with the comparison of the aksara with the pages, not in place of it.
+
+From a respelling, each library is also held to itself: are its aksara the ones it writes for the
+proper spelling? (For *ketik*, the ones *kopas* writes, since *ketik* reads every e as taling.)
+That asks only whether it sees through the spelling, not which standard is right. Of the 2,000
+sentences, with accents dropped: this one 91.0%, Benny Lin's *kopas* 44.1%, *ketik* 10.1%; with
+final a as o too: 81.1%, 10.2%, 2.5%; in the pre-1972 spelling: 82.8%, 3.2%, 0.6%. This one's
+normalizer restores the accents and spellings before writing; Benny Lin's has none.
 
 ## Limits
 
