@@ -2,8 +2,9 @@
 
     python tools/evaluate.py [data/eval/review.txt data/eval/wikipedia.txt] [--show N]
 
-Each sentence is written in aksara (Simplified, and Traditional by way of JGST), read back with
-jv-Latn-t-jv-java or jv-Latn-t-jv-java-m0-trad, and then segmented. Its word boundaries are
+Each sentence is written in aksara (Simplified, and Traditional by way of JGST) and given to the
+segmenter, which finds the words in the aksara and reads them with jv-Latn-t-jv-java or
+jv-Latn-t-jv-java-m0-trad (aksara_segment.py); the transform alone reads them without it. Its word boundaries are
 compared with the sentence's own spaces, on its letters alone: case, accents, apostrophes and h
 are set aside (h, because the segmenter drops the ha of a word that starts with a vowel). A
 sentence whose letters do not come back the same from the segmenter (numbers, other spellings) is
@@ -45,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from transliterasi_jawa import andhahan, jgst  # noqa: E402
 from transliterasi_jawa.lexicon import key  # noqa: E402
-from transliterasi_jawa.segment import segment  # noqa: E402
+from transliterasi_jawa.aksara_segment import segment_aksara  # noqa: E402
 from transliterasi_jawa.transforms import to_aksara, to_latin  # noqa: E402
 
 WORDS = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f\u02c6'\u2018\u2019\u02bf-])*")
@@ -115,7 +116,7 @@ def measure(sentences: list[str], show: int) -> None:
             gold, want = skeleton(sentence)
             aksara = to_aksara(sentence, traditional)
             read = to_latin(aksara, traditional)
-            spaced = segment(read, traditional=traditional)
+            spaced = segment_aksara(aksara, traditional)
             base, base_bounds = skeleton(read)
             seg, seg_bounds = skeleton(spaced)
             totals["all"] += 1
@@ -180,8 +181,7 @@ def kaj(sentences: list[str], show: int) -> None:
     for sentence in sentences:
         gold, want = skeleton(sentence)
         written = doubled(sentence)
-        read = to_latin(to_aksara(written), False)
-        spaced = segment(read)
+        spaced = segment_aksara(to_aksara(written))
         seg, seg_bounds = skeleton(spaced)
         totals["sentences"] += 1
         twice = len(skeleton(written)[0]) - len(gold)

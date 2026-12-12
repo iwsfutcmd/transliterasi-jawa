@@ -1,9 +1,10 @@
 # transliterasi-jawa
 
 Javanese between aksara and Latin, liberal in what it takes and conservative in what it gives
-(the owner's aim): aksara to Latin with word spaces (the transforms of
-[cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt), a submodule in `vendor/cldr-rbt`, then a
-dictionary-based segmenter), and Latin in any spelling to standard PUJL and on to aksara (a
+(the owner's aim): aksara to Latin with word spaces (a dictionary-based segmenter that finds the
+words in the aksara, with the lexicon written in aksara, and marks them with U+200B for the
+transforms of [cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt), a submodule in
+`vendor/cldr-rbt`, to read), and Latin in any spelling to standard PUJL and on to aksara (a
 dictionary-based normalizer, then murda, mahaprana and swara learned from aksara texts, then the
 transforms). See [README.md](README.md).
 
@@ -48,7 +49,8 @@ transforms). See [README.md](README.md).
 - The owner's decisions on learned marks are in `data/marks_override.tsv`; they win over the
   texts. `python tools/list_marks.py` lists every learned mark for review.
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
-  measure again.
+  measure again. The lexicon in aksara (`aksara_segment.py`) is made again by itself when the
+  transforms or the data change (it is cached in `~/.cache/transliterasi-jawa` by checksum).
 - Data is rebuilt with `tools/count_wikimedia.py`, `tools/count_leipzig.py`, `tools/rw_words.py`,
   `tools/build_lexicon.py`, `tools/sample_heldout.py`, `tools/aksara_spellings.py` (which
   segments with the lexicon) and `tools/wikipedia_names.py` (which checks with the aksara

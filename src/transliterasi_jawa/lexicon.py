@@ -71,7 +71,11 @@ class Lexicon:
 
     def cost(self, entry: Entry) -> float:
         """-log of the word's probability."""
-        return -math.log(entry.count / self.total)
+        return self.cost_of(entry.count)
+
+    def cost_of(self, count: int) -> float:
+        """-log of the probability of a word written `count` times."""
+        return -math.log(count / self.total)
 
 
 @cache

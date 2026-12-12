@@ -19,6 +19,7 @@ import argparse
 import sys
 
 from transliterasi_jawa import annotate, jgst
+from transliterasi_jawa.aksara_segment import segment_aksara
 from transliterasi_jawa.jgst import to_jgst
 from transliterasi_jawa.normalize import normalize
 from transliterasi_jawa.segment import segment
@@ -46,9 +47,11 @@ def main() -> None:
         elif args.jgst:
             print(to_jgst(line, args.traditional) if args.no_segment
                   else jgst.transliterate(line, args.traditional))
+        elif args.latin:
+            print(line if args.no_segment else segment(line, traditional=args.traditional))
         else:
-            out = line if args.latin else to_latin(line, args.traditional)
-            print(out if args.no_segment else segment(out, traditional=args.traditional))
+            print(to_latin(line, args.traditional) if args.no_segment
+                  else segment_aksara(line, args.traditional))
 
 
 if __name__ == "__main__":

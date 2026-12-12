@@ -1,8 +1,8 @@
-"""Aksara to JGST, letter for letter, with the word spaces the segmenter finds in PUJL.
+"""Aksara to JGST, letter for letter, with the word spaces the segmenter finds.
 
 JGST writes every letter the aksara write: the ha of a word that starts with a vowel, a glide
 between vowels, a consonant written twice at a suffix, cecak (ŋ) apart from nga (ṅ). The
-segmenter reads the PUJL reading, which leaves those out; its spaces and hyphens are carried over
+segmenter gives the PUJL reading, which leaves those out; its spaces and hyphens are carried over
 to the JGST at the same letters. The two are matched on their letters, JGST's folded to PUJL's
 and h set aside; a space falls only where the letters on both sides of it match, so that where
 the readings differ (a glide, a doubled consonant) no space is put rather than a wrong one. A
@@ -14,8 +14,8 @@ from __future__ import annotations
 import difflib
 import unicodedata
 
+from transliterasi_jawa.aksara_segment import segment_aksara
 from transliterasi_jawa.andhahan import FOLD
-from transliterasi_jawa.segment import segment
 from transliterasi_jawa.transforms import run, to_latin
 
 PANGKON = "/"  # a visible pangkon in JGST: part of its word (klumpukandŕum/blék)
@@ -134,5 +134,5 @@ def project(jgst: str, spaced: str) -> str:
 
 def transliterate(aksara: str, traditional: bool = False) -> str:
     """Aksara Jawa to JGST, with word spaces."""
-    spaced = segment(to_latin(aksara, traditional), traditional=traditional)
+    spaced = segment_aksara(aksara, traditional)
     return project(to_jgst(aksara, traditional), spaced)

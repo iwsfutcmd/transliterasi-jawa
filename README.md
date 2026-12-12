@@ -12,8 +12,9 @@ is.
 
 Aksara Jawa write no spaces. The transforms in [cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt)
 put a space only where the aksara themselves show that a word ends, so most words run together:
-*ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ* comes out *akuharepmangansega*. This package adds the rest from a dictionary:
-*aku arep mangan sega*.
+*ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ* comes out *akuharepmangansega*. This package finds the rest in the aksara
+themselves, with a dictionary written in aksara, and marks them with U+200B, which the transforms
+read as a word space: *aku arep mangan sega*.
 
 ```sh
 git clone --recurse-submodules https://github.com/iwsfutcmd/transliterasi-jawa
@@ -27,6 +28,7 @@ python -m transliterasi_jawa --latin manganhati              # mangan ati
 from transliterasi_jawa import transliterate, segment, normalize, latin_to_aksara
 transliterate("ꦲꦶꦏꦶꦲꦤ")             # 'iki ana'
 transliterate(aksara, traditional=True)
+breaks("ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ")          # the aksara, with U+200B between the words
 segment("akuharepmangansega")   # PUJL already: spaces only
 normalize("dheweke lungo")      # 'dhèwèké lunga'
 latin_to_aksara("dheweke lungo") # 'ꦝꦺꦮꦺꦏꦺꦭꦸꦔ'
@@ -41,34 +43,46 @@ python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꦲ
 
 1. **Transform.** jv-Latn-t-jv-java reads Simplified spelling and jv-Latn-t-jv-java-m0-trad
    Traditional spelling (*Tata Tulis Aksara Jawa*, Kongres Aksara Jawa I, 2021). They are compiled
-   with PyICU from `vendor/cldr-rbt`.
-2. **Segment** ([segment.py](src/transliterasi_jawa/segment.py)). Each run of letters is read as
-   the cheapest sequence of words, a word costing −log of its frequency and each space a little
-   more. A space is kept only where the cheapest reading without it costs clearly more (the
-   *margin*), so a run that is one word, or could be, stays whole. A word is:
-   - in Robson & Wibisono, or found at least 20 times in Wikimedia text and four letters long or
-     more; one found only in Wikimedia text, mostly names, costs more;
-   - a stem found at least 20 times, with a prefix and up to two suffixes, which PUJL writes
-     joined to it (*udané*, *sirahku*, *dipunarepaken*);
-   - without letters the aksara must write and PUJL may not, where the lexicon has the word
-     whole and more often so: a ha between two vowels, which Traditional spelling, and Simplified
-     inside a word, write (*ꦩꦲꦺꦴꦱ꧀* maos); the glide after i or e, u or o before another vowel
-     (*ꦢꦶꦪꦁꦒꦼꦥ꧀* dianggep, *ꦆꦟ꧀ꦝꦺꦴꦤꦺꦱꦶꦪ* Indonésia, *ꦏꦥꦸꦭꦺꦴꦮꦤ꧀* kapuloan, but *kuwi*,
-     *piyé*, *priyayi*); and the ha before a nasal and a consonant at the start of a word
-     (*ꦲꦁꦒꦮꦺ* nggawé, but *anggota*);
-   - after a ha that is dropped, since the aksara write ha at the start of a word that begins with
-     a vowel and PUJL does not (*ꦩꦔꦤ꧀ꦲꦠꦶ* *mangan ati*, *ꦲꦶꦏꦶꦲꦤ* *iki ana*);
+   with PyICU from `vendor/cldr-rbt`. Both read U+200B as a word space.
+2. **Segment** ([aksara_segment.py](src/transliterasi_jawa/aksara_segment.py)). The words are
+   found in the aksara, before they are read. The lexicon is written in aksara by
+   jv-Java-t-jv-latn, each word in its standard spelling: in Simplified spelling as it is, with a
+   root's last consonant twice before a suffix as KAJ writes it (*ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀* tulisan; pp. 44-50),
+   and without accents, as text without them is written (*ꦲꦁꦒꦮꦼ* nggawe); in Traditional
+   spelling; and a name that starts with a vowel also with the aksara swara it takes after
+   another word (*ꦆꦤ꧀ꦢꦺꦴꦤꦺꦱꦶꦪ*). Words written alike are one entry (*maos*, *mahos*: ꦩꦲꦺꦴꦱ꧀).
+   Each run of aksara is read as the cheapest sequence of words, a word costing −log of its
+   frequency and each space a little more, and a word starts only at a letter, never at a
+   sandhangan or pangkon. A space is kept only where the cheapest reading without it costs
+   clearly more (the *margin*), so a run that is one word, or could be, stays whole. A word is:
+   - in the aksara lexicon: in Robson & Wibisono, or found at least 20 times in Wikimedia text
+     and four letters long or more; one found only in Wikimedia text, mostly names, costs more;
+   - as the transform reads it, a stem found at least 20 times with a prefix and up to two
+     suffixes, which PUJL writes joined to it (*udané*, *sirahku*, *dipunarepaken*), or a word of
+     the lexicon without letters the aksara must write and PUJL may not, as other writers'
+     aksara have them: a ha between two vowels (*ꦩꦲꦺꦴꦱ꧀* maos), the glide after i or e, u or o
+     before another vowel (*ꦢꦶꦪꦁꦒꦼꦥ꧀* dianggep, but *kuwi*, *piyé*), the ha before a nasal and
+     a consonant at the start of a word (*ꦲꦁꦒꦮꦺ* nggawé, but *anggota*);
    - anything else, at a high cost for each letter, so that one unknown word does not stop the
      rest of its run from being split.
 
-   Two words that repeat, or that the lexicon hyphenates and whose consonants repeat, are joined
-   with a hyphen (*anak-anak*, *bola-bali*, *pangarep-arep*). The segmenter changes no letters,
-   except that it leaves out those above, and writes once a consonant that Simplified aksara write
-   twice where a root meets a suffix (*ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀* *tulissan* → *tulisan*, *ꦲꦺꦴꦩꦃꦲꦺ* *omahhé* →
-   *omahé*; KAJ pp. 44-50). It does so only where the word, written in Simplified aksara, would
-   have it twice (see "Where a suffix meets its root"), so two words that meet at a consonant
-   (*kang ngetokake*) and words that keep it twice (*massa*) are left alone; and not in a run of
-   words too close to call, nor in text read from Traditional aksara, which do not double.
+   U+200B goes between the words found (`breaks`), the transform reads the aksara with those
+   word spaces, so that each word is read with its start (ha as a vowel, *ꦩꦔꦤ꧀ꦲꦠꦶ* *mangan
+   ati*; a swara after a word as a capital) and its end, and each word it knows then takes its
+   lexicon spelling: its é and è, its consonant once where Simplified writes it twice at a suffix
+   (*ꦲꦺꦴꦩꦃꦲꦺ* omahé), and without a glide or ha that PUJL does not write (*ꦢꦶꦪꦫꦤꦶ* diarani).
+   Words too close to call stay together, each with its own letters. Two words that repeat, or
+   that the lexicon hyphenates and whose consonants repeat, are joined with a hyphen
+   (*anak-anak*, *bola-bali*, *pangarep-arep*). Other letters never change. The aksara lexicon
+   takes some seconds to make, and is kept in the user's cache directory
+   (`~/.cache/transliterasi-jawa`), named by a checksum of what it is made from.
+
+   Until December 2026 the words were found in the Latin reading instead, which the aksara say
+   more about: a ha is a word's first letter or it is not (*ꦧꦸꦏꦸꦲꦶꦏꦶ* is *buku iki*; read as
+   *bukuhiki*, it might be *bukuh iki*), and a consonant written twice is a suffix's or two
+   words' (see Measurements). That segmenter ([segment.py](src/transliterasi_jawa/segment.py):
+   `segment`, `--latin`) still splits Latin text that is PUJL already, the same way over letters,
+   and the aksara segmenter takes its stems, affixes and letters from it.
    **JGST** ([jgst.py](src/transliterasi_jawa/jgst.py); `--jgst`, `transliterate_jgst`): the
    aksara read letter for letter, with every letter they write (the ha of a word that starts
    with a vowel, glides, consonants twice, cecak ŋ apart from nga ṅ), and the segmenter's spaces
@@ -301,28 +315,28 @@ spaces put inside a word.
 
 | | Spelling | Boundaries | Transform alone: found, false | With the segmenter: found, false |
 |---|---|---:|---|---|
-| Review sentences | Simplified | 512 | 20%, 1 | 83%, 2 |
-| | Traditional | 518 | 38%, 3 | 87%, 2 |
-| | Simplified, KAJ | 486 | | 85%, 2 |
-| Wikipedia, held out | Simplified | 16,967 | 12%, 26 | 86%, 106 |
-| | Traditional | 18,410 | 35%, 141 | 88%, 154 |
-| | Simplified, KAJ | 14,100 | | 87%, 88 |
-| JGST, Wikipedia | Simplified | 16,967 | | 86%, 111 |
-| | Traditional | 18,410 | | 88%, 155 |
-| Leipzig web, held out | Simplified | 12,147 | 13%, 26 | 83%, 72 |
-| | Traditional | 12,705 | 34%, 118 | 85%, 103 |
+| Review sentences | Simplified | 518 | 21%, 1 | 88%, 1 |
+| | Traditional | 521 | 38%, 3 | 90%, 1 |
+| | Simplified, KAJ | 510 | | 89%, 1 |
+| Wikipedia, held out | Simplified | 18,061 | 12%, 31 | 87%, 103 |
+| | Traditional | 19,699 | 35%, 159 | 88%, 131 |
+| | Simplified, KAJ | 16,812 | | 88%, 94 |
+| JGST, Wikipedia | Simplified | 18,061 | | 87%, 110 |
+| | Traditional | 19,699 | | 89%, 151 |
+| Leipzig web, held out | Simplified | 12,803 | 13%, 23 | 87%, 75 |
+| | Traditional | 13,458 | 34%, 127 | 88%, 92 |
 
 *Letters* counts the sentences that come back with their own letters (case, accents and h set
 aside):
 
 | | Spelling | Sentences | From the transform | From the segmenter | Letters the transform had right, changed |
 |---|---|---:|---:|---:|---:|
-| Review sentences | Simplified | 156 | 132 | 151 | 0 |
-| | Traditional | 156 | 135 | 153 | 0 |
-| Wikipedia, held out | Simplified | 2,000 | 990 | 1,483 | 11 |
-| | Traditional | 2,000 | 1,067 | 1,599 | 8 |
-| Leipzig web, held out | Simplified | 1,301 | 743 | 998 | 26 |
-| | Traditional | 1,301 | 770 | 1,037 | 23 |
+| Review sentences | Simplified | 156 | 132 | 154 | 1 |
+| | Traditional | 156 | 135 | 155 | 0 |
+| Wikipedia, held out | Simplified | 2,000 | 990 | 1,571 | 16 |
+| | Traditional | 2,000 | 1,067 | 1,692 | 14 |
+| Leipzig web, held out | Simplified | 1,301 | 743 | 1,042 | 37 |
+| | Traditional | 1,301 | 770 | 1,090 | 35 |
 
 Until the segmenter left out letters the aksara write and PUJL may not, only the sentences that
 came back with their letters from the transform were measured, half of Wikipedia's (10,610
@@ -338,7 +352,7 @@ and `python tools/evaluate.py <file>` measures them. Adding the Leipzig counts t
 took these from 75% and 78% to 76% and 80%, with no more false spaces; the other figures moved by
 one boundary in a hundred or less.
 
-The costs (`Settings` in segment.py) were tuned on the even lines of the Wikipedia sentences,
+The costs (`Settings` in segment.py) of the Latin segmenter were tuned on the even lines of the Wikipedia sentences,
 for as many boundaries as possible with no more false spaces than before (December 2026); the odd
 lines and the Leipzig sentences check them. Two changes came first. A ha between vowels where two
 words meet may go with either word, and the segmenter had counted a reading that put the space on
@@ -364,11 +378,38 @@ measure counts as false. Of the letters changed, the new ones are glide spelling
 more common one as before (*biyasané* → *biasané*, *ruwang* → *ruang*), now that those words are
 split off, and two more roots and suffixes (*bagel lan* → *bagelan*, *usul lan* → *usulan*).
 
+Then the search moved from the Latin reading into the aksara (`aksara_segment.py`, December
+2026), with the margin at 8, tuned on the even lines in the same way. The words it finds are known
+by their aksara, so more sentences come back with their letters (Wikipedia 1,571 and 1,692 of
+2,000, from 1,483 and 1,599), and the boundaries are counted in more of them. Latin segmenter
+(above, after), and aksara:
+
+| | Spelling | Found, false: Latin | aksara |
+|---|---|---|---|
+| Wikipedia, even lines (tuning) | Simplified | 85.7%, 56 | 86.8%, 54 |
+| | Traditional | 87.4%, 80 | 88.0%, 69 |
+| Wikipedia, odd lines | Simplified | 86.2%, 50 | 87.5%, 49 |
+| | Traditional | 87.8%, 74 | 89.0%, 62 |
+| Leipzig web | Simplified | 82.9%, 72 | 86.6%, 75 |
+| | Traditional | 85.5%, 103 | 87.7%, 92 |
+
+Both write their own aksara and read them, so the lexicon in aksara matches every word written
+the same way. On aksara written by Benny Lin's transliterator, read without the U+200B its writer
+puts between words, it still finds more: in the sentences both get back with their letters,
+Wikipedia's odd lines 88.0% with 58 false spaces (Latin: 85.3%, 63), the review sentences 88.6%
+with 3 (83.9%, 7), Leipzig 85.7% with 106 (81.7%, 92). Two things did not help. Looking each piece
+of aksara up by its reading, without the lexicon in aksara, found less and gave the wrong é or è
+far more often (80% right). Splitting the aksara and then what it leaves together in the Latin
+reading too found more, but no more than a lower margin does for as many false spaces: on the
+even lines, at about 66 false spaces in Simplified, the aksara alone found 87.9% and both 85.1%.
+More letters the transform had right are changed (16 and 14 sentences in Wikipedia, from 11 and
+8), nearly all glide spellings given the standard one (*siyaran* → *siaran*, *ruwang* → *ruang*).
+
 *Simplified, KAJ* writes each sentence as KAJ writes Simplified aksara, with a root's last
 consonant twice before a suffix (`andhahan.py`), which the rows above do not. Of the 1,721
-consonants written twice in the 2,000 Wikipedia sentences, the output writes 1,535 once again and
-keeps 186 twice, nearly all in runs of words too close to call, whose letters are kept as
-written. 1,274 sentences come back with their own letters, and the boundaries are counted in
+consonants written twice in the 2,000 Wikipedia sentences, the output writes 1,610 once again and
+keeps 111 twice, nearly all in runs of words too close to call, whose letters are kept as
+written. 1,484 sentences come back with their own letters, and the boundaries are counted in
 those.
 
 The aksara do not say é or è. The transforms read taling as è where they show that its syllable
@@ -387,8 +428,9 @@ often the output agrees:
 | | Traditional | 1,532 | 66% | 72% | 94% (63, 30) |
 
 These are in the sentences measured before the segmenter left out letters the aksara write. In
-all the sentences that now come back with their letters, the last column is 95% for the review
-(78 of 82) and 94% for Wikipedia (Simplified 2,255 of 2,397; Traditional 2,401 of 2,551).
+all the sentences that now come back with their letters, the last column is 94% and 96% for the
+review (78 and 80 of 83) and 94% for Wikipedia (Simplified 2,355 of 2,507; Traditional 2,516 of
+2,669).
 
 Of the 89 Wikipedia taling still read otherwise in Simplified, 28 are where the writer's spelling
 is not the standard one (*matèri*, *sél*, *akéh*, *kontemporér*), 25 are in words the sources do
@@ -517,14 +559,16 @@ normalizer restores the accents and spellings before writing; Benny Lin's has no
 - A space goes in only where the reading with it is clearly cheaper than every reading without
   it, so a run that could be one word (an unknown word, or a stem with affixes) stays whole:
   *udanéderes* stays so, because *udan éderes* is not far behind *udané deres*. About one
-  boundary in five is left out this way.
+  boundary in eight is left out this way.
 - Words are weighed one at a time, without context, so of two readings that both make words
   (*kayane ken*, *kaya neken*) the commoner words win.
 - The lexicon folds accents (Wikipedia writes é, è and e for the same vowel), so it says nothing
   about which e a word has: the taling step decides that, from its spellings (above).
 - A ha between vowels is dropped when the word without it is commoner (*ꦠꦲꦸꦤ꧀* *taun*, not
   *tahun*). Otherwise no letters change.
-- PUJL only: JGST output (`m0-jgst`) is not segmented yet.
+- The lexicon in aksara is written in KAJ's spelling, as jv-Java-t-jv-latn writes it. Aksara spelled
+  otherwise (a glide, a ha or a doubled consonant other writers write or leave out) are found
+  through the transform's reading of them, as the Latin segmenter would, and less well.
 
 ## References
 

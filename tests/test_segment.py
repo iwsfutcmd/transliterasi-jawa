@@ -106,3 +106,31 @@ def test_word_spaces():
     assert transliterate("\ua9b2\ua9b6\ua98f\ua9b6\u200b\ua9b2\ua9a4") == "iki ana"
     assert transliterate("\ua994\ua997\ua98f\ua9c0\u200b\ua984\ua9a7\ua9c0\ua9a2\ua9b8\ua9ad\ua9c0") == "ngajak Abdul"
     assert transliterate("\ua9a0\ua981\u2060\ua992\ua9ad\ua9c0") == "tanggal"
+
+
+@pytest.mark.parametrize("latin, expected", [
+    ("dhèwèké nggawé tulisan iki", "dhèwèké nggawé tulisan iki"),
+    ("ana ing Indonésia lan Èropah", None),
+    ("bapak, ibu lan anak-anaké", "bapak, ibu lan anak-anaké"),
+])
+def test_aksara_words(latin, expected):
+    """Words found in the aksara, each given its lexicon spelling; a name after a word, written
+    with aksara swara, is capitalized; pangkon with ZWNJ is a comma."""
+    for traditional in (False, True):
+        got = transliterate(to_aksara(latin, traditional), traditional)
+        if expected:
+            assert got == expected
+        else:
+            assert got.startswith("ana ing Indonésia lan ")
+
+
+def test_breaks():
+    """The aksara with U+200B between the words found, as the transforms read word spaces."""
+    from transliterasi_jawa import breaks
+    words = ["\ua9b2\ua98f\ua9b8", "\ua9b2\ua989\ua9a5\ua9c0", "\ua9a9\ua994\ua9a4\ua9c0", "\ua9b1\ua9bc\ua992"]
+    assert breaks("".join(words)) == "\u200b".join(words)  # aku arep mangan sega
+
+
+def test_kaj_doubling():
+    """Simplified aksara write a root's last consonant twice before a suffix (KAJ pp. 44-50)."""
+    assert transliterate(to_aksara("tulissan iki")) == "tulisan iki"
