@@ -375,6 +375,117 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
     return {"stats": {k: dict(v) for k, v in stats.items()}, "examples": dict(examples)}
 
 
+# Round trip -----------------------------------------------------------------------------------
+
+EDITS = ("case", "space", "accent", "letter", "punctuation", "marker")
+
+
+def edits(gold: str, out: str) -> collections.Counter:
+    """The edits that turn `gold` into `out`, by kind: case (letters that differ only so), then,
+    case aside, spaces, accents (e é è ê ě for one another), letters, punctuation and Benny Lin's
+    markers (_, U+200B and other invisibles)."""
+    n = collections.Counter()
+    g, o = unicodedata.normalize("NFC", gold), unicodedata.normalize("NFC", out)
+    for op in Levenshtein.opcodes(g.lower(), o.lower()):
+        if op.tag == "equal":
+            n["case"] += sum(a != b for a, b in zip(g[op.src_start:op.src_end], o[op.dest_start:op.dest_end]))
+            continue
+        a, b = g[op.src_start:op.src_end].lower(), o[op.dest_start:op.dest_end].lower()
+        chars = a + b
+        if chars and all(c in MARKERS or c in INVISIBLE for c in chars):
+            n["marker"] += max(len(a), len(b))
+        elif chars and all(c.isspace() or c in MARKERS or c in INVISIBLE for c in chars):
+            n["space"] += max(len(a), len(b))
+        elif op.tag == "replace" and len(a) == len(b) and all(x in "eéèêě" and y in "eéèêě" for x, y in zip(a, b)):
+            n["accent"] += len(a)
+            n["of which ê or ě for e"] += sum(x == "e" and y in "êě" for x, y in zip(a, b))
+        elif chars and all(not c.isalnum() for c in chars):
+            n["punctuation"] += max(len(a), len(b))
+        else:
+            n["letter"] += max(len(a), len(b))
+    return n
+
+
+def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
+    """Each library's own Latin to aksara, then its own aksara to Latin, compared with the
+    sentence; from the sentence as written and from it spelled the ways people write
+    (evaluate_normalize: no accents, final -o, the pre-1972 spelling). From a respelling, the
+    aksara are also compared with the aksara the same library writes from the sentence as
+    written: each is judged by its own standard."""
+    from evaluate_normalize import SPELLINGS, respell
+    # from a respelling, each is compared with what it writes from the sentence as written in the
+    # mode meant for it: Benny Lin's kopas (e pepet, é and è taling); ketik reads every e as taling
+    proper_mode = {"Benny Lin, ketik": "Benny Lin, kopas"}
+    systems = {
+        "transliterasi-jawa, Simplified": (lambda t: latin_to_aksara(t), lambda a: transliterate(a)),
+        "transliterasi-jawa, Traditional": (lambda t: latin_to_aksara(t, True), lambda a: transliterate(a, True)),
+        "Benny Lin, kopas": (lambda t: benny.to_aksara(t, "kopas", "with"), benny.to_latin),
+        "Benny Lin, ketik": (lambda t: benny.to_aksara(t, "ketik", "with"), benny.to_latin),
+    }
+    strip = lambda a: "".join(c for c in unicodedata.normalize("NFC", a) if c not in INVISIBLE)
+    result = {}
+    for spelling, how in SPELLINGS.items():
+        inputs = [respell(x, how)[0] for x in sentences]
+        result[spelling] = {}
+        for name, (write, read) in systems.items():
+            st, per = collections.Counter(), []
+            for gold, given in zip(sentences, inputs):
+                aksara = write(given)
+                out = read(aksara)
+                n = edits(gold, out)
+                st.update(n)
+                st["sentences"] += 1
+                st["characters"] += len(gold)
+                st["exact"] += out == gold
+                st["exact, case aside"] += out.lower() == gold.lower()
+                folded = sum(v for k, v in n.items() if k != "case")
+                per.append((folded, len(gold)))
+                gw = [w.lower() for w in WORDS.findall(gold)]
+                ow = [w.lower() for w in WORDS.findall(clean(out))]
+                st["words"] += len(gw)
+                st["words right"] += sum((collections.Counter(gw) & collections.Counter(ow)).values())
+                if spelling != "as written":
+                    proper = systems[proper_mode.get(name, name)][0](gold)
+                    st["aksara as from the sentence as written"] += strip(aksara) == strip(proper)
+                    st["aksara edits"] += Levenshtein.distance(strip(proper), strip(aksara))
+                    st["aksara characters"] += len(strip(proper))
+            result[spelling][name] = {"stats": dict(st), "per sentence": per}
+    for spelling, rows in result.items():
+        names = list(rows)
+        rows_paired = {}
+        for a in names[:2]:
+            for b in names[2:]:
+                rows_paired[f"{a} | {b}"] = paired(rows[a]["per sentence"], rows[b]["per sentence"])
+        result[spelling]["paired"] = rows_paired
+    return result
+
+
+def report_round_trip(name: str, rows: dict) -> None:
+    print(f"\n== {name}: round trip, Latin to aksara and back, each library by its own standard")
+    for spelling, systems in rows.items():
+        print(f"\n  from the sentence {'as written' if spelling == 'as written' else 'spelled: ' + spelling}")
+        for sys_, r in systems.items():
+            if sys_ == "paired":
+                continue
+            st = r["stats"]
+            line = (f"    {sys_}: exact {pct(st.get('exact', 0), st['sentences'])}, case aside "
+                    f"{pct(st.get('exact, case aside', 0), st['sentences'])}; words right "
+                    f"{pct(st.get('words right', 0), st['words'])}; edits per 100 characters, case aside "
+                    f"{100 * sum(st.get(k, 0) for k in EDITS if k != 'case') / st['characters']:.2f}: "
+                    + ", ".join(f"{k} {st.get(k, 0)}" for k in EDITS)
+                    + f" (of the accents, ê or ě for e {st.get('of which ê or ě for e', 0)})")
+            if "aksara characters" in st:
+                line += (f"; aksara as from the sentence as written "
+                         f"{pct(st.get('aksara as from the sentence as written', 0), st['sentences'])}, "
+                         f"aksara edits {pct(st.get('aksara edits', 0), st['aksara characters'])}")
+            print(line)
+        for pair, p in systems["paired"].items():
+            a, b = pair.split(" | ")
+            print(f"    paired, case aside: {a} fewer edits in {p['wins']}, {b} in {p['losses']}, tied "
+                  f"{p['ties']}; p = {p['sign test p']:.2g}; {b} minus {a} {100 * p['difference']:.2f} "
+                  f"per 100 characters (95% {100 * p['95% interval'][0]:.2f} to {100 * p['95% interval'][1]:.2f})")
+
+
 # Examples -------------------------------------------------------------------------------------
 
 def marked(gold: str, read: str) -> list:
@@ -534,6 +645,8 @@ def main() -> None:
                     help="write a sample of sentences and words, with what each system gives, "
                          "to this JSON file, and measure nothing")
     ap.add_argument("--sample", type=int, default=24, help="with --examples: how many of each")
+    ap.add_argument("--round-trip-only", action="store_true",
+                    help="measure only the round trip (Latin to aksara and back)")
     args = ap.parse_args()
     versions = fetch(args.cache)
     benny = BennyLin(args.cache)
@@ -542,7 +655,20 @@ def main() -> None:
         out = {"bennylin sha256": versions, **examples(sentences, args.held, benny, args.sample)}
         args.examples.write_text(escaped(json.dumps(out, ensure_ascii=False, indent=1)))
         return
-    out = {"bennylin sha256": versions, "to latin": {}}
+    out = {"bennylin sha256": versions, "round trip": {}, "to latin": {}}
+    for path in (ROOT / "data/eval/review.txt", ROOT / "data/eval/wikipedia.txt"):
+        sentences = [l for l in path.read_text().splitlines() if l.strip()]
+        if args.limit:
+            sentences = sentences[: args.limit]
+        rows = round_trip_rows(sentences, benny)
+        out["round trip"][path.name] = {s: {k: (v if k == "paired" else {"stats": v["stats"],
+                                                 "per sentence": v["per sentence"]})
+                                            for k, v in r.items()} for s, r in rows.items()}
+        report_round_trip(path.name, rows)
+    if args.round_trip_only:
+        if args.json:
+            args.json.write_text(json.dumps(out, ensure_ascii=False, indent=1))
+        return
     for path in (ROOT / "data/eval/review.txt", ROOT / "data/eval/wikipedia.txt"):
         sentences = [l for l in path.read_text().splitlines() if l.strip()]
         if args.limit:
