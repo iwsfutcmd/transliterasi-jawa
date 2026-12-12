@@ -15,15 +15,18 @@ its default; they keep pasangan from being drawn across words, and set aside, as
 reader sets them aside, give the same aksara as its mode without them). Both read each back, and
 the output is compared with the sentence:
 
-- letters, at three levels: *as written* (lower case, letters and their accents, with Benny
+- letters, at four levels: *as written* (lower case, letters and their accents, with Benny
   Lin's markers _ and U+200B taken out), *pepet-neutral* (ê and ě read e, since PUJL writes pepet
-  e), and *accent-blind* (no accents at all): the character error rate (edit distance / letters),
-  the sentences that come back exactly, and the words that do;
+  e), *accent-blind* (no accents at all), and *each e by its own standard* (`own_e`: PUJL's é
+  and è and Benny Lin's e are taling, PUJL's e and Benny Lin's ê pepet; é against è is not
+  counted, nor are other accents): the character error rate (edit distance / letters), the
+  sentences that come back exactly, and the words that do. Every reading is judged against the
+  sentence as written: a reader of KAJ Simplified aksara has to undo their doubled consonants;
 - word boundaries, aligned through the letters: found and false, where a word is told by a space
   or punctuation, and, more generously, also by Benny Lin's _ and U+200B;
 - taling: in sentences that write é or è, what each é and è comes back as, and each unaccented e
   (in those sentences, the writer's pepet);
-- per sentence, which system has fewer accent-blind and pepet-neutral errors: wins, losses and
+- per sentence, which system has fewer errors at levels 2 to 4: wins, losses and
   ties, a two-sided sign test, and a bootstrap 95% interval for the difference in error rate.
 
 Latin to aksara. Each word of the held-out pages (aksara_spellings.py --held) that the lexicon
@@ -54,7 +57,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 from evaluate import WORDS, doubled  # noqa: E402
-from transliterasi_jawa import andhahan, latin_to_aksara, transliterate  # noqa: E402
+from transliterasi_jawa import latin_to_aksara, transliterate  # noqa: E402
 from transliterasi_jawa.lexicon import key  # noqa: E402
 from transliterasi_jawa.taling import standard  # noqa: E402
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, run, to_aksara  # noqa: E402
@@ -113,8 +116,34 @@ class BennyLin:
 
 # Letters and boundaries ------------------------------------------------------------------------
 
-def letters(text: str, level: int) -> str:
-    """The text's letters, lower case: 1 as written, 2 with ê and ě read e, 3 with no accents."""
+TALING_MARKS, PEPET_MARKS = "\u0301\u0300", "\u0302\u030c\u0306"
+
+
+def own_e(text: str, standard: str = "pujl") -> str:
+    """The text with each e written as taling (ɛ) or pepet (ə), read by the writer's standard:
+    PUJL writes taling é or è and pepet e; Benny Lin's Latin writes taling e and pepet ê (or ě).
+    The two standards are then one: taling and pepet count, é against è does not."""
+    plain_e = "ə" if standard == "pujl" else "ɛ"
+    text, out, i = unicodedata.normalize("NFD", text), [], 0
+    while i < len(text):
+        c = text[i]
+        if c in "eE":
+            mark = text[i + 1] if i + 1 < len(text) else ""
+            v = "ɛ" if mark and mark in TALING_MARKS else "ə" if mark and mark in PEPET_MARKS else plain_e
+            out.append(v if c == "e" else v.upper())
+            i += 2 if mark and mark in TALING_MARKS + PEPET_MARKS else 1
+            continue
+        out.append(c)
+        i += 1
+    return unicodedata.normalize("NFC", "".join(out))
+
+
+def letters(text: str, level: int, standard: str = "pujl") -> str:
+    """The text's letters, lower case: 1 as written, 2 with ê and ě read e, 3 with no accents,
+    4 with each e read as taling or pepet by the writer's own standard (`own_e`) and no other
+    accents."""
+    if level == 4:
+        text = own_e(text, standard)
     text = unicodedata.normalize("NFD", text.lower())
     out = []
     for c in text:
@@ -229,23 +258,15 @@ def to_latin_rows(sentences: list[str], benny: BennyLin) -> dict:
             for sys_, out in outs.items():
                 st = stats[sys_]
                 row = {}
-                for level in (1, 2, 3):
-                    g, r = letters(sentence, level), letters(clean(out), level)
+                own = "benny" if sys_ == "benny" else "pujl"
+                for level in (1, 2, 3, 4):
+                    g, r = letters(sentence, level), letters(clean(out), level, own)
                     d = Levenshtein.distance(g, r)
                     st[f"errors {level}"] += d
                     st[f"letters {level}"] += len(g)
                     st[f"exact {level}"] += d == 0
                     row[level] = (d, len(g))
-                    if sys_ == "benny" and level in (2, 3):
-                        # Benny Lin's own Latin writes the doubling its FAQ asks the typist for (only
-                        # KAJ Simplified aksara carry it: report that row, the others are as plain)
-                        gd = letters(doubled(sentence), level)
-                        dd = Levenshtein.distance(gd, r)
-                        st[f"errors {level} doubled"] += dd
-                        st[f"letters {level} doubled"] += len(gd)
-                        st[f"exact {level} doubled"] += dd == 0
-                        row[f"{level} doubled"] = (dd, len(gd))
-                    if level in (2, 3):
+                    if level in (2, 3, 4):
                         words = [letters(w, level) for w in WORDS.findall(sentence) if letters(w, level)]
                         st[f"words right {level}"] += words_right(words, r)
                         st[f"words {level}"] += len(words)
@@ -263,14 +284,12 @@ def to_latin_rows(sentences: list[str], benny: BennyLin) -> dict:
                 st["invisible"] += any(c in out for c in INVISIBLE)
                 per[sys_].append(row)
         result[name] = {"stats": {k: dict(v) for k, v in stats.items()},
-                        "per sentence": {sys_: [[r[2][0], r[3][0], r[3][1]] for r in rows]
+                        # per sentence: errors pepet-neutral, accent-blind, own e; letters (own e)
+                        "per sentence": {sys_: [[r[2][0], r[3][0], r[4][0], r[4][1]] for r in rows]
                                          for sys_, rows in per.items()},
-                        "paired": {**{f"level {lv}": paired([r[lv] for r in per["ours"]],
-                                                            [r[lv] for r in per["benny"]])
-                                      for lv in (2, 3)},
-                                   **{f"level {lv} doubled": paired([r[lv] for r in per["ours"]],
-                                                                    [r[f"{lv} doubled"] for r in per["benny"]])
-                                      for lv in (2, 3)}}}
+                        "paired": {f"level {lv}": paired([r[lv] for r in per["ours"]],
+                                                         [r[lv] for r in per["benny"]])
+                                   for lv in (2, 3, 4)}}
     return result
 
 
@@ -343,7 +362,6 @@ def to_aksara_rows(held: Path, benny: BennyLin) -> dict:
         "ours, Simplified": lambda w: latin_to_aksara(w),
         "ours, Traditional": lambda w: latin_to_aksara(w, True),
         "Benny Lin (kopas)": lambda w: benny.to_aksara(w, "kopas", "without"),
-        "Benny Lin (kopas, doubled as its FAQ asks)": lambda w: benny.to_aksara(andhahan.respell(w), "kopas", "without"),
         "Benny Lin (ketik, its default)": lambda w: benny.to_aksara(w, "ketik", "without"),
     }
     for k, found in spellings.items():
@@ -396,7 +414,7 @@ def edits(gold: str, out: str) -> collections.Counter:
             n["marker"] += max(len(a), len(b))
         elif chars and all(c.isspace() or c in MARKERS or c in INVISIBLE for c in chars):
             n["space"] += max(len(a), len(b))
-        elif op.tag == "replace" and len(a) == len(b) and all(x in "eéèêě" and y in "eéèêě" for x, y in zip(a, b)):
+        elif op.tag == "replace" and len(a) == len(b) and all(x in "eéèêěɛə" and y in "eéèêěɛə" for x, y in zip(a, b)):
             n["accent"] += len(a)
             n["of which ê or ě for e"] += sum(x == "e" and y in "êě" for x, y in zip(a, b))
         elif chars and all(not c.isalnum() for c in chars):
@@ -404,9 +422,6 @@ def edits(gold: str, out: str) -> collections.Counter:
         else:
             n["letter"] += max(len(a), len(b))
     return n
-
-
-PEPET = re.compile("[êěÊĚ]")
 
 
 def tidy(text: str) -> str:
@@ -456,12 +471,13 @@ def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
                 nt = edits(tg, t)
                 tidied = sum(v for k, v in nt.items() if k in EDITS and k != "case")
                 st["edits, tidied, case aside"] += tidied
-                # and Benny Lin's ê (its pepet; PUJL writes e) counted as e
-                te = PEPET.sub(lambda m: "E" if m.group().isupper() else "e", t)
-                st["exact, tidied, case aside, ê as e"] += te.lower() == tg.lower()
-                pepet = sum(v for k, v in edits(tg, te).items() if k in EDITS and k != "case")
-                st["edits, tidied, case aside, ê as e"] += pepet
-                per.append((folded, tidied, pepet, len(gold)))
+                # and each e as taling or pepet, by the library's own standard (Benny Lin's Latin
+                # writes taling e and pepet ê; PUJL taling é, è and pepet e)
+                ge, te = own_e(tg, "pujl"), own_e(t, "benny" if name.startswith("Benny") else "pujl")
+                st["exact, tidied, case aside, own e"] += te.lower() == ge.lower()
+                owned = sum(v for k, v in edits(ge, te).items() if k in EDITS and k != "case")
+                st["edits, tidied, case aside, own e"] += owned
+                per.append((folded, tidied, owned, len(gold)))
                 for k in ("space", "accent", "letter", "punctuation"):
                     st[f"{k}, tidied"] += nt.get(k, 0)
                 gw = [w.lower() for w in WORDS.findall(gold)]
@@ -482,7 +498,7 @@ def round_trip_rows(sentences: list[str], benny: BennyLin) -> dict:
                 # case aside and tidied, so that neither is judged on what any user would tidy
                 rows_paired[f"{a} | {b}"] = paired([(t, n) for _, t, _, n in rows[a]["per sentence"]],
                                                    [(t, n) for _, t, _, n in rows[b]["per sentence"]])
-                rows_paired[f"{a} | {b} | ê as e"] = paired([(e, n) for _, _, e, n in rows[a]["per sentence"]],
+                rows_paired[f"{a} | {b} | own e"] = paired([(e, n) for _, _, e, n in rows[a]["per sentence"]],
                                                             [(e, n) for _, _, e, n in rows[b]["per sentence"]])
         result[spelling]["paired"] = rows_paired
     return result
@@ -504,7 +520,7 @@ def report_round_trip(name: str, rows: dict) -> None:
                     + f" (of the accents, ê or ě for e {st.get('of which ê or ě for e', 0)})"
                     + f"; tidied: exact, case aside {pct(st.get('exact, tidied, case aside', 0), st['sentences'])}, "
                     f"edits per 100 characters {100 * st.get('edits, tidied, case aside', 0) / st['characters']:.2f}, "
-                    f"with ê as e {100 * st.get('edits, tidied, case aside, ê as e', 0) / st['characters']:.2f} ("
+                    f"each e by its own standard {100 * st.get('edits, tidied, case aside, own e', 0) / st['characters']:.2f} ("
                     + ", ".join(f"{k} {st.get(k + ', tidied', 0)}" for k in ("space", "accent", "letter", "punctuation"))
                     + ")")
             if "aksara characters" in st:
@@ -514,25 +530,26 @@ def report_round_trip(name: str, rows: dict) -> None:
             print(line)
         for pair, p in systems["paired"].items():
             a, b, *e = pair.split(" | ")
-            print(f"    paired, case aside, tidied{', ê as e' if e else ''}: {a} fewer edits in {p['wins']}, {b} in {p['losses']}, tied "
+            print(f"    paired, case aside, tidied{', each e by its own standard' if e else ''}: {a} fewer edits in {p['wins']}, {b} in {p['losses']}, tied "
                   f"{p['ties']}; p = {p['sign test p']:.2g}; {b} minus {a} {100 * p['difference']:.2f} "
                   f"per 100 characters (95% {100 * p['95% interval'][0]:.2f} to {100 * p['95% interval'][1]:.2f})")
 
 
 # Examples -------------------------------------------------------------------------------------
 
-def marked(gold: str, read: str) -> list:
+def marked(gold: str, read: str, standard: str = "pujl") -> list:
     """The reading as runs of [text, how]: 0 right, 1 a letter the alignment with the sentence
-    (pepet-neutral, markers aside) does not match, 2 the sentence's letters missing at that point
-    (the text is those letters). Spaces and punctuation are never marked."""
-    def index(text):
+    (each e by its writer's standard, other accents and markers aside) does not match, 2 the
+    sentence's letters missing at that point (the text is those letters). Spaces and punctuation
+    are never marked."""
+    def index(text, own):
         flat, at = "", []
         for i, c in enumerate(text):
-            for x in letters(clean(c), 2):
+            for x in letters(clean(c), 4, own):
                 flat += x
                 at.append(i)
         return flat, at
-    (g, _), (r, rat) = index(gold), index(read)
+    (g, _), (r, rat) = index(gold, "pujl"), index(read, standard)
     bad, missing = set(), collections.defaultdict(str)
     for op in Levenshtein.opcodes(g, r):
         if op.tag in ("replace", "insert"):
@@ -594,14 +611,12 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
         for name, write in sources.items():
             aksara, traditional = write(sentence)
             row = {"sentence": number, "aksara written as": name, "aksara": aksara, "gold": sentence}
-            # each against its own Latin: Benny Lin's writes the doubling its FAQ asks for, which
-            # only KAJ Simplified aksara carry
-            own = doubled(sentence) if name == "KAJ Simplified" else sentence
-            for sys_, out, gold in (("ours", transliterate(aksara, traditional), sentence),
-                                    ("benny", benny.to_latin(aksara), own)):
-                g, r = letters(gold, 2), letters(clean(out), 2)
+            # each e by its own standard (Benny Lin's Latin: taling e, pepet ê)
+            for sys_, out, own in (("ours", transliterate(aksara, traditional), "pujl"),
+                                   ("benny", benny.to_latin(aksara), "benny")):
+                g, r = letters(sentence, 4), letters(clean(out), 4, own)
                 row[sys_] = out
-                row[sys_ + " runs"] = marked(gold, out)
+                row[sys_ + " runs"] = marked(sentence, out, own)
                 row[sys_ + " errors"] = Levenshtein.distance(g, r)
                 row[sys_ + " letters"] = len(g)
             latin.append(row)
@@ -630,7 +645,6 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
         for name, out in (("ours, Simplified", latin_to_aksara(word)),
                           ("ours, Traditional", latin_to_aksara(word, True)),
                           ("Benny Lin (kopas)", benny.to_aksara(word, "kopas", "without")),
-                          ("Benny Lin (kopas, doubled)", benny.to_aksara(andhahan.respell(word), "kopas", "without")),
                           ("Benny Lin (ketik, its default)", benny.to_aksara(word, "ketik", "without"))):
             out = unicodedata.normalize("NFC", "".join(c for c in out if c not in INVISIBLE))
             row[name] = out
@@ -652,9 +666,9 @@ def examples(sentences: list[str], held: Path, benny: BennyLin, n: int, seed: in
                           "edits": sum(v for k, v in edits(sentence, out).items() if k in EDITS and k != "case"),
                           "edits tidied": sum(v for k, v in edits(tidy(sentence), tidy(out)).items()
                                               if k in EDITS and k != "case"),
-                          "edits tidied, ê as e": sum(
-                              v for k, v in edits(tidy(sentence), PEPET.sub(
-                                  lambda m: "E" if m.group().isupper() else "e", tidy(out))).items()
+                          "edits tidied, own e": sum(
+                              v for k, v in edits(own_e(tidy(sentence)), own_e(
+                                  tidy(out), "benny" if name.startswith("Benny") else "pujl")).items()
                               if k in EDITS and k != "case"),
                           "characters": len(sentence)})
     return {"to latin": latin, "to aksara": aksara, "round trip": trips}
@@ -679,13 +693,15 @@ def report(name: str, rows: dict) -> None:
         for sys_, st in r["stats"].items():
             label = "transliterasi-jawa" if sys_ == "ours" else "Benny Lin"
             print(f"    {label}: {st['sentences']} sentences")
-            print("      error rate: as written {}, pepet-neutral {}, accent-blind {}".format(
-                pct(st.get("errors 1", 0), st.get("letters 1")), pct(st.get("errors 2", 0), st.get("letters 2")),
-                pct(st.get("errors 3", 0), st.get("letters 3"))))
+            print("      error rate: as written {}, pepet-neutral {}, accent-blind {}, each e by its own "
+                  "standard {}".format(
+                      pct(st.get("errors 1", 0), st.get("letters 1")), pct(st.get("errors 2", 0), st.get("letters 2")),
+                      pct(st.get("errors 3", 0), st.get("letters 3")), pct(st.get("errors 4", 0), st.get("letters 4"))))
             print("      sentences exact: as written {}, pepet-neutral {}, accent-blind {}".format(
                 st.get("exact 1", 0), st.get("exact 2", 0), st.get("exact 3", 0)))
-            print("      words right: pepet-neutral {}, accent-blind {}".format(
-                pct(st.get("words right 2", 0), st.get("words 2")), pct(st.get("words right 3", 0), st.get("words 3"))))
+            print("      words right: pepet-neutral {}, accent-blind {}, each e by its own standard {}".format(
+                pct(st.get("words right 2", 0), st.get("words 2")), pct(st.get("words right 3", 0), st.get("words 3")),
+                pct(st.get("words right 4", 0), st.get("words 4"))))
             print("      boundaries: {} found ({}), {} false; counting _ and U+200B: {} ({}), {} false".format(
                 st.get("found", 0), pct(st.get("found", 0), st["boundaries"]), st.get("false", 0),
                 st.get("found generous", 0), pct(st.get("found generous", 0), st["boundaries"]),
@@ -698,13 +714,8 @@ def report(name: str, rows: dict) -> None:
                                                             sorted(row.items(), key=lambda x: -x[1])))
             print(f"      sentences with markers (_ U+200B @ #): {st.get('markers', 0)}; "
                   f"with invisible characters: {st.get('invisible', 0)}")
-        b = r["stats"]["benny"]
-        print("    Benny Lin against its own Latin, the doubling typed: pepet-neutral {}, accent-blind {}".format(
-            pct(b.get("errors 2 doubled", 0), b.get("letters 2 doubled")),
-            pct(b.get("errors 3 doubled", 0), b.get("letters 3 doubled"))))
         for lv, p in r["paired"].items():
-            what = ("pepet-neutral" if lv.startswith("level 2") else "accent-blind") + \
-                (", Benny Lin against its own Latin" if lv.endswith("doubled") else "")
+            what = {"level 2": "pepet-neutral", "level 3": "accent-blind", "level 4": "each e by its own standard"}[lv]
             print(f"    paired, {what}: ours fewer errors "
                   f"in {p['wins']}, Benny Lin in {p['losses']}, tied {p['ties']}; sign test p = "
                   f"{p['sign test p']:.2g}; Benny Lin's error rate minus ours {100 * p['difference']:.1f} "
