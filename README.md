@@ -531,25 +531,29 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 83.2% | 92.6% | 84.0% | 92.6% | 89.5% | 96.0% | 98.0% | 98.7% | 5.4% | 2.0% |
-| Benny Lin, *kopas* | 72.3% | 79.0% | 72.3% | 79.0% | 78.2% | 87.2% | 97.2% | 96.4% | 8.7% | 5.6% |
-| Benny Lin, *ketik* | 72.7% | 79.9% | 72.7% | 79.9% | 78.6% | 88.2% | 97.6% | 97.6% | 8.6% | 5.4% |
+| transliterasi-jawa | 85.7% | 94.0% | 86.5% | 94.0% | 92.5% | 96.0% | 98.0% | 98.7% | 4.5% | 1.7% |
+| Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
+| Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
 By chapter, this one writes every example of the letters, marks and numbers (BAB I) and of the
 root words (BAB II A) as KAJ does, conventions aside, and most misses are in the derived words,
 loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention aside). There:
 
-- **Doubling before a suffix, Simplified** (31 examples): this one doubles a root's last
+- **Doubling before a suffix, Simplified** (16 examples): this one doubles a root's last
   consonant only where it knows the root (a word of Robson & Wibisono's that Wikimedia text
-  writes 20 times or more), so it misses *sinamakan* ꦱꦶꦤꦩꦏ꧀ꦏꦤ꧀, *sabuné* ꦱꦧꦸꦤ꧀ꦤꦺ, *nyoplokaké*
-  ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ; and it reads -ana as -an and -a, doubling the n twice (*golèkana* ꦒꦺꦴꦭꦺꦏ꧀ꦏꦤ꧀ꦤ
-  for KAJ's ꦒꦺꦴꦭꦺꦏ꧀ꦏꦤ, in 8 examples).
+  writes 20 times or more), so it misses *kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀, *nyukani* ꦚꦸꦏꦤ꧀ꦤꦶ, *nyoplokaké*
+  ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ. (It reads -ana as one suffix, after a vowel -nnana, and roots with -in- and
+  -um-, as KAJ pp. 67-69 do: *golèkana* ꦒꦺꦴꦭꦺꦏ꧀ꦏꦤ, *tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *rinembugana*
+  ꦫꦶꦤꦼꦩ꧀ꦧꦸꦒ꧀ꦒꦤ.)
 - **Murda in names** (p. 20, 22 examples): KAJ's names of the revered (*Kangjeng Sunan Kudus*);
   this one writes murda for the names in `data/murda.tsv` only.
 - **Swara for a vowel after a vowel** (*maaf* ꦩꦄꦥ꦳꧀, *bait* ꦧꦆꦠ꧀, *maéstro* ꦩꦌꦱ꧀ꦠꦿꦺꦴ) and
   dirga mure for ai and au (*santai* ꦱꦤ꧀ꦠꦻ, *taulan* ꦠꦻꦴꦭꦤ꧀): this one writes ha.
-- **ks with sa**: KAJ Traditional writes ꦱ (*bakso* ꦧꦏ꧀ꦱꦺꦴ, *paksa*, *suksma*), this one the ꦰ
-  the pages write for it.
+- **ks, Simplified**: KAJ writes ka with pasangan sa murda in a word in both systems (p. 141,
+  printed 126: *peksa* ꦥꦼꦏ꧀ꦰ, but *Pak Salim* ꦥꦏ꧀ꦱꦭꦶꦩ꧀; Simplified *suksma* ꦱꦸꦏ꧀ꦰ꧀ꦩ, *bakso*
+  ꦧꦏ꧀ꦰꦺꦴ, pp. 33, 37); this one writes ꦰ in Traditional only, and ꦱ in Simplified, as the
+  pages write it in nearly every word (1,168 tokens of ks; the book's text layer gives plain sa
+  for the glyph too).
 - **éu**: *néutron* comes out with pepet (ꦤꦼꦈ…, ꦤꦼꦴ… in Traditional), not KAJ's taling and u
   (ꦤꦺꦈꦠꦿꦺꦴꦤ꧀).
 
@@ -558,8 +562,9 @@ examples are scored as printed, except the two noted: -aké after k is written w
 (*nyoplokaké* ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ, p. 70) and with ha (*dilakokaké* ꦢꦶꦭꦏꦺꦴꦏ꧀ꦲꦏꦺ, p. 71); a consonant
 after layar is doubled in some Traditional examples (*karma* ꦏꦂꦩ꧀ꦩ, *parkir*) and not in others;
 dha is encoded as da mahaprana (U+A9A3) in 21 examples and as dha in the others, with the same
-glyph (read as dha); *taktik dan strategi* (p. 142) writes *dan* with dha (left out); *hoaks* (p. 142) is written
-ꦲꦺꦴꦏ꧀ꦱ꧀, without its a; and some examples give the PUJL without the é the aksara write
+glyph (read as dha); the rule doubles the n of -ana after a vowel (p. 67), but *dakcritanana* and
+*kotampanana* (pp. 68-69) do not; *taktik dan strategi* (p. 142) writes *dan* with dha (left out); *hoaks* (p. 142) is written
+ꦲꦺꦴꦏ꧀ꦰ꧀, without its a; and some examples give the PUJL without the é the aksara write
 (*ekuivalen*, *ingangsokake*).
 
 ### Reading aksara

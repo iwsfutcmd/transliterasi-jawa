@@ -17,6 +17,16 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("priyayia", "priyayiha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),
+    # -ana is one suffix: the root's consonant twice, not the n too (KAJ pp. 67-69),
+    # also where the root with -an is a word of its own (golèkan); after a vowel, -nnana
+    ("resikana", "resikkana"),
+    ("golèkana", "golèkkana"),
+    ("ndandanana", "ndandannana"),
+    ("tambanana", "tambannana"),
+    ("nyaponana", "nyaponnana"),
+    # after the infixes -in- and -um- (KAJ p. 69)
+    ("rinembugana", "rinembuggana"),
+    ("sinamakan", "sinamakkan"),
     # pi- keeps a root's ha
     ("piala", "pihala"),
     # the aksara texts, where the rules find no root (dhèwèk-é)

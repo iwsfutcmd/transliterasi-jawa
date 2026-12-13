@@ -6,7 +6,10 @@ the root ends. A root's last consonant is written twice before a suffix that sta
 of -an before another suffix (*sa-cilik-an-é-a* ꦱꦕꦶꦭꦶꦏ꧀ꦏꦤ꧀ꦤꦺꦪ); -a after a vowel is written with
 ha after a, and after i, é, u and o where the syllable already has the ya or wa that would join
 them (*bisa-a* ꦧꦶꦱꦲ, *priyayi-a* ꦥꦿꦶꦪꦪꦶꦲ); -i after a vowel, with a prefix, is -nni (*nyuka-ni*
-ꦚꦸꦏꦤ꧀ꦤꦶ); pi- and pri- keep a root's ha (*pi-ala* ꦥꦶꦲꦭ). Traditional spelling does none of this
+ꦚꦸꦏꦤ꧀ꦤꦶ), and -ana after a vowel -nnana (*tamba-nana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ); -ana is one suffix, so only the
+root's consonant is doubled (*resik-ana* ꦉꦱꦶꦏ꧀ꦏꦤ, not the n of -an and -a); pi- and pri- keep a
+root's ha (*pi-ala* ꦥꦶꦲꦭ). The root may carry the infix -in- or -um- (*r-in-embug-ana*
+ꦫꦶꦤꦼꦩ꧀ꦧꦸꦒ꧀ꦒꦤ). Traditional spelling does none of this
 (p. 124). This module writes those letters into the Latin (*nacadda*, *bisaha*), for
 jv-Java-t-jv-latn to put into aksara.
 
@@ -50,6 +53,7 @@ PREFIXES = ("dipun", "kapi", "kami", "pri", "dak", "tak", "kok", "di", "ka", "ke
 # The nasal prefix, as written, and the root's first letter that it replaces ("": none).
 NASAL = (("ny", ("s", "c")), ("ng", ("k", "")), ("m", ("p", "w")), ("n", ("t",)),
          ("mb", ("b",)), ("nd", ("d",)), ("ng", ("g",)))
+INFIXES = ("in", "um")  # seselan, after a root's first consonant
 FIRST = ("an", "en", "")
 SECOND = ("nipun", "ipun", "aken", "ake", "ana", "ane", "ne", "ni", "a", "e", "i", "")
 DIGRAPHS = ("ng", "ny", "dh", "th")
@@ -180,6 +184,8 @@ def analyses(k: str):
             for prefix in PREFIXES:
                 if body.startswith(prefix):
                     yield prefix, body[len(prefix) :], body[len(prefix) :], first, second
+            if body[1:3] in INFIXES and body[:1] not in tuple(VOWELS):
+                yield "", body[0] + body[3:], body, first, second  # r-in-embug-ana, KAJ p. 69
             for written, replaced in NASAL:
                 if body.startswith(written):
                     for r in replaced:
@@ -193,6 +199,9 @@ def from_rules(k: str) -> Where | None:
     for prefix, root, written, first, second in analyses(k):
         if root not in roots() or (best and len(root) <= len(best[0])):
             continue
+        if (first == "an" and second == "a") or (
+                not first and second == "a" and root.endswith("an") and root[:-2] in roots()):
+            continue  # -ana is one suffix (KAJ pp. 67-69: resik-kana, golèk-kana, not -kan-na)
         suffix = first + second
         last = next((d for d in DIGRAPHS if root.endswith(d)), root[-1])
         if suffix in ("a", "i") and last not in VOWELS and k in rw_words():
@@ -219,6 +228,16 @@ def from_rules(k: str) -> Where | None:
         if best is None and k.startswith(prefix) and k[len(prefix) :] in roots() \
                 and k[len(prefix)] in VOWELS:
             best = (k[len(prefix) :], [(len(prefix), "h")])  # pi-ala, KAJ p. 40
+    if best is None and k.endswith("nana"):
+        # -ana after a vowel: -nana in PUJL, -nnana in Simplified (KAJ p. 67: tambanana,
+        # balènana; p. 68: nyaponana; the root's last u and i are o and è before it).
+        for prefix, root, written, first, second in analyses(k[:-4] + "a"):
+            if first or second != "a":
+                continue
+            for r in {root, root[:-1] + "u" if root.endswith("o") else root,
+                      root[:-1] + "i" if root.endswith("e") else root}:
+                if r in roots() and r[-1] in VOWELS and (best is None or len(r) > len(best[0])):
+                    best = (r, [(len(k) - 3, "n")])
     if best is None and k.endswith("ni"):
         # -i after a vowel, with a prefix: -ni in PUJL, -nni in Simplified (KAJ p. 46: nyukani,
         # ditampani, nglakoni, mbathèni); the root's last u and i are o and è before it.
