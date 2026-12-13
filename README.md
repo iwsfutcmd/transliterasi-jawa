@@ -584,7 +584,7 @@ The book contradicts itself in places, and its PUJL and its aksara do not always
 examples are scored as printed, except the two noted: the k of -aké after a vowel (-kaké) is
 written with ha in six examples (*ndadékaké* ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ, *dilakokaké* ꦢꦶꦭꦏꦺꦴꦏ꧀ꦲꦏꦺ, pp. 70-71; JGST
 *ndadékhaké*, in seven, *ṅlintokhaké* too) and twice in one (*nglintokaken* ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀, p.
-70), as a root's k is (*nyoplokaké* ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ). This one writes it twice: KAJ doubles the n of
+70), as a root's k is (*nyoplokaké* ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ). This one writes it twice (the owner's choice, December 2026): KAJ doubles the n of
 -i, -ana and -an after a vowel the same way (*nyukanni*, *tambannana*, *tinampannan*), the aksara
 texts write such a k twice 1,619 times, once 477 and never with ha, and ha after a pangkon reads
 back as the start of a word (*dipunbeksak aken*: 20 more spaces inside words in the evaluation's
