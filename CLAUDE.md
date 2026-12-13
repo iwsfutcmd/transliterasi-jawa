@@ -53,6 +53,7 @@ transforms). See [README.md](README.md).
 - Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
   Simplified gets their swara. Murda for names (KAJ pp. 4-5) is the owner's call in
   `data/murda.tsv` (revered: every letter; name: the first), passed to the transforms as ʺ and ʹ.
+  `python tools/murda_candidates.py` lists the words the aksara texts write with murda, for review.
   Names are written in aksara as said (old spelling; -o for [ɔ] where the texts write a). The
   owner's names are in `data/names.tsv` (as written, then as said); they win over the texts and
   Javanese Wikipedia's list.
