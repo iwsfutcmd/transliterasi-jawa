@@ -230,14 +230,21 @@ Simplified aksara show where a derived word's root ends (KAJ pp. 39-51); PUJL an
 aksara do not (p. 124). A root's last consonant is written twice before a suffix that starts with
 a vowel (*tulisan* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *omahé* ꦲꦺꦴꦩꦃꦲꦺ), and so is the n of -an before another suffix
 (*gambarané* ꦒꦩ꧀ꦧꦂꦫꦤ꧀ꦤꦺ); -a after a vowel takes ha where no glide joins them (*bisaa* ꦧꦶꦱꦲ,
-*priyayia* ꦥꦿꦶꦪꦪꦶꦲ); -i after a vowel, with a prefix, is -nni (*nglakoni* ꦔ꧀ꦭꦏꦺꦴꦤ꧀ꦤꦶ); pi- keeps a
-root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
+*priyayia* ꦥꦿꦶꦪꦪꦶꦲ); after a vowel and with a prefix or infix, -i is -nni (*nglakoni* ꦔ꧀ꦭꦏꦺꦴꦤ꧀ꦤꦶ)
+and -an -nnan (*tinampanan* ꦠꦶꦤꦩ꧀ꦥꦤ꧀ꦤꦤ꧀), -ana after a vowel -nnana but once with dak- and ko-
+(*tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *dakcritanana* ꦢꦏ꧀ꦕꦿꦶꦠꦤꦤ), and -aké after a vowel -kkaké (*nglintokaken*
+ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; see below); ka- joins a root's first vowel (*kapiken* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *késuken*) and
+is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
 into the Latin before jv-Java-t-jv-latn makes the aksara, where:
 
 - the word is a prefix, a root of Robson & Wibisono's (two syllables or more, written 20 times
-  or more in Wikimedia text) and suffixes, and not capitalized (*Bangkalan* is a name); a bare -a
-  or -i on a consonant is not taken off a word Robson & Wibisono have whole (*antara*, not
-  *antar-a*), nor -né after a vowel doubled (*regané*, p. 45);
+  or more in Wikimedia text; before -aké, -aken and -ipun, which are never part of a root, any
+  of theirs that Wikimedia text writes, *nyoplokaké*) and suffixes, and not capitalized
+  (*Bangkalan* is a name); a bare -a or -i on a consonant is not taken off a word Robson &
+  Wibisono have whole (*antara*, not *antar-a*), nor -né after a vowel doubled (*regané*, p. 45),
+  unless only the longer is a root (*sabun-é* ꦱꦧꦸꦤ꧀ꦤꦺ, p. 32); ka- is not joined to a word
+  Wikimedia text writes 20 times or more that Robson & Wibisono do not have (*kawasan*, a loan,
+  not *ka-awas-an*);
 - or, for a word the rules cannot take apart, the aksara texts write the letter in a third of
   their spellings or more, after a known word of two syllables or more (*dhèwèké* ꦝꦺꦮꦺꦏ꧀ꦏꦺ);
 - and not where the texts write the word 10 times or more and never so (*sarana*, *kayata*).
@@ -245,7 +252,10 @@ into the Latin before jv-Java-t-jv-latn makes the aksara, where:
 The texts alone cannot decide: many of them double nothing (*ukuran*: 9 doubled, 28 not), so
 that most do not is no sign. The rules change 1,709 of the 26,857 words of the evaluation
 sentences (798 different words); of 100 of these drawn at random, about 98 are right by KAJ's
-rules, and the rest take a root that is not one (*usaha* as *usah-a*).
+rules, and the rest take a root that is not one (*usaha* as *usah-a*). The rules for -an, -i and
+-aké after a vowel, ka- and ku-, and rare roots before -aké (December 2026) change 203 more
+(111 different words: *digunakkaké*, *nguwasanni*, *jamanné*, *kadohhan*), all right by them as
+far as we can tell.
 
 ## Data
 
@@ -498,7 +508,7 @@ word in its own spelling (ê for pepet, e for taling):
 
 | | As the pages write them | Marks aside | KAJ's nc, nj, nasal aside | Every convention aside | Most common spelling, every convention aside |
 |---|---:|---:|---:|---:|---:|
-| transliterasi-jawa, Simplified | 84.5% | 87.2% | 88.7% | 97.3% | 94.0% of words |
+| transliterasi-jawa, Simplified | 84.6% | 87.3% | 88.9% | 97.3% | 94.0% of words |
 | transliterasi-jawa, Traditional | 76.4% | 79.4% | 80.2% | 97.3% | 93.9% |
 | Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% | 97.3% | 94.0% |
 | Benny Lin, *ketik* (its default) | 82.2% | 85.3% | 85.4% | 97.3% | 94.0% |
@@ -515,7 +525,7 @@ the same ones. The differences are in conventions (% of the times each could be 
 | initial nasal cluster with ha (ꦲꦩ꧀ꦧ) | 0% | 100% | 100% | 0% | 100% | 100% |
 | ng, h closing before a consonant as ꦁ, ꦃ | 98% | 100% | 0-6% | 98% | 100% | 6-25% |
 | consonant doubled after layar (ꦂꦩ꧀ꦩ) | 0% | 0% | 71% | 0% | 14% | 23% |
-| root's consonant doubled before a suffix | 73% | 88% | 0% | 0% | 86% | 2% |
+| root's consonant doubled before a suffix | 72% | 88% | 1% | 0% | 84% | 2% |
 | ꦃꦲ, ꦁꦔ, ꦂꦫ for h, ng, r between vowels | 18% | 13% | 0% | 0% | 15% | 1% |
 | initial vowel as swara (ꦄ, not ꦲ) | 19% | 13% | 13% | 0% | 12% | 13% |
 | vowel after a vowel as swara (ꦩꦄꦥ꦳꧀) | 7% | 5% | 5% | 0% | 33% | 19% |
@@ -544,7 +554,7 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 86.5% | 94.7% | 87.3% | 94.7% | 93.1% | 96.4% | 98.0% | 98.7% | 4.2% | 1.5% |
+| transliterasi-jawa | 89.7% | 94.7% | 90.5% | 94.7% | 96.4% | 96.4% | 98.0% | 98.7% | 2.9% | 1.5% |
 | Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
 | Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
@@ -552,12 +562,12 @@ By chapter, this one writes every example of the letters, marks and numbers (BAB
 root words (BAB II A) as KAJ does, conventions aside, and most misses are in the derived words,
 loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention aside). There:
 
-- **Doubling before a suffix, Simplified** (16 examples): this one doubles a root's last
-  consonant only where it knows the root (a word of Robson & Wibisono's that Wikimedia text
-  writes 20 times or more), so it misses *kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀, *nyukani* ꦚꦸꦏꦤ꧀ꦤꦶ, *nyoplokaké*
-  ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ. (It reads -ana as one suffix, after a vowel -nnana, and roots with -in- and
-  -um-, as KAJ pp. 67-69 do: *golèkana* ꦒꦺꦴꦭꦺꦏ꧀ꦏꦤ, *tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *rinembugana*
-  ꦫꦶꦤꦼꦩ꧀ꦧꦸꦒ꧀ꦒꦤ.)
+- **Doubling before a suffix, Simplified**: this one doubles where it knows the root (above),
+  and misses *kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ (*kamban*, from *amba*, is rare), *ditampani* ꦢꦶꦠꦩ꧀ꦥꦤ꧀ꦤꦶ (the
+  texts write it ten times, never so) and *sapinteranéa*, where the book's ra and layar
+  (ꦱꦥꦶꦤ꧀ꦠꦼꦫꦂꦤ꧀ꦤꦺꦪ) come in the other order from this one's (ꦱꦥꦶꦤ꧀ꦠꦼꦂꦫꦤ꧀ꦤꦺꦪ, layar and ra, as
+  KAJ writes an r before a suffix). For -aké after a vowel it writes kk, where KAJ mostly writes
+  ha (below): six examples.
 - **Murda in names** (p. 20, 22 examples): KAJ's names of the revered (*Kangjeng Sunan Kudus*);
   this one writes murda for the names in `data/murda.tsv` only.
 - **A vowel after a** (pp. 73-76): this one writes ha in Javanese words and swara or dirga mure
@@ -571,12 +581,19 @@ loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention
   (ꦤꦺꦈꦠꦿꦺꦴꦤ꧀).
 
 The book contradicts itself in places, and its PUJL and its aksara do not always agree. Such
-examples are scored as printed, except the two noted: -aké after k is written with ka
-(*nyoplokaké* ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ, p. 70) and with ha (*dilakokaké* ꦢꦶꦭꦏꦺꦴꦏ꧀ꦲꦏꦺ, p. 71); a consonant
+examples are scored as printed, except the two noted: the k of -aké after a vowel (-kaké) is
+written with ha in six examples (*ndadékaké* ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ, *dilakokaké* ꦢꦶꦭꦏꦺꦴꦏ꧀ꦲꦏꦺ, pp. 70-71; JGST
+*ndadékhaké*, in seven, *ṅlintokhaké* too) and twice in one (*nglintokaken* ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀, p.
+70), as a root's k is (*nyoplokaké* ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ). This one writes it twice: KAJ doubles the n of
+-i, -ana and -an after a vowel the same way (*nyukanni*, *tambannana*, *tinampannan*), the aksara
+texts write such a k twice 1,619 times, once 477 and never with ha, and ha after a pangkon reads
+back as the start of a word (*dipunbeksak aken*: 20 more spaces inside words in the evaluation's
+KAJ Simplified sentences); a consonant
 after layar is doubled in some Traditional examples (*karma* ꦏꦂꦩ꧀ꦩ, *parkir*) and not in others;
 dha is encoded as da mahaprana (U+A9A3) in 21 examples and as dha in the others, with the same
 glyph (read as dha); the rule doubles the n of -ana after a vowel (p. 67), but *dakcritanana* and
-*kotampanana* (pp. 68-69) do not; ks in a word is ka with pasangan sa murda by a Traditional
+*kotampanana* (pp. 68-69), with the prefixes of the person who acts, do not (this one follows
+them); ks in a word is ka with pasangan sa murda by a Traditional
 rule (p. 141, printed 126: *peksa* ꦥꦼꦏ꧀ꦰ, but *Pak Salim* ꦥꦏ꧀ꦱꦭꦶꦩ꧀), and three Simplified
 examples write it so too (*duksina*, *suksma*, *bakso*, pp. 33, 37), though Simplified has no such
 rule and uses murda only for honour (pp. 19-20): this one writes ꦱ in Simplified, as the pages
@@ -611,7 +628,7 @@ out Benny Lin's markers (_ for a ha read as a vowel, U+200B for a pangkon):
 
 | Aksara written as | | Error rate, own e | pepet-neutral | Taling as written | Boundaries found, false |
 |---|---|---:|---:|---:|---|
-| KAJ Simplified | transliterasi-jawa | 1.3% | 1.4% | 94% | 85%, 201 |
+| KAJ Simplified | transliterasi-jawa | 1.3% | 1.4% | 94% | 85%, 199 |
 | | Benny Lin | 2.7% | 4.9% | 0% | 8%, 153 |
 | KAJ Traditional | transliterasi-jawa | 1.1% | 1.3% | 94% | 87%, 216 |
 | | Benny Lin | 2.3% | 5.0% | 0% | 8%, 8 |

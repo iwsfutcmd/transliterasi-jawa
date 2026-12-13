@@ -27,6 +27,32 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     # after the infixes -in- and -um- (KAJ p. 69)
     ("rinembugana", "rinembuggana"),
     ("sinamakan", "sinamakkan"),
+    # -an after a vowel, with an infix or prefix (KAJ p. 58: tinampannan, ingusadannan;
+    # p. 62: kasaponnan); not -en (p. 66: tampanen)
+    ("tinampanan", "tinampannan"),
+    ("ingusadanan", "ingusadannan"),
+    ("kasaponan", "kasaponnan"),
+    ("tampanen", "tampanen"),
+    # -i after a vowel, with a prefix (KAJ p. 61)
+    ("nyukani", "nyukanni"),
+    # -an-é-a (KAJ p. 60)
+    ("sacilikanéa", "sacilikkannéa"),
+    # ku- before w, and ka- joined with a root's first vowel (KAJ pp. 65-67)
+    ("kuwajiban", "kuwajibban"),
+    ("kuwaregen", "kuwareggen"),
+    ("kapiken", "kapikken"),
+    ("késuken", "késukken"),
+    # -aké after a consonant, whatever the root's count (KAJ p. 70: coplok); after a vowel,
+    # -kaké with its k twice (p. 70: nglintokkaken), but not where a root ends in the k
+    ("nyoplokaké", "nyoplokkaké"),
+    ("nglintokaken", "nglintokkaken"),
+    ("ndadékaké", "ndadékkaké"),
+    ("ngundhakaké", "ngundhakkaké"),
+    # with dak- and ko-, -ana after a vowel is written once (KAJ pp. 68-69)
+    ("dakcritanana", "dakcritanana"),
+    ("kotampanana", "kotampanana"),
+    # sabun-é: sabun is a root, sabu is not (KAJ p. 32)
+    ("sabuné", "sabunné"),
     # pi- keeps a root's ha
     ("piala", "pihala"),
     # the aksara texts, where the rules find no root (dhèwèk-é)

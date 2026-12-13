@@ -5,11 +5,15 @@ the root ends. A root's last consonant is written twice before a suffix that sta
 (*nacad-a* ꦤꦕꦢ꧀ꦢ, *pelem-é* ꦥꦼꦊꦩ꧀ꦩꦺ, *tulis-an* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *lenggah-an* ꦊꦁꦒꦃꦲꦤ꧀), and so is the n
 of -an before another suffix (*sa-cilik-an-é-a* ꦱꦕꦶꦭꦶꦏ꧀ꦏꦤ꧀ꦤꦺꦪ); -a after a vowel is written with
 ha after a, and after i, é, u and o where the syllable already has the ya or wa that would join
-them (*bisa-a* ꦧꦶꦱꦲ, *priyayi-a* ꦥꦿꦶꦪꦪꦶꦲ); -i after a vowel, with a prefix, is -nni (*nyuka-ni*
-ꦚꦸꦏꦤ꧀ꦤꦶ), and -ana after a vowel -nnana (*tamba-nana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ); -ana is one suffix, so only the
-root's consonant is doubled (*resik-ana* ꦉꦱꦶꦏ꧀ꦏꦤ, not the n of -an and -a); pi- and pri- keep a
-root's ha (*pi-ala* ꦥꦶꦲꦭ). The root may carry the infix -in- or -um- (*r-in-embug-ana*
-ꦫꦶꦤꦼꦩ꧀ꦧꦸꦒ꧀ꦒꦤ). Traditional spelling does none of this
+them (*bisa-a* ꦧꦶꦱꦲ, *priyayi-a* ꦥꦿꦶꦪꦪꦶꦲ); after a vowel, with a prefix or infix, -i is -nni
+(*nyuka-ni* ꦚꦸꦏꦤ꧀ꦤꦶ) and -an -nnan (*t-in-ampa-nan* ꦠꦶꦤꦩ꧀ꦥꦤ꧀ꦤꦤ꧀, *ka-sapo-nan*); -ana after a
+vowel is -nnana (*tamba-nana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ), but -nana with dak- and ko- (*dak-crita-nana*
+ꦢꦏ꧀ꦕꦿꦶꦠꦤꦤ); -ana is one suffix, so only the root's consonant is doubled (*resik-ana* ꦉꦱꦶꦏ꧀ꦏꦤ,
+not the n of -an and -a); -aké after a vowel is -kkaké (*nglinto-kaken* ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; most of
+KAJ's examples write ha after the k, ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ, which the texts never do and which reads back
+as a word break); ka- joins a root's first vowel (*k-apik-en* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *k-ésuk-en*) and is ku-
+before w (*ku-wajib-an* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); pi- and pri- keep a root's ha (*pi-ala* ꦥꦶꦲꦭ). The root may
+carry the infix -in- or -um- (*r-in-embug-ana* ꦫꦶꦤꦼꦩ꧀ꦧꦸꦒ꧀ꦒꦤ). Traditional spelling does none of this
 (p. 124). This module writes those letters into the Latin (*nacadda*, *bisaha*), for
 jv-Java-t-jv-latn to put into aksara.
 
@@ -17,7 +21,8 @@ Where a word's suffixes are, two sources say:
 
 - **The rules above**, for a word made of a prefix, a root and suffixes (not a capitalized
   word, which may be a name: *Bangkalan*), the root a word of
-  Robson & Wibisono's of two syllables or more that Wikimedia text writes 20 times or more. Of
+  Robson & Wibisono's of two syllables or more that Wikimedia text writes 20 times or more (or
+  at all, before -aké, -aken and -ipun, which are never part of a root: *nyoplok-aké*). Of
   several readings the longest root's is taken, and its own suffixes too (*gambar-an-é*). One
   syllable roots are left out (*ras-i* for *rasi*), and so is a bare -a or -i on a word Robson &
   Wibisono have whole (*antar-a* for *antara*, *mater-i*).
@@ -47,15 +52,23 @@ SHARE = 1 / 3     # and the share of the word's spellings that must
 VETO_COUNT = 10   # how often the texts must write a word, never with a letter, to rule it out
 ROOT_COUNT = 20
 # What may follow a doubled consonant: KAJ's suffixes (pp. 43-51), and -an or -en before one.
-REST = re.compile(r"(?:an|en)?(?:a|e|i|ipun|aken|ake|ana|ane)?")
-PREFIXES = ("dipun", "kapi", "kami", "pri", "dak", "tak", "kok", "di", "ka", "ke", "sa", "pa",
-            "pi", "a", "")
+REST = re.compile(r"(?:an|en)?(?:a|e|i|ipun|aken|ake|ana|ane|ea)?")
+PREFIXES = ("dipun", "kapi", "kami", "pri", "dak", "tak", "kok", "ing", "di", "ka", "ke", "ko",
+            "sa", "pa", "pi", "a", "")
+# The prefixes of the person who acts (dak-, ko-): KAJ writes -ana after a vowel once with them
+# (p. 68: dakcritanana; p. 69: kotampanana), twice without (tambanana, nyaponana).
+PERSON = ("dak", "tak", "kok", "ko")
+# Prefixes whose a joins a root's first vowel (KAJ p. 66: ka-ésuk-en késuken, ka-apik-en kapiken).
+JOINING = ("ka",)
 # The nasal prefix, as written, and the root's first letter that it replaces ("": none).
 NASAL = (("ny", ("s", "c")), ("ng", ("k", "")), ("m", ("p", "w")), ("n", ("t",)),
          ("mb", ("b",)), ("nd", ("d",)), ("ng", ("g",)))
 INFIXES = ("in", "um")  # seselan, after a root's first consonant
 FIRST = ("an", "en", "")
-SECOND = ("nipun", "ipun", "aken", "ake", "ana", "ane", "ne", "ni", "a", "e", "i", "")
+SECOND = ("nipun", "ipun", "aken", "ake", "ana", "ane", "ea", "ne", "ni", "a", "e", "i", "")
+# Suffixes that are never part of a root: any root of Robson & Wibisono's takes them, however
+# rare (KAJ p. 70: coplok, nyoplok-kaké; p. 71: gepyok, kogepyok-kaké).
+SURE = ("aken", "ake", "ipun")
 DIGRAPHS = ("ng", "ny", "dh", "th")
 # JGST letters in PUJL's (decomposed); any other letter is its base letter.
 FOLD = {"d\u0323": "dh", "t\u0323": "th", "\u014b": "ng", "n\u0307": "ng", "n\u0303": "ny",
@@ -106,8 +119,8 @@ def allowed(k: str, at: int, letter: str) -> bool:
     if letter in "hyw" and k[at - 1 : at] in tuple(VOWELS):
         return True
     if letter == "n" and k[at:] in ("e", "ipun") and k[at - 2 : at - 1] in tuple(VOWELS) \
-            and k[: at - 1] in known():
-        return False
+            and k[: at - 1] in known() and not (k[:at] in roots() and k[: at - 1] not in roots()):
+        return False  # but sabun-é (KAJ p. 32), where sabun is a root and sabu is not
     for ending in ("ne", "nipun"):  # biasa-né, which some texts double as bias-an-é
         if k.endswith(ending) and k[at:].startswith("an") and k[: -len(ending)] in known() \
                 and k[-len(ending) - 1] in VOWELS:
@@ -169,8 +182,19 @@ def known() -> frozenset[str]:
 
 
 @cache
+def attested() -> frozenset[str]:
+    """Robson & Wibisono's words that Wikimedia text writes at all."""
+    return frozenset(k for k, s in spellings().items() if s.rw and s.total)
+
+
+@cache
 def rw_words() -> frozenset[str]:
     return frozenset(k for k, s in spellings().items() if s.rw)
+
+
+def loan(k: str) -> bool:
+    s = spellings().get(k)
+    return bool(s and not s.rw and s.total >= ROOT_COUNT)
 
 
 def analyses(k: str):
@@ -184,6 +208,18 @@ def analyses(k: str):
             for prefix in PREFIXES:
                 if body.startswith(prefix):
                     yield prefix, body[len(prefix) :], body[len(prefix) :], first, second
+            if body.startswith("kuw"):  # ka- before w: ku-wajib-an (KAJ p. 65)
+                yield "ku", body[2:], body[2:], first, second
+            for prefix in JOINING:
+                # ka-apik-en: kapiken; ka-ésuk-en: késuken (KAJ p. 66); the root is written from
+                # the joined vowel on. Not a word Wikimedia text writes often that Robson &
+                # Wibisono do not have, a loan more likely than ka- and a root (kawasan, kolera).
+                if body[: len(prefix) - 1] == prefix[:-1] and body[len(prefix) - 1 : len(prefix)] \
+                        in tuple(VOWELS) and not loan(k):
+                    written = body[len(prefix) - 1 :]
+                    for root in {written, {"e": "i", "o": "u"}.get(written[0], written[0])
+                                 + written[1:]}:
+                        yield prefix[:-1], root, written, first, second
             if body[1:3] in INFIXES and body[:1] not in tuple(VOWELS):
                 yield "", body[0] + body[3:], body, first, second  # r-in-embug-ana, KAJ p. 69
             for written, replaced in NASAL:
@@ -195,9 +231,28 @@ def analyses(k: str):
 @cache
 def from_rules(k: str) -> Where | None:
     """KAJ's letters for a word made of a known root and suffixes; None if it is not one."""
-    best = None
+    best = vowel = None
     for prefix, root, written, first, second in analyses(k):
-        if root not in roots() or (best and len(root) <= len(best[0])):
+        if second in ("ake", "aken") and not first and root.endswith("k") \
+                and root[-2:-1] in tuple(VOWELS):
+            # -aké after a vowel: -kaké, its k written twice (KAJ p. 70: nglintokkaken; the
+            # texts: didadékkaké, dilakokkaké), as the n of -ni, -ana and -an after a vowel
+            # (nyukanni, tambannana, tinampannan); the root's last i and u are è and o before it.
+            # Where no root ends in the k (ngundhak-kaké). KAJ's other rows write the k with ha
+            # (pp. 70-71: ndadékhaké, nukokhaké), which reads back as a word break; the texts
+            # never do.
+            stem = root[:-1]
+            for r in {stem, stem[:-1] + "i" if stem.endswith("e") else stem,
+                      stem[:-1] + "u" if stem.endswith("o") else stem}:
+                if r in roots() and (vowel is None or len(r) > len(vowel[0])):
+                    vowel = (r, [(len(prefix) + len(written), "k")])
+    for prefix, root, written, first, second in analyses(k):
+        # a rare root before -aké, -aken, -ipun only where no root of the word ends in a vowel
+        # (nyata-kaké, not nyatak-aké)
+        if (root not in roots() and not (second in SURE and not first and root in attested()
+                                         and vowel is None
+                                         and sum(c in VOWELS for c in root) >= 2)) \
+                or (best and len(root) <= len(best[0])):
             continue
         if (first == "an" and second == "a") or (
                 not first and second == "a" and root.endswith("an") and root[:-2] in roots()):
@@ -214,6 +269,8 @@ def from_rules(k: str) -> Where | None:
             out += [(len(prefix) + i, c) for i, c in from_rules(root) or []]  # gambar-an-é
         if suffix[0] not in VOWELS and (last not in VOWELS or first):
             continue  # -né, -nipun, -ni after a vowel only: biasa-né, not bias-an-é
+        if suffix == "ni" and prefix:
+            out.append((at + 1, "n"))  # -i after a vowel, with a prefix: nyuka-nni (KAJ p. 46)
         if last not in VOWELS and suffix[0] in VOWELS:
             out.append((at, last))  # nacad-a
         elif last in VOWELS and suffix == "a":
@@ -224,15 +281,26 @@ def from_rules(k: str) -> Where | None:
         if first and second[:1] in tuple(VOWELS):
             out.append((at + len(first), "n"))  # sa-cilik-an-é
         best = (root, out)
+    best = best or vowel
     for prefix in ("pri", "pi"):
         if best is None and k.startswith(prefix) and k[len(prefix) :] in roots() \
                 and k[len(prefix)] in VOWELS:
             best = (k[len(prefix) :], [(len(prefix), "h")])  # pi-ala, KAJ p. 40
+    if best is None and k.endswith("nan"):
+        # -an after a vowel, with a prefix or infix: -nan in PUJL, -nnan in Simplified (KAJ p. 58:
+        # tinampanan, ingusadanan; p. 62: kasaponan; the root's last u and i are o and è)
+        for prefix, root, written, first, second in analyses(k[:-3] + "an"):
+            if first != "an" or second or not (prefix or written != root):
+                continue
+            for r in {root, root[:-1] + "u" if root.endswith("o") else root,
+                      root[:-1] + "i" if root.endswith("e") else root}:
+                if r in roots() and r[-1] in VOWELS and (best is None or len(r) > len(best[0])):
+                    best = (r, [(len(k) - 2, "n")])
     if best is None and k.endswith("nana"):
         # -ana after a vowel: -nana in PUJL, -nnana in Simplified (KAJ p. 67: tambanana,
         # balènana; p. 68: nyaponana; the root's last u and i are o and è before it).
         for prefix, root, written, first, second in analyses(k[:-4] + "a"):
-            if first or second != "a":
+            if first or second != "a" or prefix in PERSON:
                 continue
             for r in {root, root[:-1] + "u" if root.endswith("o") else root,
                       root[:-1] + "i" if root.endswith("e") else root}:
