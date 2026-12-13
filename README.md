@@ -71,6 +71,9 @@ python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꦲ
    ati*; a swara after a word as a capital) and its end, and each word it knows then takes its
    lexicon spelling: its é and è, its consonant once where Simplified writes it twice at a suffix
    (*ꦲꦺꦴꦩꦃꦲꦺ* omahé), and without a glide or ha that PUJL does not write (*ꦢꦶꦪꦫꦤꦶ* diarani).
+   The ha most of KAJ's examples write after the k of -kaké and -kaken (*ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ* ndadékaké,
+   pp. 70-71), where no mark closes the syllable after it, is read inside the word, and no word
+   starts at it: *aké* and *aken* are no words of their own (*ꦲꦤꦏ꧀ꦲꦏꦺꦃ* stays *anak akèh*).
    Words too close to call stay together, each with its own letters. Two words that repeat, or
    that the lexicon hyphenates and whose consonants repeat, are joined with a hyphen
    (*anak-anak*, *bola-bali*, *pangarep-arep*). Other letters never change. The aksara lexicon
@@ -586,9 +589,8 @@ written with ha in six examples (*ndadékaké* ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ
 *ndadékhaké*, in seven, *ṅlintokhaké* too) and twice in one (*nglintokaken* ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀, p.
 70), as a root's k is (*nyoplokaké* ꦚꦺꦴꦥ꧀ꦭꦺꦴꦏ꧀ꦏꦏꦺ). This one writes it twice (the owner's choice, December 2026): KAJ doubles the n of
 -i, -ana and -an after a vowel the same way (*nyukanni*, *tambannana*, *tinampannan*), the aksara
-texts write such a k twice 1,619 times, once 477 and never with ha, and ha after a pangkon reads
-back as the start of a word (*dipunbeksak aken*: 20 more spaces inside words in the evaluation's
-KAJ Simplified sentences); a consonant
+texts write such a k twice 1,619 times, once 477 and never with ha, and a reader that does not know the
+suffix takes a ha after a pangkon for the start of a word (this one's reads it: above); a consonant
 after layar is doubled in some Traditional examples (*karma* ꦏꦂꦩ꧀ꦩ, *parkir*) and not in others;
 dha is encoded as da mahaprana (U+A9A3) in 21 examples and as dha in the others, with the same
 glyph (read as dha); the rule doubles the n of -ana after a vowel (p. 67), but *dakcritanana* and

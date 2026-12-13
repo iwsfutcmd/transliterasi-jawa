@@ -56,6 +56,13 @@ INNER_SWARA = re.compile("(?<=[\ua980-\ua9c0])(?=[\ua984-\ua988\ua98c-\ua98e])")
 WORD_START = re.compile("[\ua980-\ua983\ua9c0][\ua984-\ua988\ua98c-\ua98e]")
 # a swara after a vowel: not after pangkon, cecak, layar or wignyan, which end a syllable
 VOWEL_SWARA = re.compile("(?<=[\ua984-\ua9bf])(?=[\ua984-\ua988\ua98c-\ua98e])")
+# -aké and -aken after a vowel are -kaké and -kaken; most of KAJ's examples write their k with
+# pangkon and ha (pp. 70-71: ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ ndadékaké), which the readers take for a word that ends in
+# k and one that starts with a vowel. Where no mark closes its last syllable (aké and aken are no
+# words of their own; ꦲꦤꦏ꧀ꦲꦏꦺꦃ is anak akèh) it is read as ka, ꦏ꧀ꦲꦏꦺ as ꦏꦏꦺ, and no word
+# starts at its ha.
+KAKE = re.compile("\ua98f\ua9c0\ua9b2(?=\ua98f[\ua9ba\ua9bc](?:\ua9a4\ua9c0)?"
+                  "(?![\ua980-\ua983\ua9b3-\ua9c0]))")  # with taling or pepet: -kaké, -kake
 
 Entry = tuple[int, bool, str]  # count, in Robson & Wibisono, spelling
 
@@ -170,7 +177,7 @@ class AksaraSegmenter:
         self.cost = lru_cache(maxsize=1 << 16)(self._cost)
 
     def _read(self, aksara: str) -> str:
-        return to_latin(aksara, self.traditional)
+        return to_latin(KAKE.sub("\ua98f", aksara), self.traditional)
 
     def _cost(self, span: str) -> tuple[str, float] | None:
         """The span's spelling and cost as a word: from the word lists, or as the Latin segmenter
@@ -199,6 +206,8 @@ class AksaraSegmenter:
             return [(run, None)]
         words = []
         for a in range(n):
+            if a and starts[a] >= 2 and KAKE.match(run, starts[a] - 2):
+                continue  # the ha of -kaké: ꦢꦶꦒꦸꦤꦏ꧀ꦲꦏꦺ, not ꦢꦶꦒꦸꦤꦏ꧀ ꦲꦏꦺ
             for b in range(a + 1, min(n, a + MAX_UNITS) + 1):
                 span = run[starts[a] : starts[b]]
                 size = len(letters(self.read(span)))

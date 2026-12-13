@@ -134,3 +134,19 @@ def test_breaks():
 def test_kaj_doubling():
     """Simplified aksara write a root's last consonant twice before a suffix (KAJ pp. 44-50)."""
     assert transliterate(to_aksara("tulissan iki")) == "tulisan iki"
+
+
+@pytest.mark.parametrize("aksara, expected", [
+    # -kaké's k with pangkon and ha, as most of KAJ's examples write it (pp. 70-71), with taling
+    # or pepet, at a word's end or before the next word
+    ("ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ", "ndadékaké"),
+    ("ꦢꦶꦒꦸꦤꦏ꧀ꦲꦏꦼꦏꦁꦒꦺꦴ",
+     "digunakake kanggo"),
+    ("ꦢꦶꦥꦸꦤ꧀ꦧꦼꦏ꧀ꦱꦏ꧀ꦲꦏꦼꦤ꧀",
+     "dipunbeksakaken"),
+    # but a word that starts with a vowel after one that ends in k stays apart
+    ("ꦲꦤꦏ꧀ꦲꦏꦺꦃ", "anak akèh"),
+    ("ꦧꦥꦏ꧀ꦲꦏꦸ", "bapak aku"),
+])
+def test_kaj_kake(aksara, expected):
+    assert transliterate(aksara) == expected
