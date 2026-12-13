@@ -1,0 +1,3 @@
+# The owner's decisions on a vowel after a in aksara (src/transliterasi_jawa/hiatus.py): a word,
+# a tab, then ha, swara or dirga (dirga mure, for ai and au). They win over the aksara texts and
+# Robson & Wibisono. A derived word follows its root's line (sawauné: wau).

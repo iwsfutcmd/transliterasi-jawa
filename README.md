@@ -159,6 +159,19 @@ the marks its texts mostly give it:
   *Islam*, *Inggris*, *April*;
 - only adding: a letter the rules choose (ꦟ in *kanthil*) stays.
 
+A vowel after a is written three ways ([hiatus.py](src/transliterasi_jawa/hiatus.py), KAJ
+pp. 73-76): ha in Javanese words (*mau* ꦩꦲꦸ, *saiki*), swara in loans and names (*maaf* ꦩꦄꦥ꦳꧀,
+*bait* ꦧꦆꦠ꧀), and dirga mure for ai and au said as one syllable (*santai* ꦱꦤ꧀ꦠꦻ, *taulan*
+ꦠꦻꦴꦭꦤ꧀). Javanese words are a closed class and loans and names an open one (the owner's
+reasoning), so ha goes to the words on a list and swara or dirga mure to the rest. The list, first
+to last: the owner's decisions (`data/hiatus.tsv`); the aksara texts, for a word they write twice
+or more (a name they write with ha keeps it in both systems, the owner's choice: *Israél*
+ꦆꦱꦿꦲꦺꦭ꧀); Robson & Wibisono's words; and a derived word's root, with ha where an affix meets it
+(*ka-anggep* ꦏꦲꦁꦒꦼꦥ꧀). Dirga mure follows the Indonesian syllable rule: ai and au at the end of a
+word or before a consonant and a vowel. Reading aksara, the segmenter keeps a swara inside the word
+it is in: one in a word it knows, or after a vowel where it knows no word (a space would as likely
+be false: *maérah*), and starts a word at one after pangkon, cecak, layar or wignyan (*kèn Arok*).
+
 Ta and da mahaprana (ꦡ ꦣ) are not learned: the texts write them for tha and dha (ꦛ ꦝ, PUJL th
 dh) as a variant (*dhateng* with ꦣ 387 times, with ꦝ 2,529). Names keep their spelling in Latin
 and are written in aksara as they are said: the old spelling (*Soekarno* ꦱꦸꦏꦂꦤ), and -o for the
@@ -485,8 +498,8 @@ word in its own spelling (ê for pepet, e for taling):
 
 | | As the pages write them | Marks aside | KAJ's nc, nj, nasal aside | Every convention aside | Most common spelling, every convention aside |
 |---|---:|---:|---:|---:|---:|
-| transliterasi-jawa, Simplified | 84.4% | 87.1% | 88.6% | 97.3% | 94.0% of words |
-| transliterasi-jawa, Traditional | 76.3% | 79.3% | 80.1% | 97.3% | 93.9% |
+| transliterasi-jawa, Simplified | 84.5% | 87.2% | 88.7% | 97.3% | 94.0% of words |
+| transliterasi-jawa, Traditional | 76.4% | 79.4% | 80.2% | 97.3% | 93.9% |
 | Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% | 97.3% | 94.0% |
 | Benny Lin, *ketik* (its default) | 82.2% | 85.3% | 85.4% | 97.3% | 94.0% |
 
@@ -505,9 +518,9 @@ the same ones. The differences are in conventions (% of the times each could be 
 | root's consonant doubled before a suffix | 73% | 88% | 0% | 0% | 86% | 2% |
 | ꦃꦲ, ꦁꦔ, ꦂꦫ for h, ng, r between vowels | 18% | 13% | 0% | 0% | 15% | 1% |
 | initial vowel as swara (ꦄ, not ꦲ) | 19% | 13% | 13% | 0% | 12% | 13% |
-| vowel after a vowel as swara (ꦩꦄꦥ꦳꧀) | 7% | 2% | 0% | 0% | 33% | 19% |
+| vowel after a vowel as swara (ꦩꦄꦥ꦳꧀) | 7% | 5% | 5% | 0% | 33% | 19% |
 | murda (words with any) | 2.2% | 0% | 2.3% | 0% | 4.6% | 5.7% |
-| ai, au with dirga mure (ꦱꦤ꧀ꦠꦻ) | 8% | 0% | 0% | 0% | 50% | 38% |
+| ai, au with dirga mure (ꦱꦤ꧀ꦠꦻ) | 8% | 4% | 4% | 0% | 50% | 38% |
 | pa cerek for re, nga lelet for le | 85-88% | 97% | 97% | 97% | 85-89% | 69-89% |
 
 KAJ's examples are few for some of these (6 to 33 cases each), so their shares are rough.
@@ -531,7 +544,7 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 85.7% | 94.0% | 86.5% | 94.0% | 92.5% | 96.0% | 98.0% | 98.7% | 4.5% | 1.7% |
+| transliterasi-jawa | 86.5% | 94.7% | 87.3% | 94.7% | 93.1% | 96.4% | 98.0% | 98.7% | 4.2% | 1.5% |
 | Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
 | Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
@@ -547,8 +560,13 @@ loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention
   ꦫꦶꦤꦼꦩ꧀ꦧꦸꦒ꧀ꦒꦤ.)
 - **Murda in names** (p. 20, 22 examples): KAJ's names of the revered (*Kangjeng Sunan Kudus*);
   this one writes murda for the names in `data/murda.tsv` only.
-- **Swara for a vowel after a vowel** (*maaf* ꦩꦄꦥ꦳꧀, *bait* ꦧꦆꦠ꧀, *maéstro* ꦩꦌꦱ꧀ꦠꦿꦺꦴ) and
-  dirga mure for ai and au (*santai* ꦱꦤ꧀ꦠꦻ, *taulan* ꦠꦻꦴꦭꦤ꧀): this one writes ha.
+- **A vowel after a** (pp. 73-76): this one writes ha in Javanese words and swara or dirga mure
+  in the rest (above), as KAJ does in 32 of its 38 examples. Two words Robson & Wibisono list,
+  *taat* and *syair*, KAJ writes with swara (this one: ha); two loans, *baik* and *Zaénal*, it
+  writes with ha (this one: swara). Its own rule (p. 142, printed 127) puts panglancar ha in *baik*,
+  *jauh*, *saos*, *Zaénal* and swara in *maaf*, *taat*, *safaat*, *bait*, *soal*: by sound, it
+  seems, not by origin. After o, i and u this one writes the glide (*soal* ꦱꦺꦴꦮꦭ꧀, *akuarium*),
+  where KAJ writes swara in a few loans.
 - **éu**: *néutron* comes out with pepet (ꦤꦼꦈ…, ꦤꦼꦴ… in Traditional), not KAJ's taling and u
   (ꦤꦺꦈꦠꦿꦺꦴꦤ꧀).
 
@@ -593,11 +611,11 @@ out Benny Lin's markers (_ for a ha read as a vowel, U+200B for a pangkon):
 
 | Aksara written as | | Error rate, own e | pepet-neutral | Taling as written | Boundaries found, false |
 |---|---|---:|---:|---:|---|
-| KAJ Simplified | transliterasi-jawa | 1.3% | 1.4% | 94% | 85%, 199 |
+| KAJ Simplified | transliterasi-jawa | 1.3% | 1.4% | 94% | 85%, 201 |
 | | Benny Lin | 2.7% | 4.9% | 0% | 8%, 153 |
 | KAJ Traditional | transliterasi-jawa | 1.1% | 1.3% | 94% | 87%, 216 |
 | | Benny Lin | 2.3% | 5.0% | 0% | 8%, 8 |
-| Benny Lin's own | transliterasi-jawa | 1.8% | 1.9% | 93% | 83%, 320 |
+| Benny Lin's own | transliterasi-jawa | 1.8% | 1.9% | 93% | 83%, 319 |
 | | Benny Lin | 2.4% | 4.4% | 0% | 7%, 129 |
 
 Benny Lin's writer puts U+200B between words, which its reader turns back into spaces. No aksara

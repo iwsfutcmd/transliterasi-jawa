@@ -58,6 +58,10 @@ transforms). See [README.md](README.md).
   Javanese Wikipedia's list.
 - The owner's decisions on learned marks are in `data/marks_override.tsv`; they win over the
   texts. `python tools/list_marks.py` lists every learned mark for review.
+- A vowel after a (`hiatus.py`): ha for the words on a list (the owner's `data/hiatus.tsv`, then
+  the aksara texts, then Robson & Wibisono's words, then a derived word's root), swara or dirga
+  mure for the rest (the owner's reasoning: native words are a closed class, loans and names an
+  open one). A name the texts write with ha keeps ha in both systems (the owner's choice).
 - After changing cldr-rbt, update the submodule (`git -C vendor/cldr-rbt pull origin main`) and
   measure again. The lexicon in aksara (`aksara_segment.py`) is made again by itself when the
   transforms or the data change (it is cached in `~/.cache/transliterasi-jawa` by checksum).

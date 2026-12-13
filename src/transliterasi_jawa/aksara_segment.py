@@ -35,7 +35,7 @@ import unicodedata
 from functools import cache, lru_cache
 from pathlib import Path
 
-from transliterasi_jawa import andhahan, taling
+from transliterasi_jawa import andhahan, hiatus, taling
 from transliterasi_jawa.lexicon import DATA, default, key
 from transliterasi_jawa.segment import BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, letters
 from transliterasi_jawa.transforms import ROOT, to_aksara, to_latin
@@ -47,7 +47,15 @@ PUJL_WORD = re.compile("[a-zéè]+")
 ANA = "ꦲꦤ"  # ꦲꦤ ana, written before a name to see its swara
 MAX_UNITS = 16
 SETTINGS = Settings(margin=8.0)  # tuned on the even half of the Wikipedia sentences
-VERSION = "1"  # of the word lists' making: change it with `forms`
+VERSION = "2"  # of the word lists' making: change it with `forms`
+# Aksara swara: inside a word (a loan's, KAJ p. 73: ꦩꦄꦥ꦳꧀ maaf) the readers need U+2060 before it,
+# or they read it as a word start, as after a word it is (ꦔꦗꦏ꧀ꦄꦧ꧀ꦢꦸꦭ꧀ ngajak Abdul).
+INNER_MARK = re.compile("\u02c6(.)", re.S)
+INNER_SWARA = re.compile("(?<=[\ua980-\ua9c0])(?=[\ua984-\ua988\ua98c-\ua98e])")
+# a swara after pangkon, cecak, layar or wignyan, which end a syllable: a word starts with it
+WORD_START = re.compile("[\ua980-\ua983\ua9c0][\ua984-\ua988\ua98c-\ua98e]")
+# a swara after a vowel: not after pangkon, cecak, layar or wignyan, which end a syllable
+VOWEL_SWARA = re.compile("(?<=[\ua984-\ua9bf])(?=[\ua984-\ua988\ua98c-\ua98e])")
 
 Entry = tuple[int, bool, str]  # count, in Robson & Wibisono, spelling
 
@@ -58,6 +66,10 @@ def forms(spelled: str, k: str) -> list[tuple[str, str]]:
     doubled = andhahan.respell(spelled)
     if doubled != spelled:
         out.append(("S", to_aksara(doubled)))
+    # with the swara or dirga mure a loan or name takes for a vowel after a (hiatus.py)
+    if hiatus.edits(spelled):
+        out += [("S", to_aksara(hiatus.respell(spelled, simplified=True))),
+                ("T", to_aksara(hiatus.respell(spelled), True))]
     if k != spelled and PUJL_WORD.fullmatch(k):
         out += [("S", to_aksara(k)), ("T", to_aksara(k, True))]
     if spelled[0] in "aiueoéè":
@@ -71,9 +83,10 @@ def forms(spelled: str, k: str) -> list[tuple[str, str]]:
 
 def sources() -> list[Path]:
     """The files the word lists are made from."""
-    return ([DATA / name for name in ("lexicon.tsv", "wikimedia.tsv", "leipzig.tsv", "rw.txt", "aksara.tsv")]
+    return ([DATA / name for name in ("lexicon.tsv", "wikimedia.tsv", "leipzig.tsv", "rw.txt", "aksara.tsv",
+                                      "hiatus.tsv")]
             + sorted((ROOT / "common" / "transforms").glob("jv-*.xml"))
-            + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "normalize.py")])
+            + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "hiatus.py", "normalize.py")])
 
 
 def checksum() -> str:
@@ -125,6 +138,19 @@ def word_lists() -> dict[str, dict[str, Entry]]:
     except OSError:
         pass  # a read-only cache: made again next time
     return lists
+
+
+def joined(word: str, found: bool = True) -> str:
+    """The aksara with U+2060 before a swara inside a word, so the readers keep it in: in a word
+    found, each one (baˆit); in a run no word was found in, one after a vowel (maˆérah), where a
+    space would as likely be false; after pangkon, cecak, layar or wignyan one starts a word."""
+    return (INNER_SWARA if found else VOWEL_SWARA).sub("\u2060", word)
+
+
+def inside(word: str) -> str:
+    """Pieces read on their own, joined as one word: its swara with no mark and no capital
+    (malaˆé + kating: malaékating); the reading gives the word its capital."""
+    return INNER_MARK.sub(lambda m: m[1].lower(), word)
 
 
 def units(run: str) -> list[int]:
@@ -213,7 +239,7 @@ class AksaraSegmenter:
         groups = [[path[0]]]
         for w in path[1:]:
             unsplit = min((c for c, a, b in through if a < w[0] < b), default=inf)
-            if unsplit - fwd[n] >= s.margin:
+            if unsplit - fwd[n] >= s.margin or WORD_START.match(run, starts[w[0]] - 1):
                 groups.append([w])
             else:
                 groups[-1].append(w)
@@ -225,13 +251,14 @@ class AksaraSegmenter:
             elif found := self.cost(span):
                 out.append((span, found[0]))
             else:  # words too close to call: together, each with its own letters
-                out.append((span, "".join(w[2] or taling.respell(self.read(run[starts[w[0]] : starts[w[1]]]))
-                                          for w in group)))
+                pieces = [w[2] or taling.respell(self.read(run[starts[w[0]] : starts[w[1]]])) for w in group]
+                out.append((span, inside("".join(pieces))))
         return out
 
     def breaks(self, aksara: str) -> str:
         """The aksara with U+200B between the words found."""
-        return AKSARA.sub(lambda m: "\u200b".join(a for a, _ in self.split(m.group())), aksara)
+        return AKSARA.sub(lambda m: "\u200b".join(joined(a, bool(w)) for a, w in self.split(m.group())),
+                          aksara)
 
     def __call__(self, aksara: str) -> str:
         """The aksara read as Latin, with word spaces: U+200B between the words found, read by
@@ -242,7 +269,7 @@ class AksaraSegmenter:
             pieces.append(aksara[last : m.start()])
             found = self.split(m.group())
             words += found
-            pieces.append("\u200b".join(a for a, _ in found))
+            pieces.append("\u200b".join(joined(a, bool(w)) for a, w in found))
             last = m.end()
         pieces.append(aksara[last:])
         read = self.read("".join(pieces))

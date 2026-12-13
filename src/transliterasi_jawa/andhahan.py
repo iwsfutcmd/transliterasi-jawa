@@ -264,6 +264,16 @@ def where(k: str, rules: bool = True) -> Where:
     return sorted(out)
 
 
+def edits(word: str) -> list[tuple[int, str, int]]:
+    """`where` for a word as written, as (where in its key, letters put in, none taken out)."""
+    word = unicodedata.normalize("NFC", word)
+    k = key(word)
+    if len(k) < 4 or len([c for c in word if key(c)]) != len(k):
+        return []
+    # A capitalized word may be a name (Bangkalan), not a root and suffixes: only the texts.
+    return [(i, c, 0) for i, c in where(k, rules=not word[:1].isupper())]
+
+
 def respell(word: str) -> str:
     """The word with the letters Simplified aksara add at its suffixes: *tulisan* → *tulissan*."""
     word = unicodedata.normalize("NFC", word)
