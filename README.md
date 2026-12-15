@@ -167,19 +167,24 @@ the marks its texts mostly give it:
   vowels and swara; in **Simplified**, their swara only (its murda is another matter, below);
 - only where the spelling is the rules' but for marks, cecak inside a word and doubling aside
   (old books write both), and where the mark is the majority's (two thirds for swara, since
-  native words take ha): *Pakubuwana*, *Surakarta*, *Sinuhun*, *Semar*, *Ramayana* (ā),
-  *Islam*, *Inggris*, *April*;
+  native words take ha, and three quarters for a swara at the start of one of Robson &
+  Wibisono's words or a word derived from one of their roots: the texts write *urang* with swara
+  7 times in 10, and it keeps ha, as KAJ's *urang ayu* has it): *Pakubuwana*, *Surakarta*, *Sinuhun*, *Semar*, *Ramayana*
+  (ā), *Islam*, *Inggris*, *April*;
 - only adding: a letter the rules choose (ꦟ in *kanthil*) stays.
 
-A word that starts with a vowel and that the texts write too rarely to tell takes swara there
-when it is not Javanese, by the same reasoning as below: not one of Robson & Wibisono's words,
-nor a derived word of one of their roots (*a-klambi*, *a-pa-parab*, *ing-usada-nan*), nor a word
-the affix rules know. Loans and names then have KAJ's swara (printed pp. 60-61: *akuarium*
-ꦄꦏꦸꦮꦫꦶꦪꦸꦩ꧀, *éugénol* ꦌꦈꦒꦺꦤꦺꦴꦭ꧀, *alfamart* ꦄꦭ꧀ꦥ꦳ꦩꦂꦠ꧀), and Javanese words keep ha (*iku*
-ꦲꦶꦏꦸ). A Javanese word missing from the dictionary takes swara by mistake (*opak*, which KAJ
-writes ꦲꦺꦴꦥꦏ꧀); a line in `data/marks_override.tsv` (*opak*, then `-`) keeps it plain. Of the
-KAJ examples this changes, it gets six right and *opak* wrong; against the pages, 55 more
-occurrences in Simplified and 47 in Traditional are written as the pages write them.
+A word that starts with a vowel and that the texts do not settle takes swara there when it is
+not Javanese, by the same reasoning as below: not one of Robson & Wibisono's words, nor a derived
+word of one of their roots (*a-klambi*, *a-pa-parab*, *ing-usada-nan*), nor a word the affix
+rules know. Loans and names then have KAJ's swara (printed pp. 60-61: *akuarium* ꦄꦏꦸꦮꦫꦶꦪꦸꦩ꧀,
+*éugénol* ꦌꦈꦒꦺꦤꦺꦴꦭ꧀; *alfamart* ꦄꦭ꧀ꦥ꦳ꦩꦂꦠ꧀), and Javanese words keep ha (*iku* ꦲꦶꦏꦸ, *opak*
+ꦲꦺꦴꦥꦏ꧀). A word written with e keeps ha: a pepet has no swara, and a loan's e is mostly an è
+written without its accent (*email*). With the three-quarters bar above, of the KAJ examples these
+rules change they get eight right and none wrong (*éugénol*, *èkspor*, *alfamart*, *urang ayu*…); against the pages, 54 more
+occurrences in Simplified and 46 in Traditional are written as the pages write them.
+`python tools/swara_candidates.py` lists every word written with a swara at its start, and why,
+and the dictionary words the texts' swara does not reach by three quarters, for review; the
+owner's corrections go in `data/marks_override.tsv` (the word, then `-` for none).
 
 A vowel after a is written three ways ([hiatus.py](src/transliterasi_jawa/hiatus.py), KAJ
 pp. 73-76): ha in Javanese words (*mau* ꦩꦲꦸ, *saiki*), swara in loans and names (*maaf* ꦩꦄꦥ꦳꧀,
@@ -560,7 +565,7 @@ the same ones. The differences are in conventions (% of the times each could be 
 | consonant doubled after layar (ꦂꦩ꧀ꦩ) | 0% | 0% | 71% | 0% | 14% | 23% |
 | root's consonant doubled before a suffix | 72% | 89% | 1% | 0% | 84% | 2% |
 | ꦃꦲ, ꦁꦔ, ꦂꦫ for h, ng, r between vowels | 18% | 13% | 0% | 0% | 15% | 1% |
-| initial vowel as swara (ꦄ, not ꦲ) | 19% | 16% | 16% | 0% | 12% | 13% |
+| initial vowel as swara (ꦄ, not ꦲ) | 19% | 15% | 15% | 0% | 12% | 13% |
 | vowel after a vowel as swara (ꦩꦄꦥ꦳꧀) | 7% | 5% | 5% | 0% | 33% | 19% |
 | murda (words with any) | 2.2% | 0% | 2.3% | 0% | 4.6% | 5.7% |
 | ai, au with dirga mure (ꦱꦤ꧀ꦠꦻ) | 8% | 4% | 4% | 0% | 50% | 38% |
@@ -587,13 +592,13 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 90.5% | 95.6% | 91.3% | 95.6% | 97.0% | 97.1% | 98.4% | 99.0% | 2.7% | 1.2% |
+| transliterasi-jawa | 90.9% | 96.0% | 91.7% | 96.0% | 97.0% | 97.1% | 98.4% | 99.0% | 2.5% | 1.1% |
 | Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
 | Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
 By chapter, this one writes every example of the letters, marks and numbers (BAB I) and of the
 root words (BAB II A) as KAJ does, conventions aside, and most misses are in the derived words,
-loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention aside). There:
+loans and names (BAB II B: 96.8% Simplified, 98.5% Traditional, every convention aside). There:
 
 - **Doubling before a suffix, Simplified**: this one doubles where it knows the root (above),
   and misses *kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ (*kamban*, from *amba*, is rare) and *sapinteranéa*, where the book's ra and layar

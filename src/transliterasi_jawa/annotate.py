@@ -38,7 +38,7 @@ from functools import cache
 from transliterasi_jawa import andhahan, hiatus
 from transliterasi_jawa.lexicon import DATA, key
 from transliterasi_jawa.lexicon import default as default_lexicon
-from transliterasi_jawa.normalize import final_a, recase
+from transliterasi_jawa.normalize import final_a, native, recase
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, TO_AKSARA, TO_JGST, run
 
 # A marked letter and the letter it marks, decomposed.
@@ -53,6 +53,7 @@ WORD = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f]|['\u2019\u02bc](?=[^\W\d
 MIN_COUNT = 3
 SHARE = 0.5
 SWARA_SHARE = 2 / 3  # native words are written with ha; a swara must be the clear majority
+RW_SWARA_SHARE = 3 / 4  # and three quarters at a word start for Robson & Wibisono's words (urang)
 MIN_LETTERS = 4  # shorter "words" are mostly pieces of longer ones the segmenter cut
 
 
@@ -202,7 +203,8 @@ def learned(pujl_word: str) -> str | None:
     if best == default or n < MIN_COUNT or n < SHARE * sum(votes.values()) \
             or n < SHARE / 2 * sum(found.values()):
         return None
-    if VOWEL.match(best) and not VOWEL.match(default) and n < SWARA_SHARE * sum(votes.values()):
+    if VOWEL.match(best) and not VOWEL.match(default) and n < (
+            RW_SWARA_SHARE if native(key(pujl_word)) else SWARA_SHARE) * sum(votes.values()):
         return None
     return best
 
@@ -215,20 +217,25 @@ def initial_swara(pujl_word: str) -> bool:
     \ua98c\ua988\ua992\ua9ba\ua9a4\ua9ba\ua9b4\ua9ad\ua9c0) and Javanese words with ha (*iku*)."""
     k = key(pujl_word)
     if len(k) < MIN_LETTERS or k[0] not in "aiueo" or k[:2] in ("aa", "ii", "uu") \
-            or (pujl_word.isupper() and len(pujl_word) > 1) or k in overrides():
-        return False  # short: an affix (in, um, er); aa ii uu: the transforms' swara dirga
-    found = spellings().get(k)
-    if found and sum(found.values()) >= hiatus.MIN_COUNT:
-        bare = sum(n for j, n in found.items() if VOWEL.match(unicodedata.normalize("NFD", j)[:1]))
-        return bare * 2 > sum(found.values())
+            or (pujl_word.isupper() and len(pujl_word) > 1) or k in overrides() \
+            or pujl_word[:1] in "eE":
+        # short: an affix (in, um, er); aa ii uu: the transforms' swara dirga; e: a pepet has no
+        # swara of its own, and a loan's e is mostly an è written without its accent (*email*)
+        return False
     rw = andhahan.rw_words()
     # with a- or ing- before a root, another prefix or none, and suffixes or none (a-klambi,
     # a-pa-parab, ing-ombé, ing-usada-nan)
     stems = [k[len(p) :] for p in ("ing", "a") if k.startswith(p) and len(k) - len(p) >= 3]
     stems = [k] + stems + [s[len(q) :] for s in stems for q in ("pa", "pi", "ka", "sa")
                            if s.startswith(q) and len(s) - len(q) >= 3]
-    return not any(stem in rw or andhahan.from_rules(stem) is not None
-                   or any(root in rw for _, root, *_ in andhahan.analyses(stem)) for stem in stems)
+    if any(stem in rw or andhahan.from_rules(stem) is not None
+           or any(root in rw for _, root, *_ in andhahan.analyses(stem)) for stem in stems):
+        return False  # Javanese: swara only as `learned` gives it (RW_SWARA_SHARE)
+    found = spellings().get(k)
+    if found and sum(found.values()) >= hiatus.MIN_COUNT:
+        bare = sum(n for j, n in found.items() if VOWEL.match(unicodedata.normalize("NFD", j)[:1]))
+        return bare * 2 > sum(found.values())
+    return True
 
 
 A_SHARE = 10  # how many times more often the texts must write a name with a than with o

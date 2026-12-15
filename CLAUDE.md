@@ -58,7 +58,8 @@ transforms). See [README.md](README.md).
   owner's names are in `data/names.tsv` (as written, then as said); they win over the texts and
   Javanese Wikipedia's list.
 - The owner's decisions on learned marks are in `data/marks_override.tsv`; they win over the
-  texts. `python tools/list_marks.py` lists every learned mark for review.
+  texts. `python tools/list_marks.py` lists every learned mark for review, and
+  `python tools/swara_candidates.py` every word written with a swara at its start.
 - A vowel after a (`hiatus.py`): ha for the words on a list (the owner's `data/hiatus.tsv`, then
   the aksara texts, then Robson & Wibisono's words, then a derived word's root), swara or dirga
   mure for the rest (the owner's reasoning: native words are a closed class, loans and names an

@@ -78,6 +78,11 @@ def test_initial_swara():
         assert latin_to_aksara("alfamart", traditional).startswith("\ua984")
         for native in ("iku", "aklambi", "apaparab", "ingusadanan", "ombé", "in"):
             assert latin_to_aksara(native, traditional).startswith("\ua9b2"), native
+    # A word written with e: a pepet has no swara.
+    assert latin_to_aksara("email").startswith("\ua9b2")
+    # Robson & Wibisono's words need three quarters of the texts for swara: urang (7 in 10) keeps ha.
+    assert latin_to_aksara("urang").startswith("\ua9b2")
+    assert latin_to_aksara("abad").startswith("\ua984")
     # aa, ii, uu: the transforms' swara dirga.
     assert latin_to_aksara("aakara") == "\ua984\ua9b4\ua98f\ua9ab"
 
