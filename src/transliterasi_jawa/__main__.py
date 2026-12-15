@@ -10,7 +10,8 @@ adds spaces; --no-segment gives the transform's output alone; --jgst gives JGST,
 letter, with the same word spaces. --to-aksara goes the other way,
 from Latin in any spelling (normalized first, unless --no-normalize, and given the murda,
 mahaprana and swara that aksara texts use), into Simplified aksara, or Traditional with
---traditional. --normalize gives the standard PUJL alone.
+--traditional; each line is a paragraph, and starts with pada adeg-adeg ꧋ (KAJ p. 29), unless
+--no-adeg. --normalize gives the standard PUJL alone.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from transliterasi_jawa import annotate, jgst
+from transliterasi_jawa import adeg, annotate, jgst
 from transliterasi_jawa.aksara_segment import segment_aksara
 from transliterasi_jawa.jgst import to_jgst
 from transliterasi_jawa.normalize import normalize
@@ -35,6 +36,8 @@ def main() -> None:
     ap.add_argument("--jgst", action="store_true", help="JGST, letter for letter, not PUJL")
     ap.add_argument("--to-aksara", action="store_true", help="Latin to aksara")
     ap.add_argument("--no-normalize", action="store_true", help="with --to-aksara: input is PUJL")
+    ap.add_argument("--no-adeg", action="store_true",
+                    help="with --to-aksara: no pada adeg-adeg (꧋) starting each line")
     ap.add_argument("--normalize", action="store_true", help="Latin to standard PUJL only")
     args = ap.parse_args()
     lines = [" ".join(args.text)] if args.text else (l.rstrip("\n") for l in sys.stdin)
@@ -43,7 +46,8 @@ def main() -> None:
             print(normalize(line))
         elif args.to_aksara:
             pujl = line if args.no_normalize else normalize(line)
-            print(annotate.to_aksara(pujl, args.traditional))
+            out = annotate.to_aksara(pujl, args.traditional)
+            print(out if args.no_adeg else adeg(out))
         elif args.jgst:
             print(to_jgst(line, args.traditional) if args.no_segment
                   else jgst.transliterate(line, args.traditional))

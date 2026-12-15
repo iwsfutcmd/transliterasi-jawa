@@ -32,12 +32,17 @@ breaks("ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ")          # the aksara, with
 segment("akuharepmangansega")   # PUJL already: spaces only
 normalize("dheweke lungo")      # 'dhèwèké lunga'
 latin_to_aksara("dheweke lungo") # 'ꦝꦺꦮꦺꦏꦺꦭꦸꦔ'
+latin_to_aksara(text, paragraphs=True)  # running text: each line starts with pada adeg-adeg ꧋
 ```
 
 ```sh
 python -m transliterasi_jawa --normalize Konco-koncone padha mangan sego   # Kanca-kancané padha mangan sega
-python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꦲꦥꦏꦧꦫꦺ
+python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꧋ꦲꦥꦏꦧꦂꦫꦺ
 ```
+
+Each line given to `--to-aksara` is a paragraph, and starts with pada adeg-adeg ꧋ as KAJ asks
+(p. 29); `--no-adeg` leaves it out. The library leaves it out unless asked (`paragraphs=True`): a
+word or a phrase is not a paragraph.
 
 ## How it works
 

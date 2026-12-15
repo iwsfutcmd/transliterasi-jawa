@@ -98,3 +98,12 @@ def test_no_counts_leave_the_word_as_written():
     # Robson & Wibisono have dhedher and dhèdhèr, Wikimedia neither: as written (KAJ p. 40)
     assert normalize("dhedher") == "dhedher"
     assert normalize("dhèdhèr") == "dhèdhèr"
+
+
+def test_pada_adeg_adeg():
+    # running text: each line a paragraph, which starts with ꧋ (KAJ p. 29); words: none
+    from transliterasi_jawa import latin_to_aksara
+    assert latin_to_aksara("Bapak saré.") == "ꦧꦥꦏ꧀ꦱꦫꦺ꧉"
+    assert latin_to_aksara("Bapak saré.\n\nBapak saré.", paragraphs=True) == (
+        "꧋ꦧꦥꦏ꧀ꦱꦫꦺ꧉\n\n"
+        "꧋ꦧꦥꦏ꧀ꦱꦫꦺ꧉")
