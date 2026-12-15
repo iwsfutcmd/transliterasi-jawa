@@ -207,6 +207,30 @@ def learned(pujl_word: str) -> str | None:
     return best
 
 
+def initial_swara(pujl_word: str) -> bool:
+    """Whether a word that starts with a vowel takes swara there, as a loan or a name: not one
+    the aksara texts write mostly with ha, nor one of Robson & Wibisono's, nor a derived word of
+    one of their roots (the same reasoning as `hiatus`: Javanese words are a closed class, loans
+    and names an open one). KAJ writes loans so (printed pp. 60-61: *akuarium*, *éugénol*
+    \ua98c\ua988\ua992\ua9ba\ua9a4\ua9ba\ua9b4\ua9ad\ua9c0) and Javanese words with ha (*iku*)."""
+    k = key(pujl_word)
+    if len(k) < MIN_LETTERS or k[0] not in "aiueo" or k[:2] in ("aa", "ii", "uu") \
+            or (pujl_word.isupper() and len(pujl_word) > 1) or k in overrides():
+        return False  # short: an affix (in, um, er); aa ii uu: the transforms' swara dirga
+    found = spellings().get(k)
+    if found and sum(found.values()) >= hiatus.MIN_COUNT:
+        bare = sum(n for j, n in found.items() if VOWEL.match(unicodedata.normalize("NFD", j)[:1]))
+        return bare * 2 > sum(found.values())
+    rw = andhahan.rw_words()
+    # with a- or ing- before a root, another prefix or none, and suffixes or none (a-klambi,
+    # a-pa-parab, ing-ombé, ing-usada-nan)
+    stems = [k[len(p) :] for p in ("ing", "a") if k.startswith(p) and len(k) - len(p) >= 3]
+    stems = [k] + stems + [s[len(q) :] for s in stems for q in ("pa", "pi", "ka", "sa")
+                           if s.startswith(q) and len(s) - len(q) >= 3]
+    return not any(stem in rw or andhahan.from_rules(stem) is not None
+                   or any(root in rw for _, root, *_ in andhahan.analyses(stem)) for stem in stems)
+
+
 A_SHARE = 10  # how many times more often the texts must write a name with a than with o
 A_MIN = 3  # and how often at least, in aksara (in Latin, A_MIN * 10)
 
@@ -357,12 +381,15 @@ def to_aksara(pujl: str, traditional: bool = False) -> str:
         def marks(m: re.Match) -> str:
             w = m.group()
             j = marked(w)
-            swara = j and VOWEL.match(j) and not VOWEL.match(run(TO_JGST, w.lower()))
+            swara = (j and VOWEL.match(j) and not VOWEL.match(run(TO_JGST, w.lower()))) \
+                or (not j and initial_swara(w))
             return murda_mark(w) + ("\u02c6" if swara else "") + hiatus.respell(w, simplified=True)
         return run(TO_AKSARA, WORD.sub(marks, pujl))
     # The texts' marks for a word come first; the owner's murda for names where they give none.
     jgst = run(TO_JGST, WORD.sub(lambda m: m.group() if marked(m.group())
-                                 else murda_mark(m.group()) + hiatus.respell(m.group()), pujl))
+                                 else murda_mark(m.group()) + ("\u02c6" if initial_swara(m.group())
+                                                               else "") + hiatus.respell(m.group()),
+                                 pujl))
     at = 0
     for m in WORD.finditer(pujl):
         better = marked(m.group())

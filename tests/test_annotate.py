@@ -69,6 +69,19 @@ def test_to_aksara():
     assert latin_to_aksara("Soekarno") == latin_to_aksara("Sukarno")
 
 
+def test_initial_swara():
+    # A word that starts with a vowel: swara in a loan or a name, ha in a Javanese word
+    # (Robson & Wibisono's, a derived word of one of their roots, or the texts' ha).
+    for traditional in (False, True):
+        assert latin_to_aksara("éugénol", traditional) == \
+            "\ua98c\ua988\ua992\ua9ba\ua9a4\ua9ba\ua9b4\ua9ad\ua9c0"
+        assert latin_to_aksara("alfamart", traditional).startswith("\ua984")
+        for native in ("iku", "aklambi", "apaparab", "ingusadanan", "ombé", "in"):
+            assert latin_to_aksara(native, traditional).startswith("\ua9b2"), native
+    # aa, ii, uu: the transforms' swara dirga.
+    assert latin_to_aksara("aakara") == "\ua984\ua9b4\ua98f\ua9ab"
+
+
 def test_overrides(tmp_path, monkeypatch):
     (tmp_path / "marks_override.tsv").write_text(
         "# the owner's decisions\nIslam\t-\nsemar\ts\u0301\u011bma\u1e59  # sa murda\n")

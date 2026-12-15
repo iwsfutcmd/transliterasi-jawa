@@ -171,6 +171,16 @@ the marks its texts mostly give it:
   *Islam*, *Inggris*, *April*;
 - only adding: a letter the rules choose (ꦟ in *kanthil*) stays.
 
+A word that starts with a vowel and that the texts write too rarely to tell takes swara there
+when it is not Javanese, by the same reasoning as below: not one of Robson & Wibisono's words,
+nor a derived word of one of their roots (*a-klambi*, *a-pa-parab*, *ing-usada-nan*), nor a word
+the affix rules know. Loans and names then have KAJ's swara (printed pp. 60-61: *akuarium*
+ꦄꦏꦸꦮꦫꦶꦪꦸꦩ꧀, *éugénol* ꦌꦈꦒꦺꦤꦺꦴꦭ꧀, *alfamart* ꦄꦭ꧀ꦥ꦳ꦩꦂꦠ꧀), and Javanese words keep ha (*iku*
+ꦲꦶꦏꦸ). A Javanese word missing from the dictionary takes swara by mistake (*opak*, which KAJ
+writes ꦲꦺꦴꦥꦏ꧀); a line in `data/marks_override.tsv` (*opak*, then `-`) keeps it plain. Of the
+KAJ examples this changes, it gets six right and *opak* wrong; against the pages, 55 more
+occurrences in Simplified and 47 in Traditional are written as the pages write them.
+
 A vowel after a is written three ways ([hiatus.py](src/transliterasi_jawa/hiatus.py), KAJ
 pp. 73-76): ha in Javanese words (*mau* ꦩꦲꦸ, *saiki*), swara in loans and names (*maaf* ꦩꦄꦥ꦳꧀,
 *bait* ꦧꦆꦠ꧀), and dirga mure for ai and au said as one syllable (*santai* ꦱꦤ꧀ꦠꦻ, *taulan*
@@ -526,7 +536,7 @@ how often each writer takes each side of each convention.
 ### Writing aksara: against the pages
 
 The words of the held-out pages in their standard spelling, against the aksara the pages write
-them in, by occurrences (10,361 words, 106,561 occurrences). Benny Lin's *ketik* is given each
+them in, by occurrences (10,348 words, 106,546 occurrences). Benny Lin's *ketik* is given each
 word in its own spelling (ê for pepet, e for taling):
 
 | | As the pages write them | Marks aside | KAJ's nc, nj, nasal aside | Every convention aside | Most common spelling, every convention aside |
@@ -550,7 +560,7 @@ the same ones. The differences are in conventions (% of the times each could be 
 | consonant doubled after layar (ꦂꦩ꧀ꦩ) | 0% | 0% | 71% | 0% | 14% | 23% |
 | root's consonant doubled before a suffix | 72% | 89% | 1% | 0% | 84% | 2% |
 | ꦃꦲ, ꦁꦔ, ꦂꦫ for h, ng, r between vowels | 18% | 13% | 0% | 0% | 15% | 1% |
-| initial vowel as swara (ꦄ, not ꦲ) | 19% | 13% | 13% | 0% | 12% | 13% |
+| initial vowel as swara (ꦄ, not ꦲ) | 19% | 16% | 16% | 0% | 12% | 13% |
 | vowel after a vowel as swara (ꦩꦄꦥ꦳꧀) | 7% | 5% | 5% | 0% | 33% | 19% |
 | murda (words with any) | 2.2% | 0% | 2.3% | 0% | 4.6% | 5.7% |
 | ai, au with dirga mure (ꦱꦤ꧀ꦠꦻ) | 8% | 4% | 4% | 0% | 50% | 38% |
@@ -577,7 +587,7 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 90.3% | 95.1% | 91.1% | 95.1% | 97.0% | 97.1% | 98.4% | 99.0% | 2.7% | 1.3% |
+| transliterasi-jawa | 90.5% | 95.6% | 91.3% | 95.6% | 97.0% | 97.1% | 98.4% | 99.0% | 2.7% | 1.2% |
 | Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
 | Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
