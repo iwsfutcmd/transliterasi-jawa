@@ -274,7 +274,8 @@ into the Latin before jv-Java-t-jv-latn makes the aksara, where:
   or more in Wikimedia text; before -aké, -aken and -ipun, which are never part of a root, any
   of theirs that Wikimedia text writes, *nyoplokaké*) and suffixes, and not capitalized
   (*Bangkalan* is a name); a bare -a or -i on a consonant is not taken off a word Robson &
-  Wibisono have whole (*antara*, not *antar-a*), nor -né after a vowel doubled (*regané*, p. 45),
+  Wibisono have whole (*antara*, not *antar-a*), nor -a after what looks like a prefix (*kalima*,
+  *kusuma*), but -i after a prefix, a nasal or an infix is (*miwiti* ꦩꦶꦮꦶꦠ꧀ꦠꦶ, though they list it), nor -né after a vowel doubled (*regané*, p. 45),
   unless only the longer is a root (*sabun-é* ꦱꦧꦸꦤ꧀ꦤꦺ, p. 32); ka- is not joined to a word
   Wikimedia text writes 20 times or more that Robson & Wibisono do not have (*kawasan*, a loan,
   not *ka-awas-an*);
@@ -301,6 +302,11 @@ double too, and the misses by kind (some, such as the n of -né after a vowel, K
 double); and the words the rules double where the texts never do. Taking the dwipurwa as a prefix
 (December 2026) brought the reduplicated misses from 24 words to 6, and the words the rules double
 where the texts never do from 39 to 41 (*wewangunan*, *sesampunipun*).
+Taking -i off a verb with a prefix that Robson & Wibisono list whole (*miwiti*, *ngalami*,
+*ngliwati*) brought the rules into agreement with the texts on 85 more words (13,600
+occurrences), with none more where the texts never double; it changes 375 words of Wikimedia
+text, a few of them wrongly (*ngabehi*, a title; *milisi*, a loan). With -a it would be wrong
+every time (*kalima*, *karana*, *kusuma*).
 
 ## Data
 
@@ -553,7 +559,7 @@ word in its own spelling (ê for pepet, e for taling):
 
 | | As the pages write them | Marks aside | KAJ's nc, nj, nasal aside | Every convention aside | Most common spelling, every convention aside |
 |---|---:|---:|---:|---:|---:|
-| transliterasi-jawa, Simplified | 84.7% | 87.3% | 88.9% | 97.3% | 94.0% of words |
+| transliterasi-jawa, Simplified | 84.8% | 87.5% | 89.0% | 97.3% | 94.0% of words |
 | transliterasi-jawa, Traditional | 76.4% | 79.4% | 80.2% | 97.3% | 93.9% |
 | Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% | 97.3% | 94.0% |
 | Benny Lin, *ketik* (its default) | 82.2% | 85.3% | 85.4% | 97.3% | 94.0% |

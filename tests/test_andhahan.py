@@ -22,6 +22,9 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("bebarengan", "bebarengngan"), ("wewatesané", "wewatessanné"),  # dwipurwa: be-bareng-an
     ("memiringi", "memiringi"),  # me- before a nasal root, not dwipurwa
     ("tetepaken", "tetepaken"),  # tetep-aken, not te-tepak-en
+    ("miwiti", "miwitti"), ("ngalami", "ngalammi"),  # nasal, root and -i, though R&W list them
+    ("kalima", "kalima"), ("kusuma", "kusuma"),  # -a after what looks like a prefix: a word
+    ("kuwali", "kuwali"),  # not ku- and -i
     ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),

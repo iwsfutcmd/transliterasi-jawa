@@ -10,9 +10,11 @@ Each miss is put in one kind, by its letters (a rough guide, not a parse):
 
 - `n of -né after a vowel`: KAJ writes it once (p. 45: *regané*); the texts often double it.
 - `before -ing`: KAJ does not double before -ing; the texts do (*salebetting*).
-- `inside a word`: the older books double a consonant in a root too (*tannah*, *mannéh*).
-- `R&W word, -a or -i`: a word Robson & Wibisono list whole, which the rules leave alone
-  (*antara*, *materi*), though it may be a prefix, a root and a suffix (*maringi*).
+- `inside a word`: the older books double a consonant in a root too (*tannah*, *mannéh*,
+  *dinna*: a word Robson & Wibisono list whole that no prefix or infix starts).
+- `R&W word, -a or -i`: a word Robson & Wibisono list whole that a prefix, a nasal or an infix
+  may start, which the rules leave alone where its root is not known (*netepi*) or the suffix
+  is -a (*kalima*, *kusuma*: loans and plain words more often than ka- or a nasal and -a).
 - `reduplicated prefix`: Ce- before a root that starts with C (*be-bareng-an*).
 - `other`: prefix stacks, sound changes, names, loans.
 
@@ -49,6 +51,9 @@ def kind(k: str, at: int, letter: str) -> str:
     if not andhahan.REST.fullmatch(rest):
         return KINDS[2]
     if k in andhahan.rw_words() and rest in ("a", "i"):
+        if not any((prefix or written != root) and sum(c in VOWELS for c in root) >= 2
+                   for prefix, root, written, *_ in andhahan.analyses(k)):
+            return KINDS[2]  # a bare root, its -a or -i its own: dina, geni
         return KINDS[3]
     if REDUPLICATED.match(k):
         return KINDS[4]

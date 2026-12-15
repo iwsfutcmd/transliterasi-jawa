@@ -289,8 +289,13 @@ def from_rules(k: str) -> Where | None:
             continue  # -ana is one suffix (KAJ pp. 67-69: resik-kana, golèk-kana, not -kan-na)
         suffix = first + second
         last = next((d for d in DIGRAPHS if root.endswith(d)), root[-1])
-        if suffix in ("a", "i") and last not in VOWELS and k in rw_words():
-            continue  # a word of its own: antara, materi
+        if suffix in ("a", "i") and last not in VOWELS and k in rw_words() and (
+                suffix == "a" or prefix in ("k", "ku") or not prefix and written == root):
+            # a word of its own: antara, materi, and with -a after what looks like a prefix
+            # (kalima, kusuma, ngulama) or -i after ka- joined or ku- (kuwali); but -i after
+            # another prefix, a nasal or an infix makes a verb, which Robson & Wibisono list
+            # as a word too (m-wiwit-i, ng-alam-i)
+            continue
         at = len(prefix) + len(written)
         out = []
         if prefix in ("pi", "pri") and root[0] in VOWELS:
