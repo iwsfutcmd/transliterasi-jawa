@@ -634,7 +634,11 @@ them); ks in a word is ka with pasangan sa murda by a Traditional
 rule (p. 141, printed 126: *peksa* ꦥꦼꦏ꧀ꦰ, but *Pak Salim* ꦥꦏ꧀ꦱꦭꦶꦩ꧀), and three Simplified
 examples write it so too (*duksina*, *suksma*, *bakso*, pp. 33, 37), though Simplified has no such
 rule and uses murda only for honour (pp. 19-20): this one writes ꦱ in Simplified, as the pages
-do in nearly every word (1,168 tokens of ks), and ꦰ in Traditional (the book's text layer gives
+do in nearly every word (1,168 tokens of ks), and ꦰ in Traditional. Simplified swaps no letter
+for another to get a conjunct's shape, and the three examples may show a font's glyph rather than
+a rule (the owner's decision, December 2026); sy is written two ways a page apart: with
+pengkal in *syair* ꦱꦾꦆꦂ and as sa murda in *syiar* ꦯꦶꦄꦂ (printed pp. 59-60), where this one
+writes the rekan ꦯ꦳ in both (the book's text layer gives
 plain sa for that glyph); *taktik dan strategi* (p. 142) writes *dan* with dha (left out); *hoaks* (p. 142) is written
 ꦲꦺꦴꦏ꧀ꦰ꧀, without its a; and some examples give the PUJL without the é the aksara write
 (*ekuivalen*, *ingangsokake*).
