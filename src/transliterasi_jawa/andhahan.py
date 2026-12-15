@@ -201,6 +201,19 @@ def loan(k: str) -> bool:
     return bool(s and not s.rw and s.total >= ROOT_COUNT)
 
 
+def word_inside(k: str, body: str) -> bool:
+    """Whether a stem of k shorter than body, before a suffix, is a word Wikimedia text writes
+    often."""
+    for first in FIRST:
+        for second in SECOND:
+            suffix = first + second
+            if suffix and k.endswith(suffix) and len(k) - len(suffix) < len(body):
+                s = spellings().get(k[: len(k) - len(suffix)])
+                if s and s.total >= ROOT_COUNT:
+                    return True
+    return False
+
+
 def analyses(k: str):
     """(prefix, the root's key, the root as written in the word, first suffix, second suffix)."""
     for first in FIRST:
@@ -212,6 +225,16 @@ def analyses(k: str):
             for prefix in PREFIXES:
                 if body.startswith(prefix):
                     yield prefix, body[len(prefix) :], body[len(prefix) :], first, second
+            for c in DIGRAPHS + tuple(body[:1]):
+                # dwipurwa, the root's first consonant and pepet: be-bareng-an, we-wates-an,
+                # te-tandhing-an. Not a nasal (me-miring-i is a nasal prefix, ne-nunggon-i
+                # one more), nor a word Robson & Wibisono have whole, nor where a shorter
+                # stem of the word is one Wikimedia text writes often (tetep-aken, not
+                # te-tepak-en).
+                if body.startswith(c + "e" + c) and c not in VOWELS \
+                        and c not in ("m", "n", "ny", "ng") \
+                        and body not in rw_words() and not word_inside(k, body):
+                    yield body[: len(c) + 1], body[len(c) + 1 :], body[len(c) + 1 :], first, second
             if body.startswith("kuw"):  # ka- before w: ku-wajib-an (KAJ p. 65)
                 yield "ku", body[2:], body[2:], first, second
             for prefix in JOINING:

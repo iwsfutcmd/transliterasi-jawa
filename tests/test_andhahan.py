@@ -19,6 +19,9 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("kambanen", "kambannen"),  # ka-amba-an-en: the -an takes amba's a (KAJ p. 52)
     ("kabangsané", "kabangsanné"),
     ("kalaksana", "kalaksana"),  # not -a alone after ka-…-an: ka-laksana
+    ("bebarengan", "bebarengngan"), ("wewatesané", "wewatessanné"),  # dwipurwa: be-bareng-an
+    ("memiringi", "memiringi"),  # me- before a nasal root, not dwipurwa
+    ("tetepaken", "tetepaken"),  # tetep-aken, not te-tepak-en
     ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),

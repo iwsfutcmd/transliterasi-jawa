@@ -267,7 +267,7 @@ a vowel (*tulisan* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *omahé* ꦲꦺꦴꦩꦃꦲꦺ),
 and -an -nnan (*tinampanan* ꦠꦶꦤꦩ꧀ꦥꦤ꧀ꦤꦤ꧀), -ana after a vowel -nnana but once with dak- and ko-
 (*tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *dakcritanana* ꦢꦏ꧀ꦕꦿꦶꦠꦤꦤ), and -aké after a vowel -kkaké (*nglintokaken*
 ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; see below); ka- joins a root's first vowel (*kapiken* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *késuken*) and
-is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
+is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); a root's first consonant and pepet before it (dwipurwa) are a prefix (*bebarengan* ꦧꦼꦧꦉꦁꦔꦤ꧀, *wewatesané*), but not m, n, ny or ng, which is more often a nasal prefix (*memiringi*), nor where a shorter stem of the word is a word Wikimedia text writes 20 times or more (*tetepaken*, not *te-tepak-en*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
 into the Latin before jv-Java-t-jv-latn makes the aksara, where:
 
 - the word is a prefix, a root of Robson & Wibisono's (two syllables or more, written 20 times
@@ -294,6 +294,13 @@ rules, and the rest take a root that is not one (*usaha* as *usah-a*). The rules
 (111 different words: *digunakkaké*, *nguwasanni*, *jamanné*, *kadohhan*), all right by them as
 far as we can tell; letting the rules write the n of -i after a prefix where the texts never do
 changes 20 more (7 words: *ngenanni*, *nduwènni*, *nekanni*).
+
+`python tools/root_misses.py [--show N] [--kind KIND]` measures how well the rules find roots:
+of the words the aksara texts write with a consonant doubled before a suffix, which the rules
+double too, and the misses by kind (some, such as the n of -né after a vowel, KAJ does not
+double); and the words the rules double where the texts never do. Taking the dwipurwa as a prefix
+(December 2026) brought the reduplicated misses from 24 words to 6, and the words the rules double
+where the texts never do from 39 to 41 (*wewangunan*, *sesampunipun*).
 
 ## Data
 
@@ -546,7 +553,7 @@ word in its own spelling (ê for pepet, e for taling):
 
 | | As the pages write them | Marks aside | KAJ's nc, nj, nasal aside | Every convention aside | Most common spelling, every convention aside |
 |---|---:|---:|---:|---:|---:|
-| transliterasi-jawa, Simplified | 84.6% | 87.3% | 88.9% | 97.3% | 94.0% of words |
+| transliterasi-jawa, Simplified | 84.7% | 87.3% | 88.9% | 97.3% | 94.0% of words |
 | transliterasi-jawa, Traditional | 76.4% | 79.4% | 80.2% | 97.3% | 93.9% |
 | Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% | 97.3% | 94.0% |
 | Benny Lin, *ketik* (its default) | 82.2% | 85.3% | 85.4% | 97.3% | 94.0% |

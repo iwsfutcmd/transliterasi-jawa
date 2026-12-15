@@ -49,7 +49,8 @@ transforms). See [README.md](README.md).
 
 - Tests: `python -m pytest`. Measurement: `python tools/evaluate.py [--show N]` (segmenter),
   `python tools/evaluate_normalize.py [--show N]` (normalizer), `python tools/evaluate_annotate.py
-  <held-out file> [--show N]` (murda and swara; the file comes from `aksara_spellings.py --held`).
+  <held-out file> [--show N]` (murda and swara; the file comes from `aksara_spellings.py --held`),
+  `python tools/root_misses.py` (how the doubling rules find roots, against the aksara texts).
 - Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
   Simplified gets their swara. Murda for names (KAJ pp. 4-5) is the owner's call in
   `data/murda.tsv` (revered: every letter; name: the first), passed to the transforms as ʺ and ʹ.
