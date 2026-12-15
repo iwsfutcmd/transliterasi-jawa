@@ -267,7 +267,7 @@ a vowel (*tulisan* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *omahé* ꦲꦺꦴꦩꦃꦲꦺ),
 and -an -nnan (*tinampanan* ꦠꦶꦤꦩ꧀ꦥꦤ꧀ꦤꦤ꧀), -ana after a vowel -nnana but once with dak- and ko-
 (*tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *dakcritanana* ꦢꦏ꧀ꦕꦿꦶꦠꦤꦤ), and -aké after a vowel -kkaké (*nglintokaken*
 ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; see below); ka- joins a root's first vowel (*kapiken* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *késuken*) and
-is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); a root's first consonant and pepet before it (dwipurwa) are a prefix (*bebarengan* ꦧꦼꦧꦉꦁꦔꦤ꧀, *wewatesané*), but not m, n, ny or ng, which is more often a nasal prefix (*memiringi*), nor where a shorter stem of the word is a word Wikimedia text writes 20 times or more (*tetepaken*, not *te-tepak-en*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
+is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); the nasal prefix may follow pa- or pe- before -an or -en (*pangadilan* ꦥꦔꦢꦶꦭ꧀ꦭꦤ꧀, *pembangunan* ꦥꦼꦩ꧀ꦧꦔꦸꦤ꧀ꦤꦤ꧀); a root's first consonant and pepet before it (dwipurwa) are a prefix (*bebarengan* ꦧꦼꦧꦉꦁꦔꦤ꧀, *wewatesané*), but not m, n, ny or ng, which is more often a nasal prefix (*memiringi*), nor where a shorter stem of the word is a word Wikimedia text writes 20 times or more (*tetepaken*, not *te-tepak-en*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
 into the Latin before jv-Java-t-jv-latn makes the aksara, where:
 
 - the word is a prefix, a root of Robson & Wibisono's (two syllables or more, written 20 times
@@ -307,6 +307,10 @@ Taking -i off a verb with a prefix that Robson & Wibisono list whole (*miwiti*, 
 occurrences), with none more where the texts never double; it changes 375 words of Wikimedia
 text, a few of them wrongly (*ngabehi*, a title; *milisi*, a loan). With -a it would be wrong
 every time (*kalima*, *karana*, *kusuma*).
+The nasal prefix after pa- or pe- before -an (*pangadilan*, *pengalaman*) brought 18 more words
+into agreement (2,900 occurrences) and changes 485 words of Wikimedia text; the rules would now
+double two that the texts never do (*pendhidhikan*, *pananggalan*), which the texts' veto keeps
+as they are.
 
 ## Data
 

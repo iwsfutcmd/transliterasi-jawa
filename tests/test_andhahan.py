@@ -25,6 +25,8 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("miwiti", "miwitti"), ("ngalami", "ngalammi"),  # nasal, root and -i, though R&W list them
     ("kalima", "kalima"), ("kusuma", "kusuma"),  # -a after what looks like a prefix: a word
     ("kuwali", "kuwali"),  # not ku- and -i
+    ("pangadilan", "pangadillan"), ("pembangunan", "pembangunnan"),  # pa-, a nasal, -an
+    ("pangadilané", "pangadillanné"),
     ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),

@@ -249,10 +249,14 @@ def analyses(k: str):
                         yield prefix[:-1], root, written, first, second
             if body[1:3] in INFIXES and body[:1] not in tuple(VOWELS):
                 yield "", body[0] + body[3:], body, first, second  # r-in-embug-ana, KAJ p. 69
-            for written, replaced in NASAL:
-                if body.startswith(written):
-                    for r in replaced:
-                        yield written, r + body[len(written) :], body[len(written) :], first, second
+            for pa in ("", "pa", "pe"):
+                # the nasal prefix, and after pa- or pe- in a noun with -an or -en
+                # (pa-ng-adil-an, pe-m-bangun-an), not alone (pangan, pamit)
+                for written, replaced in NASAL:
+                    if body.startswith(pa + written) and (first or not pa):
+                        rest = body[len(pa + written) :]
+                        for r in replaced:
+                            yield pa + written, r + rest, rest, first, second
 
 
 @cache
