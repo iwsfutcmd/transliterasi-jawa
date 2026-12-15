@@ -16,6 +16,9 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("bisaa", "bisaha"),
     ("priyayia", "priyayiha"),
     ("tawua", "tawuha"),  # a root not known: still ha (KAJ p. 44)
+    ("kambanen", "kambannen"),  # ka-amba-an-en: the -an takes amba's a (KAJ p. 52)
+    ("kabangsané", "kabangsanné"),
+    ("kalaksana", "kalaksana"),  # not -a alone after ka-…-an: ka-laksana
     ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),

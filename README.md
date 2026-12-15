@@ -267,7 +267,7 @@ a vowel (*tulisan* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *omahé* ꦲꦺꦴꦩꦃꦲꦺ),
 and -an -nnan (*tinampanan* ꦠꦶꦤꦩ꧀ꦥꦤ꧀ꦤꦤ꧀), -ana after a vowel -nnana but once with dak- and ko-
 (*tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *dakcritanana* ꦢꦏ꧀ꦕꦿꦶꦠꦤꦤ), and -aké after a vowel -kkaké (*nglintokaken*
 ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; see below); ka- joins a root's first vowel (*kapiken* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *késuken*) and
-is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
+is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
 into the Latin before jv-Java-t-jv-latn makes the aksara, where:
 
 - the word is a prefix, a root of Robson & Wibisono's (two syllables or more, written 20 times
@@ -592,7 +592,7 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 90.9% | 96.0% | 91.7% | 96.0% | 97.0% | 97.1% | 98.4% | 99.0% | 2.5% | 1.1% |
+| transliterasi-jawa | 91.1% | 96.0% | 91.9% | 96.0% | 97.2% | 97.1% | 98.4% | 99.0% | 2.4% | 1.1% |
 | Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
 | Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
@@ -601,7 +601,7 @@ root words (BAB II A) as KAJ does, conventions aside, and most misses are in the
 loans and names (BAB II B: 96.8% Simplified, 98.5% Traditional, every convention aside). There:
 
 - **Doubling before a suffix, Simplified**: this one doubles where it knows the root (above),
-  and misses *kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ (*kamban*, from *amba*, is rare) and *sapinteranéa*, where the book's ra and layar
+  and misses *sapinteranéa*, where the book's ra and layar
   (ꦱꦥꦶꦤ꧀ꦠꦼꦫꦂꦤ꧀ꦤꦺꦪ) come in the other order from this one's (ꦱꦥꦶꦤ꧀ꦠꦼꦂꦫꦤ꧀ꦤꦺꦪ, layar and ra, as
   KAJ writes an r before a suffix). For -aké after a vowel it writes kk, where KAJ mostly writes
   ha (below): six examples.

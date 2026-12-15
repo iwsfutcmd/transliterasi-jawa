@@ -12,7 +12,8 @@ vowel is -nnana (*tamba-nana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ), but -nana with dak- and
 not the n of -an and -a); -aké after a vowel is -kkaké (*nglinto-kaken* ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; most of
 KAJ's examples write ha after the k, ꦲꦤ꧀ꦢꦢꦺꦏ꧀ꦲꦏꦺ, which the texts never do and which reads back
 as a word break); ka- joins a root's first vowel (*k-apik-en* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *k-ésuk-en*) and is ku-
-before w (*ku-wajib-an* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); pi- and pri- keep a root's ha (*pi-ala* ꦥꦶꦲꦭ). The root may
+before w (*ku-wajib-an* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀) and its -an takes a
+root's last a (*k-amba-n-en* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀, *ka-bangsa-n-é*); pi- and pri- keep a root's ha (*pi-ala* ꦥꦶꦲꦭ). The root may
 carry the infix -in- or -um- (*r-in-embug-ana* ꦫꦶꦤꦼꦩ꧀ꦧꦸꦒ꧀ꦒꦤ). Traditional spelling does none of this
 (p. 124). This module writes those letters into the Latin (*nacadda*, *bisaha*), for
 jv-Java-t-jv-latn to put into aksara.
@@ -53,6 +54,7 @@ MIN_COUNT = 3     # how often the texts must write a letter for it to count
 SHARE = 1 / 3     # and the share of the word's spellings that must
 VETO_COUNT = 10   # how often the texts must write a word, never with a letter, to rule it out
 ROOT_COUNT = 20
+KE_AN_COUNT = 5  # how often Wikimedia text must write a ka-…-an word (kabangsan) not in R&W
 # What may follow a doubled consonant: KAJ's suffixes (pp. 43-51), and -an or -en before one.
 REST = re.compile(r"(?:an|en)?(?:a|e|i|ipun|aken|ake|ana|ane|ea)?")
 PREFIXES = ("dipun", "kapi", "kami", "pri", "dak", "tak", "kok", "ing", "di", "ka", "ke", "ko",
@@ -251,7 +253,10 @@ def from_rules(k: str) -> Where | None:
     for prefix, root, written, first, second in analyses(k):
         # a rare root before -aké, -aken, -ipun only where no root of the word ends in a vowel
         # (nyata-kaké, not nyatak-aké)
-        if (root not in roots() and not (second in SURE and not first and root in attested()
+        circumfix = root not in roots() and ke_an(prefix, root) and first != "an" \
+            and (first or second != "a")  # not -a alone: ka-laksana, katana
+        if (root not in roots() and not circumfix
+                and not (second in SURE and not first and root in attested()
                                          and vowel is None
                                          and sum(c in VOWELS for c in root) >= 2)) \
                 or (best and len(root) <= len(best[0])):
@@ -267,7 +272,7 @@ def from_rules(k: str) -> Where | None:
         out = []
         if prefix in ("pi", "pri") and root[0] in VOWELS:
             out.append((len(prefix), "h"))  # pi-ala, KAJ p. 40
-        if written == root:
+        if written == root and not circumfix:
             out += [(len(prefix) + i, c) for i, c in from_rules(root) or []]  # gambar-an-é
         if suffix[0] not in VOWELS and (last not in VOWELS or first):
             continue  # -né, -nipun, -ni after a vowel only: biasa-né, not bias-an-é
@@ -323,6 +328,17 @@ def from_rules(k: str) -> Where | None:
     if best is None and glide_a(k):
         best = (k[:-1], [(len(k) - 1, "h")])
     return best[1] if best else None
+
+
+def ke_an(prefix: str, root: str) -> bool:
+    """Whether `root` after ka- or ke- is a root that ends in a with -an joined to it: the
+    circumfix ka-…-an, whose -an takes a root's last a (KAJ p. 52: k-amba-n, kambanen; kedawan,
+    from dawa), so that a suffix after it doubles the n as after any closed root."""
+    if prefix not in ("ka", "ke", "k") or not root.endswith("an") or len(root) < 4 \
+            or root[-3] in VOWELS or root[:-2] + "a" not in roots():
+        return False
+    s = spellings().get(prefix + root)  # the ka-…-an word itself, written: kamban, kabangsan
+    return bool(s and (s.rw or s.total >= KE_AN_COUNT))
 
 
 def glide_a(k: str) -> bool:
