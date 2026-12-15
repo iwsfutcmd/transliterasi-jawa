@@ -27,6 +27,9 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("kuwali", "kuwali"),  # not ku- and -i
     ("pangadilan", "pangadillan"), ("pembangunan", "pembangunnan"),  # pa-, a nasal, -an
     ("pangadilané", "pangadillanné"),
+    ("sedurungé", "sedurungngé"), ("sakdurungé", "sakdurungngé"),  # se-, sak-: sa- as said
+    ("sawisé", "sawissé"), ("wongé", "wongngé"),  # uwis, uwong without the u
+    ("kawasan", "kawasan"), ("wangi", "wangi"),  # not ka-(u)was-an, (u)wang-i
     ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),

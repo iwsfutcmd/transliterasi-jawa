@@ -57,8 +57,8 @@ ROOT_COUNT = 20
 KE_AN_COUNT = 5  # how often Wikimedia text must write a ka-…-an word (kabangsan) not in R&W
 # What may follow a doubled consonant: KAJ's suffixes (pp. 43-51), and -an or -en before one.
 REST = re.compile(r"(?:an|en)?(?:a|e|i|ipun|aken|ake|ana|ane|ea)?")
-PREFIXES = ("dipun", "kapi", "kami", "pri", "dak", "tak", "kok", "ing", "di", "ka", "ke", "ko",
-            "sa", "pa", "pi", "a", "")
+PREFIXES = ("dipun", "kapi", "kami", "pri", "dak", "tak", "kok", "ing", "sak", "di", "ka", "ke",
+            "ko", "sa", "se", "pa", "pi", "a", "")  # sak-, se-: sa- as said (sakdurungé, sedurungé)
 # The prefixes of the person who acts (dak-, ko-): KAJ writes -ana after a vowel once with them
 # (p. 68: dakcritanana; p. 69: kotampanana), twice without (tambanana, nyaponana).
 PERSON = ("dak", "tak", "kok", "ko")
@@ -201,6 +201,16 @@ def loan(k: str) -> bool:
     return bool(s and not s.rw and s.total >= ROOT_COUNT)
 
 
+def short_u(written: str, first: str, second: str) -> bool:
+    """Whether written is a root that starts with uw said without its u (uwis: wis, sawisé;
+    uwong: wong, wongé), before -é or -ipun: where the short form is itself a word of Robson &
+    Wibisono's that Wikimedia text writes often (not wal-é, kawasan, wangi)."""
+    if first or second not in ("e", "ipun") or not written.startswith("w"):
+        return False
+    s = spellings().get(written)
+    return bool(s and s.rw and s.total >= ROOT_COUNT)
+
+
 def word_inside(k: str, body: str) -> bool:
     """Whether a stem of k shorter than body, before a suffix, is a word Wikimedia text writes
     often."""
@@ -224,7 +234,10 @@ def analyses(k: str):
             body = k[: len(k) - len(suffix)]
             for prefix in PREFIXES:
                 if body.startswith(prefix):
-                    yield prefix, body[len(prefix) :], body[len(prefix) :], first, second
+                    written = body[len(prefix) :]
+                    yield prefix, written, written, first, second
+                    if short_u(written, first, second):
+                        yield prefix, "u" + written, written, first, second
             for c in DIGRAPHS + tuple(body[:1]):
                 # dwipurwa, the root's first consonant and pepet: be-bareng-an, we-wates-an,
                 # te-tandhing-an. Not a nasal (me-miring-i is a nasal prefix, ne-nunggon-i

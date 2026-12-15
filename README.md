@@ -267,7 +267,7 @@ a vowel (*tulisan* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *omahé* ꦲꦺꦴꦩꦃꦲꦺ),
 and -an -nnan (*tinampanan* ꦠꦶꦤꦩ꧀ꦥꦤ꧀ꦤꦤ꧀), -ana after a vowel -nnana but once with dak- and ko-
 (*tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *dakcritanana* ꦢꦏ꧀ꦕꦿꦶꦠꦤꦤ), and -aké after a vowel -kkaké (*nglintokaken*
 ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; see below); ka- joins a root's first vowel (*kapiken* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *késuken*) and
-is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); the nasal prefix may follow pa- or pe- before -an or -en (*pangadilan* ꦥꦔꦢꦶꦭ꧀ꦭꦤ꧀, *pembangunan* ꦥꦼꦩ꧀ꦧꦔꦸꦤ꧀ꦤꦤ꧀); a root's first consonant and pepet before it (dwipurwa) are a prefix (*bebarengan* ꦧꦼꦧꦉꦁꦔꦤ꧀, *wewatesané*), but not m, n, ny or ng, which is more often a nasal prefix (*memiringi*), nor where a shorter stem of the word is a word Wikimedia text writes 20 times or more (*tetepaken*, not *te-tepak-en*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
+is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); sa- is also written as said, se- and sak- (*sedurungé*, *sakdurungé* ꦱꦏ꧀ꦢꦸꦫꦸꦁꦔꦺ); a root that starts with uw may lose its u before -é or -ipun where the short form is a word of Robson & Wibisono's that Wikimedia text writes 20 times or more (*sawisé* ꦱꦮꦶꦱ꧀ꦱꦺ from *uwis*, *wongé* ꦮꦺꦴꦁꦔꦺ; not *kawasan*, *wangi*); the nasal prefix may follow pa- or pe- before -an or -en (*pangadilan* ꦥꦔꦢꦶꦭ꧀ꦭꦤ꧀, *pembangunan* ꦥꦼꦩ꧀ꦧꦔꦸꦤ꧀ꦤꦤ꧀); a root's first consonant and pepet before it (dwipurwa) are a prefix (*bebarengan* ꦧꦼꦧꦉꦁꦔꦤ꧀, *wewatesané*), but not m, n, ny or ng, which is more often a nasal prefix (*memiringi*), nor where a shorter stem of the word is a word Wikimedia text writes 20 times or more (*tetepaken*, not *te-tepak-en*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
 into the Latin before jv-Java-t-jv-latn makes the aksara, where:
 
 - the word is a prefix, a root of Robson & Wibisono's (two syllables or more, written 20 times
@@ -311,6 +311,10 @@ The nasal prefix after pa- or pe- before -an (*pangadilan*, *pengalaman*) brough
 into agreement (2,900 occurrences) and changes 485 words of Wikimedia text; the rules would now
 double two that the texts never do (*pendhidhikan*, *pananggalan*), which the texts' veto keeps
 as they are.
+se-, sak- and the u of *uwis* (*sawisé*, *sakdurungé*, *wongé*) brought 13 more words into
+agreement (11,900 occurrences: *sawisé* alone is 9,500) and change 185 words of Wikimedia text,
+a few wrongly (*selapura*, a name; *seketika*, a loan); the rules would double two more the texts
+never do (*sakjerone*, *saktekane*), which the veto keeps as they are.
 
 ## Data
 
@@ -563,7 +567,7 @@ word in its own spelling (ê for pepet, e for taling):
 
 | | As the pages write them | Marks aside | KAJ's nc, nj, nasal aside | Every convention aside | Most common spelling, every convention aside |
 |---|---:|---:|---:|---:|---:|
-| transliterasi-jawa, Simplified | 84.8% | 87.5% | 89.0% | 97.3% | 94.0% of words |
+| transliterasi-jawa, Simplified | 85.0% | 87.7% | 89.3% | 97.3% | 94.0% of words |
 | transliterasi-jawa, Traditional | 76.4% | 79.4% | 80.2% | 97.3% | 93.9% |
 | Benny Lin, *kopas* | 82.1% | 85.2% | 85.3% | 97.3% | 94.0% |
 | Benny Lin, *ketik* (its default) | 82.2% | 85.3% | 85.4% | 97.3% | 94.0% |
