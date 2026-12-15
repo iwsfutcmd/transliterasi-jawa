@@ -32,7 +32,9 @@ Where a word's suffixes are, two sources say:
   (*di-hakon-i*); and where they write a word 10 times or more
   and never so, the rules' letter is not written (*sarana*, *kayata*, *wacana*; and a few that
   are suffixes, *kebon-é*, *kecamat-an*, but not written so in the texts). Many of the texts do
-  not double at all, so that most do not is no sign.
+  not double at all, so that most do not is no sign. They cannot rule out the n of -i after a
+  prefix, which the rules write whether the root ends in a vowel or in n (*di-tampa-ni*,
+  *di-tampan-i*: ꦢꦶꦠꦩ꧀ꦥꦤ꧀ꦤꦶ); a root that is itself a nasal form counts as having one (*nampa*).
 """
 
 from __future__ import annotations
@@ -269,8 +271,10 @@ def from_rules(k: str) -> Where | None:
             out += [(len(prefix) + i, c) for i, c in from_rules(root) or []]  # gambar-an-é
         if suffix[0] not in VOWELS and (last not in VOWELS or first):
             continue  # -né, -nipun, -ni after a vowel only: biasa-né, not bias-an-é
-        if suffix == "ni" and prefix:
-            out.append((at + 1, "n"))  # -i after a vowel, with a prefix: nyuka-nni (KAJ p. 46)
+        if suffix == "ni" and (prefix or nasal_form(root)):
+            # -i after a vowel, with a prefix: nyuka-nni (KAJ p. 46); a root that is itself a
+            # nasal form counts (nampa, n-tampa: nampanni)
+            out.append((at + 1, "n"))
         if last not in VOWELS and suffix[0] in VOWELS:
             out.append((at, last))  # nacad-a
         elif last in VOWELS and suffix == "a":
@@ -319,11 +323,29 @@ def from_rules(k: str) -> Where | None:
     return best[1] if best else None
 
 
+def nasal_form(r: str) -> bool:
+    """Whether the word `r` is a root with the nasal prefix: *nampa* (n-tampa), *mangan*."""
+    return any(r.startswith(w) and x + r[len(w) :] in roots() for w, rs in NASAL for x in rs)
+
+
+def prefixed_ni(k: str) -> bool:
+    """Whether the word is a prefix, a known root and -i, the n before it written twice whatever
+    the root (KAJ p. 46: di-tampa-ni and di-tampan-i are both ditampanni)."""
+    for prefix, root, written, first, second in analyses(k):
+        if first or root not in roots() or not (prefix or nasal_form(root)):
+            continue
+        if (second == "ni" and root[-1] in VOWELS) or (second == "i" and root.endswith("n")):
+            return True
+    return False
+
+
 def where(k: str, rules: bool = True) -> Where:
     """The letters Simplified aksara add to the word `k` at its suffixes; `rules`: from the
     rules too, not only the texts."""
     ruled = from_rules(k) if rules else None
-    out = {w for w in ruled or [] if allowed(k, *w) and not ruled_out(k, w)}
+    # The texts cannot rule out the n of -i after a prefix: the rules write it for either root.
+    out = {w for w in ruled or [] if allowed(k, *w) and (not ruled_out(k, w) or (
+        w == (len(k) - 1, "n") and k.endswith("ni") and prefixed_ni(k)))}
     # The texts add letters where the rules find no root and suffixes (dhèwèk-é), and a ha or
     # glide between vowels (di-hakon-i); where the rules do, theirs stand (biasa-né, which some
     # texts double as bias-an-é).

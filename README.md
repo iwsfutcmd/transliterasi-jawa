@@ -121,7 +121,11 @@ weighs the spellings the sources give it:
   the plain spelling is over three times commoner, which a pepet word's is. Accents the writer
   gave are kept where Wikimedia text writes that spelling three times or more, or Robson &
   Wibisono list it: the sources give accents to a word that has none, not new ones to a word that
-  has them (*akéh* stays, though *akèh* is commoner; so do *gèdhèg* and *biasané*).
+  has them (*akéh* stays, though *akèh* is commoner; so do *gèdhèg* and *biasané*). On a word
+  neither Robson & Wibisono nor its root's entry has, a loan, the writer's é and è are kept
+  where the sources only lack them (*néutron*, which they write *neutron*); where the dictionary
+  has the word, its pepet stands (*disébabaké* → *disebabaké*). Where two spellings have no
+  counts at all, the word stays as written (*dhedher* and *dhèdhèr* are both Robson & Wibisono's).
 - **Anything else** stays as written, with *ê ĕ ə* as *e* and *å* as *a*.
 
 `python tools/evaluate_normalize.py` spells the held-out Wikipedia sentences the ways people
@@ -250,7 +254,11 @@ into the Latin before jv-Java-t-jv-latn makes the aksara, where:
   not *ka-awas-an*);
 - or, for a word the rules cannot take apart, the aksara texts write the letter in a third of
   their spellings or more, after a known word of two syllables or more (*dhèwèké* ꦝꦺꦮꦺꦏ꧀ꦏꦺ);
-- and not where the texts write the word 10 times or more and never so (*sarana*, *kayata*).
+- and not where the texts write the word 10 times or more and never so (*sarana*, *kayata*),
+  except the n of -i after a prefix, which the rules write whether the root ends in a vowel or
+  in n (*di-tampa-ni*, *di-tampan-i*: ꦢꦶꦠꦩ꧀ꦥꦤ꧀ꦤꦶ, KAJ p. 46), so that the texts' spelling says
+  nothing of the root; a root that is itself a nasal form counts as prefixed (*nampa*:
+  *nampanni*).
 
 The texts alone cannot decide: many of them double nothing (*ukuran*: 9 doubled, 28 not), so
 that most do not is no sign. The rules change 1,709 of the 26,857 words of the evaluation
@@ -258,7 +266,8 @@ sentences (798 different words); of 100 of these drawn at random, about 98 are r
 rules, and the rest take a root that is not one (*usaha* as *usah-a*). The rules for -an, -i and
 -aké after a vowel, ka- and ku-, and rare roots before -aké (December 2026) change 203 more
 (111 different words: *digunakkaké*, *nguwasanni*, *jamanné*, *kadohhan*), all right by them as
-far as we can tell.
+far as we can tell; letting the rules write the n of -i after a prefix where the texts never do
+changes 20 more (7 words: *ngenanni*, *nduwènni*, *nekanni*).
 
 ## Data
 
@@ -528,7 +537,7 @@ the same ones. The differences are in conventions (% of the times each could be 
 | initial nasal cluster with ha (ꦲꦩ꧀ꦧ) | 0% | 100% | 100% | 0% | 100% | 100% |
 | ng, h closing before a consonant as ꦁ, ꦃ | 98% | 100% | 0-6% | 98% | 100% | 6-25% |
 | consonant doubled after layar (ꦂꦩ꧀ꦩ) | 0% | 0% | 71% | 0% | 14% | 23% |
-| root's consonant doubled before a suffix | 72% | 88% | 1% | 0% | 84% | 2% |
+| root's consonant doubled before a suffix | 72% | 89% | 1% | 0% | 84% | 2% |
 | ꦃꦲ, ꦁꦔ, ꦂꦫ for h, ng, r between vowels | 18% | 13% | 0% | 0% | 15% | 1% |
 | initial vowel as swara (ꦄ, not ꦲ) | 19% | 13% | 13% | 0% | 12% | 13% |
 | vowel after a vowel as swara (ꦩꦄꦥ꦳꧀) | 7% | 5% | 5% | 0% | 33% | 19% |
@@ -557,7 +566,7 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 89.7% | 94.7% | 90.5% | 94.7% | 96.4% | 96.4% | 98.0% | 98.7% | 2.9% | 1.5% |
+| transliterasi-jawa | 90.3% | 94.8% | 91.1% | 94.8% | 97.0% | 96.6% | 98.4% | 99.0% | 2.7% | 1.4% |
 | Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
 | Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
@@ -566,8 +575,7 @@ root words (BAB II A) as KAJ does, conventions aside, and most misses are in the
 loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention aside). There:
 
 - **Doubling before a suffix, Simplified**: this one doubles where it knows the root (above),
-  and misses *kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ (*kamban*, from *amba*, is rare), *ditampani* ꦢꦶꦠꦩ꧀ꦥꦤ꧀ꦤꦶ (the
-  texts write it ten times, never so) and *sapinteranéa*, where the book's ra and layar
+  and misses *kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ (*kamban*, from *amba*, is rare) and *sapinteranéa*, where the book's ra and layar
   (ꦱꦥꦶꦤ꧀ꦠꦼꦫꦂꦤ꧀ꦤꦺꦪ) come in the other order from this one's (ꦱꦥꦶꦤ꧀ꦠꦼꦂꦫꦤ꧀ꦤꦺꦪ, layar and ra, as
   KAJ writes an r before a suffix). For -aké after a vowel it writes kk, where KAJ mostly writes
   ha (below): six examples.
@@ -580,8 +588,9 @@ loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention
   *jauh*, *saos*, *Zaénal* and swara in *maaf*, *taat*, *safaat*, *bait*, *soal*: by sound, it
   seems, not by origin. After o, i and u this one writes the glide (*soal* ꦱꦺꦴꦮꦭ꧀, *akuarium*),
   where KAJ writes swara in a few loans.
-- **éu**: *néutron* comes out with pepet (ꦤꦼꦈ…, ꦤꦼꦴ… in Traditional), not KAJ's taling and u
-  (ꦤꦺꦈꦠꦿꦺꦴꦤ꧀).
+- **éu**: *néutron* keeps the é it is written with (the normalizer keeps a writer's accent on a
+  word Robson & Wibisono do not have), so Simplified writes KAJ's ꦤꦺꦈꦠꦿꦺꦴꦤ꧀; Traditional writes a
+  ya glide after it (ꦤꦺꦪꦸ…).
 
 The book contradicts itself in places, and its PUJL and its aksara do not always agree. Such
 examples are scored as printed, except the two noted: the k of -aké after a vowel (-kaké) is

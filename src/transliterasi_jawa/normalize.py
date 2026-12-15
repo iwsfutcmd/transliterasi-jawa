@@ -60,7 +60,9 @@ class Spellings:
         forms = {w: n for w, n in self.counts.items() if PUJL.fullmatch(w)}
         plain = next((w for w in forms if not any(c in w for c in "éè")), None)
         accented = max((w for w in forms if w != plain), key=forms.get, default=None)
-        if accented and forms[accented] >= ACCENT_SHARE * forms.get(plain, 0):
+        # With no counts at all (two words of Robson & Wibisono's, dhedher and dhèdhèr), the
+        # plain one, as the writer wrote it, stands.
+        if accented and forms[accented] and forms[accented] >= ACCENT_SHARE * forms.get(plain, 0):
             return accented
         if plain and forms[plain]:
             return plain
@@ -210,7 +212,8 @@ class Normalizer:
         # (akéh, not akèh; biasané, not biasane).
         own, s = folded.lower(), self.forms.get(k)
         if new_k == k and s and re.search("[éè]", own) and PUJL.fullmatch(own) and (
-                own in s.rw or s.counts.get(own, 0) >= ATTESTED):
+                own in s.rw or s.counts.get(own, 0) >= ATTESTED
+                or (adds_accents(own, spelled) and not native(k))):
             spelled = own
         if "-" in spelled or "'" in spelled and "'" not in written:
             spelled = folded.lower() if new_k == k else new_k
@@ -242,6 +245,23 @@ class Normalizer:
             pieces += [text[at:start], change.normal]
             at = end
         return "".join(pieces) + text[at:]
+
+
+def native(k: str) -> bool:
+    """Whether Robson & Wibisono have the word, or the root of it (*disebabaké*: *sebab*)."""
+    from transliterasi_jawa import andhahan  # it reads the spellings here
+
+    return k in andhahan.rw_words() or any(
+        root in andhahan.rw_words() for _, root, *_ in andhahan.analyses(k))
+
+
+def adds_accents(own: str, spelled: str) -> bool:
+    """Whether the writer's spelling only adds é or è to the standard one. Where neither the
+    word nor its root is Robson & Wibisono's (a loan: the sources know *neutron*, the writer
+    wrote *néutron*), an accent given is not taken away; where one is, the dictionary's pepet
+    stands (*disébabaké*, *Bélanda*: the writer's accent is a slip)."""
+    return len(own) == len(spelled) and all(
+        a == b or (b == "e" and a in "éè") for a, b in zip(own, spelled))
 
 
 def parts(word: str, start: int):

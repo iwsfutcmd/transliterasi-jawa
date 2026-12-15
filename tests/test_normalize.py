@@ -83,3 +83,18 @@ def test_written_accents_are_kept_where_attested():
     # but a word without them still takes the commonest spelling's
     assert normalize("dheweke") == "dh\u00e8w\u00e8k\u00e9"
     assert normalize("gedheg") == "gedh\u00e8g"
+
+
+def test_written_accents_on_a_loan_are_kept():
+    # the sources write only neutron; the writer's é says more, and is not taken away (KAJ p. 61)
+    assert normalize("néutron") == "néutron"
+    assert normalize("Néutron") == "Néutron"
+    # but where Robson & Wibisono have the word or its root, their pepet stands
+    assert normalize("disébabaké") == "disebabaké"
+    assert normalize("célukan") == "celukan"
+
+
+def test_no_counts_leave_the_word_as_written():
+    # Robson & Wibisono have dhedher and dhèdhèr, Wikimedia neither: as written (KAJ p. 40)
+    assert normalize("dhedher") == "dhedher"
+    assert normalize("dhèdhèr") == "dhèdhèr"

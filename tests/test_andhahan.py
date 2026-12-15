@@ -35,6 +35,10 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("tampanen", "tampanen"),
     # -i after a vowel, with a prefix (KAJ p. 61)
     ("nyukani", "nyukanni"),
+    ("ditampani", "ditampanni"),  # the texts never double it: no sign against KAJ p. 46
+    ("nampani", "nampanni"),  # nampa is n-tampa
+    ("ngenani", "ngenanni"),
+    ("ngawini", "ngawinni"),
     # -an-é-a (KAJ p. 60)
     ("sacilikanéa", "sacilikkannéa"),
     # ku- before w, and ka- joined with a root's first vowel (KAJ pp. 65-67)
