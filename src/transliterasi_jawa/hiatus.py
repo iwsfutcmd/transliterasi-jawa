@@ -19,9 +19,10 @@ for the words on a list, and swara or dirga mure for the rest:
   the Indonesian rule, at the end of the word or before a consonant and a vowel (*santai*,
   *trailer*, *taulan*), and swara before a final consonant (*ba-it*, *ka-in*).
 
-Only a vowel after a is chosen here, and not after a word's first a, which is the initial
-vowel's (*audio*): after i, é and e the transforms write a ya glide, after u and o a wa glide
-(*sosial*, *kualitas*), as KAJ mostly does.
+Only a vowel after a is chosen here: after i, é and e the transforms write a ya glide, after u
+and o a wa glide (*sosial*, *kualitas*), as KAJ mostly does. After a word's first a, only i and
+u, which take the swara ꦍ and ꦎꦴ by the same rules (KAJ p. 7: *Airlangga*, *aurat*); the first a
+itself is the initial vowel's (`annotate.py`).
 
 The reader (`aksara_segment.py`) keeps such a swara inside its word: it puts U+2060 before a
 swara inside a word it finds, and before one after a vowel in a run it finds no word in.
@@ -120,8 +121,10 @@ def default(k: str, at: int) -> str:
 
 def choices(k: str) -> list[tuple[int, str]]:
     """For each vowel after a in the word `k`: where the a is, and ha, swara or dirga."""
-    # not a word's first a: a vowel that starts a word is the initial-vowel rule's (annotate.py)
-    found = [i for i in range(1, len(k) - 1) if k[i] == "a" and k[i + 1] in VOWELS]
+    # A word's first a too, before i or u: ai and au at the start of a word take the dirga
+    # swara, ꦍ and ꦎꦴ, as inside one (KAJ p. 22, printed 7: Airlangga ꦍꦂꦭꦁꦒ, aurat ꦎꦴꦫꦠ꧀).
+    found = [i for i in range(len(k) - 1) if k[i] == "a" and k[i + 1] in VOWELS
+             and (i or k[1] in "iu")]
     if not found:
         return []
     kind = known_kind(k)
@@ -177,6 +180,9 @@ def respell(word: str, simplified: bool = False) -> str:
     """The word with the letters that ask for its ha, swara and dirga mure, and in Simplified the
     letters it adds at its suffixes (`andhahan`): *bait* → *baˆit*, *santai* → *santꜽ*."""
     ours = edits(word)
-    theirs = andhahan.edits(word) if simplified else []
+    k = key(word)
+    # Traditional does not mark a suffix, but writes ha for -a after a glide (tawu-a ꦠꦮꦸꦲ)
+    theirs = andhahan.edits(word) if simplified else (
+        [(len(k) - 1, "h", 0)] if andhahan.glide_a(k) and not word[:1].isupper() else [])
     taken = {i for i, _, _ in theirs}
     return apply(word, theirs + [e for e in ours if e[0] not in taken and e[0] + 1 not in taken])

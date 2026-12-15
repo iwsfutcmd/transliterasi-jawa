@@ -175,7 +175,13 @@ to last: the owner's decisions (`data/hiatus.tsv`); the aksara texts, for a word
 or more (a name they write with ha keeps it in both systems, the owner's choice: *Israél*
 ꦆꦱꦿꦲꦺꦭ꧀); Robson & Wibisono's words; and a derived word's root, with ha where an affix meets it
 (*ka-anggep* ꦏꦲꦁꦒꦼꦥ꧀). Dirga mure follows the Indonesian syllable rule: ai and au at the end of a
-word or before a consonant and a vowel. Reading aksara, the segmenter keeps a swara inside the word
+word or before a consonant and a vowel. At the start of a word, ai and au are the swara ꦍ and
+ꦎꦴ by the same rules (KAJ p. 7: *Airlangga* ꦍꦂꦭꦁꦒ, *aurat* ꦎꦴꦫꦠ꧀, after a pangkon its pasangan:
+*tutup aurat* ꦠꦸꦠꦸꦥ꧀ꦎꦴꦫꦠ꧀); a word on the list keeps ha (*aub*). A long vowel written twice at
+the start of a word, lowercase, is the swara dirga (*aakara* ꦄꦴꦏꦫ, *iiswara* ꦇꦱ꧀ꦮꦫ: the
+transforms); a capitalized one is a name of two syllables (*Aan*). After a syllable that has the
+ya or wa glide already, -a takes ha in both systems, the root known or not (KAJ p. 105: *tawua*
+ꦠꦮꦸꦲ, *nyuwowoa*; *mlebua* ꦩ꧀ꦭꦼꦧꦸꦮ has the glide). Reading aksara, the segmenter keeps a swara inside the word
 it is in: one in a word it knows, or after a vowel where it knows no word (a space would as likely
 be false: *maérah*), and starts a word at one after pangkon, cecak, layar or wignyan (*kèn Arok*).
 
@@ -566,7 +572,7 @@ one: ꦏꦸꦭꦏ꧀ꦏ꧀ꦭꦥ, where this one writes ZWNJ to keep the pangkon
 
 | | Exact, S | T | Joiners aside, S | T | Marks aside, S | T | Every convention aside, S | T | CER, S | T |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| transliterasi-jawa | 90.3% | 94.8% | 91.1% | 94.8% | 97.0% | 96.6% | 98.4% | 99.0% | 2.7% | 1.4% |
+| transliterasi-jawa | 90.3% | 95.1% | 91.1% | 95.1% | 97.0% | 97.1% | 98.4% | 99.0% | 2.7% | 1.3% |
 | Benny Lin, *kopas* | 71.7% | 77.5% | 71.7% | 77.5% | 78.2% | 87.2% | 97.2% | 96.4% | 8.8% | 5.9% |
 | Benny Lin, *ketik* | 72.1% | 78.5% | 72.1% | 78.5% | 78.6% | 88.2% | 97.6% | 97.6% | 8.7% | 5.7% |
 
@@ -589,8 +595,8 @@ loans and names (BAB II B: 96.0% Simplified, 98.0% Traditional, every convention
   seems, not by origin. After o, i and u this one writes the glide (*soal* ꦱꦺꦴꦮꦭ꧀, *akuarium*),
   where KAJ writes swara in a few loans.
 - **éu**: *néutron* keeps the é it is written with (the normalizer keeps a writer's accent on a
-  word Robson & Wibisono do not have), so Simplified writes KAJ's ꦤꦺꦈꦠꦿꦺꦴꦤ꧀; Traditional writes a
-  ya glide after it (ꦤꦺꦪꦸ…).
+  word Robson & Wibisono do not have), and both systems write KAJ's swara u after it
+  (ꦤꦺꦈꦠꦿꦺꦴꦤ꧀).
 
 The book contradicts itself in places, and its PUJL and its aksara do not always agree. Such
 examples are scored as printed, except the two noted: the k of -aké after a vowel (-kaké) is

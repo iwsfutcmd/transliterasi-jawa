@@ -15,6 +15,8 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     # -a after a vowel: ha after a, and after a syllable that already has the glide
     ("bisaa", "bisaha"),
     ("priyayia", "priyayiha"),
+    ("tawua", "tawuha"),  # a root not known: still ha (KAJ p. 44)
+    ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),
     # -ana is one suffix: the root's consonant twice, not the n too (KAJ pp. 67-69),

@@ -320,7 +320,17 @@ def from_rules(k: str) -> Where | None:
                       root[:-1] + "i" if root.endswith("e") else root}:
                 if r in roots() and r[-1] in VOWELS and (best is None or len(r) > len(best[0])):
                     best = (r, [(len(k) - 1, "n")])
+    if best is None and glide_a(k):
+        best = (k[:-1], [(len(k) - 1, "h")])
     return best[1] if best else None
+
+
+def glide_a(k: str) -> bool:
+    """Whether the word ends in -a after a vowel whose syllable has the glide already: ha there,
+    in both systems, whether or not the root is known (KAJ p. 105: tawu-a ꦠꦮꦸꦲ, nyuwowo-a
+    ꦚꦸꦮꦺꦴꦮꦺꦴꦲ, but mlebu-a ꦩ꧀ꦭꦼꦧꦸꦮ; p. 44: priyayi-a ꦥꦿꦶꦪꦪꦶꦲ); no root ends so."""
+    return bool(re.search(r"(?:w[uo]|y[iée])a$", k)) and len(k) >= 5 \
+        and sum(c in VOWELS for c in k[:-1]) >= 2
 
 
 def nasal_form(r: str) -> bool:

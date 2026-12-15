@@ -23,8 +23,10 @@ from transliterasi_jawa import hiatus, latin_to_aksara, transliterate
     # names as the texts write them: with swara, or with ha in both systems
     ("Paulus", "Paˆulus"),
     ("Israél", "Israél"),
-    # a word's first vowel is not a hiatus
-    ("audio", "audio"),
+    # ai and au starting a word: the dirga swara, unless a list knows the word (KAJ p. 7)
+    ("audio", "ꜷdio"),
+    ("aurat", "ꜷrat"),
+    ("aib", "aib"),
 ])
 def test_respell(word, expected):
     assert hiatus.respell(word) == expected
@@ -36,6 +38,14 @@ def test_respell(word, expected):
     ("santai", "ꦱꦤ꧀ꦠꦻ"),
     ("taulan", "ꦠꦻꦴꦭꦤ꧀"),
     ("mau", "ꦩꦲꦸ"),
+    ("tutup aurat", "ꦠꦸꦠꦸꦥ꧀ꦎꦴꦫꦠ꧀"),
+    ("aula", "ꦎꦴꦭ"),
+    ("aakara", "ꦄꦴꦏꦫ"),
+    ("iiswara", "ꦇꦱ꧀ꦮꦫ"),
+    # -a after a glide: ha in both systems (KAJ p. 105), the glide elsewhere
+    ("tawua", "ꦠꦮꦸꦲ"),
+    ("nyuwowoa", "ꦚꦸꦮꦺꦴꦮꦺꦴꦲ"),
+    ("mlebua", "ꦩ꧀ꦭꦼꦧꦸꦮ"),
 ])
 @pytest.mark.parametrize("traditional", [False, True])
 def test_aksara(latin, aksara, traditional):
