@@ -169,7 +169,15 @@ def from_texts(k: str) -> Where:
 
 
 def ruled_out(k: str, where: tuple[int, str]) -> bool:
-    """Whether the texts write the word often, and never with this letter."""
+    """Whether the texts write the word often, and never with this letter, where the rules'
+    parse is weakest: a lone -a or -i, after no prefix or a nasal one (kayata, karasa, materi:
+    words of their own more likely than kayat-a). Elsewhere KAJ's rule stands, whatever the
+    texts do (ke-camat-an, di-tepung-i, katresnan-é)."""
+    at, _ = where
+    if k[at:] not in ("a", "i") or any(
+            prefix and prefix not in dict(NASAL) and len(prefix) + len(written) == at
+            and root in roots() for prefix, root, written, *_ in analyses(k)):
+        return False
     total, letters = texts().get(k, (0, Counter()))
     return total >= VETO_COUNT and not letters[where]
 
@@ -300,6 +308,13 @@ def from_rules(k: str) -> Where | None:
                                          and vowel is None
                                          and sum(c in VOWELS for c in root) >= 2)) \
                 or (best and len(root) <= len(best[0])):
+            continue
+        if not first and second in ("e", "ipun") and root.endswith("n") and not circumfix \
+                and root[:-1] in roots() and root[-2] in VOWELS \
+                and spellings()[root[:-1]].total > spellings()[root].total:
+            # -né after a root that ends in a vowel, its n written once (KAJ p. 45), where both
+            # are roots and that one is the commoner word (sa-jero-né, sa-teka-né, not
+            # sa-jeron-é; but mudun-é, sa-taun-é, pa-mangan-é; sabun-é, p. 32)
             continue
         if (first == "an" and second == "a") or (
                 not first and second == "a" and root.endswith("an") and root[:-2] in roots()):

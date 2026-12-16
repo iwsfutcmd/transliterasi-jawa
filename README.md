@@ -276,13 +276,17 @@ into the Latin before jv-Java-t-jv-latn makes the aksara, where:
   (*Bangkalan* is a name); a bare -a or -i on a consonant is not taken off a word Robson &
   Wibisono have whole (*antara*, not *antar-a*), nor -a after what looks like a prefix (*kalima*,
   *kusuma*), but -i after a prefix, a nasal or an infix is (*miwiti* ꦩꦶꦮꦶꦠ꧀ꦠꦶ, though they list it), nor -né after a vowel doubled (*regané*, p. 45),
-  unless only the longer is a root (*sabun-é* ꦱꦧꦸꦤ꧀ꦤꦺ, p. 32); ka- is not joined to a word
+  unless only the longer is a root (*sabun-é* ꦱꦧꦸꦤ꧀ꦤꦺ, p. 32) or, where both are, the longer is the
+  commoner word in Wikimedia text (*sa-jero-né*, *kekaroné*, but *mudun-é* ꦩꦸꦢꦸꦤ꧀ꦤꦺ, *pamangan-é*); ka- is not joined to a word
   Wikimedia text writes 20 times or more that Robson & Wibisono do not have (*kawasan*, a loan,
   not *ka-awas-an*);
 - or, for a word the rules cannot take apart, the aksara texts write the letter in a third of
   their spellings or more, after a known word of two syllables or more (*dhèwèké* ꦝꦺꦮꦺꦏ꧀ꦏꦺ);
-- and not where the texts write the word 10 times or more and never so (*sarana*, *kayata*),
-  except the n of -i after a prefix, which the rules write whether the root ends in a vowel or
+- and, for a lone -a or -i after no prefix or a nasal one, where the rules' parse is weakest,
+  not where the texts write the word 10 times or more and never so (*kayata*, *karasa*, *materi*:
+  words of their own, not *kayat-a*); elsewhere KAJ's rule stands whatever the texts do, which
+  have their typos and habits (*kecamatan* ꦏꦼꦕꦩꦠ꧀ꦠꦤ꧀, *ditepungi*, *katresnané*; the owner's choice,
+  December 2026). The texts cannot rule out the n of -i after a prefix either, which the rules write whether the root ends in a vowel or
   in n (*di-tampa-ni*, *di-tampan-i*: ꦢꦶꦠꦩ꧀ꦥꦤ꧀ꦤꦶ, KAJ p. 46), so that the texts' spelling says
   nothing of the root; a root that is itself a nasal form counts as prefixed (*nampa*:
   *nampanni*).
@@ -309,12 +313,16 @@ text, a few of them wrongly (*ngabehi*, a title; *milisi*, a loan). With -a it w
 every time (*kalima*, *karana*, *kusuma*).
 The nasal prefix after pa- or pe- before -an (*pangadilan*, *pengalaman*) brought 18 more words
 into agreement (2,900 occurrences) and changes 485 words of Wikimedia text; the rules would now
-double two that the texts never do (*pendhidhikan*, *pananggalan*), which the texts' veto keeps
-as they are.
+double two that the texts never do (*pendhidhikan*, *pananggalan*).
 se-, sak- and the u of *uwis* (*sawisé*, *sakdurungé*, *wongé*) brought 13 more words into
 agreement (11,900 occurrences: *sawisé* alone is 9,500) and change 185 words of Wikimedia text,
 a few wrongly (*selapura*, a name; *seketika*, a loan); the rules would double two more the texts
-never do (*sakjerone*, *saktekane*), which the veto keeps as they are.
+never do (*sakjerone*, *saktekane*). Keeping the texts' veto only for a lone -a or -i, and taking
+-né after a vowel where its root is the commoner word, changes 79 words of Wikimedia text
+(11,000 occurrences): *kecamattan*, *pendhidhikkan*, *ditepungngi* now as KAJ writes them, and
+*saliyané*, *sajabané*, *kekaroné*, *sakjeroné* with the n once; the words the rules double where
+the texts never do are now 14, the n of -ni after a prefix and the -an words above.
+
 
 ## Data
 

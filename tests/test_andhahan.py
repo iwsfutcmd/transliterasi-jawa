@@ -30,6 +30,10 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("sedurungé", "sedurungngé"), ("sakdurungé", "sakdurungngé"),  # se-, sak-: sa- as said
     ("sawisé", "sawissé"), ("wongé", "wongngé"),  # uwis, uwong without the u
     ("kawasan", "kawasan"), ("wangi", "wangi"),  # not ka-(u)was-an, (u)wang-i
+    ("kecamatan", "kecamattan"), ("ditepungi", "ditepungngi"),  # KAJ, whatever the texts
+    ("kayata", "kayata"), ("karasa", "karasa"),  # a lone -a: the texts rule out kayat-a
+    ("sajerone", "sajerone"), ("saliyané", "saliyané"),  # jero-né: jero the commoner
+    ("mudune", "mudunne"), ("pamangané", "pamanganné"),  # mudun-é: mudun the commoner
     ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),
