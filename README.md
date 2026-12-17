@@ -267,7 +267,7 @@ a vowel (*tulisan* ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀, *omahé* ꦲꦺꦴꦩꦃꦲꦺ),
 and -an -nnan (*tinampanan* ꦠꦶꦤꦩ꧀ꦥꦤ꧀ꦤꦤ꧀), -ana after a vowel -nnana but once with dak- and ko-
 (*tambanana* ꦠꦩ꧀ꦧꦤ꧀ꦤꦤ, *dakcritanana* ꦢꦏ꧀ꦕꦿꦶꦠꦤꦤ), and -aké after a vowel -kkaké (*nglintokaken*
 ꦔ꧀ꦭꦶꦤ꧀ꦠꦺꦴꦏ꧀ꦏꦏꦼꦤ꧀; see below); ka- joins a root's first vowel (*kapiken* ꦏꦥꦶꦏ꧀ꦏꦼꦤ꧀, *késuken*) and
-is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); sa- is also written as said, se- and sak- (*sedurungé*, *sakdurungé* ꦱꦏ꧀ꦢꦸꦫꦸꦁꦔꦺ); a root that starts with uw may lose its u before -é or -ipun where the short form is a word of Robson & Wibisono's that Wikimedia text writes 20 times or more (*sawisé* ꦱꦮꦶꦱ꧀ꦱꦺ from *uwis*, *wongé* ꦮꦺꦴꦁꦔꦺ; not *kawasan*, *wangi*); the nasal prefix may follow pa- or pe- before -an or -en (*pangadilan* ꦥꦔꦢꦶꦭ꧀ꦭꦤ꧀, *pembangunan* ꦥꦼꦩ꧀ꦧꦔꦸꦤ꧀ꦤꦤ꧀); a root's first consonant and pepet before it (dwipurwa) are a prefix (*bebarengan* ꦧꦼꦧꦉꦁꦔꦤ꧀, *wewatesané*), but not m, n, ny or ng, which is more often a nasal prefix (*memiringi*), nor where a shorter stem of the word is a word Wikimedia text writes 20 times or more (*tetepaken*, not *te-tepak-en*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
+is ku- before w (*kuwajiban* ꦏꦸꦮꦗꦶꦧ꧀ꦧꦤ꧀); the -an of ka-…-an takes a root's last a, and a suffix after it doubles the n as after any closed root (*kambanen* ꦏꦩ꧀ꦧꦤ꧀ꦤꦼꦤ꧀ from *amba*, *kabangsané* ꦏꦧꦁꦱꦤ꧀ꦤꦺ from *bangsa*; where the ka-…-an word is Robson & Wibisono's or Wikimedia text writes it 5 times or more, and not before -a alone: *kalaksana*); sa- is also written as said, se- and sak- (*sedurungé*, *sakdurungé* ꦱꦏ꧀ꦢꦸꦫꦸꦁꦔꦺ); a root that starts with uw may lose its u before -é or -ipun where the short form is a word of Robson & Wibisono's that Wikimedia text writes 20 times or more (*sawisé* ꦱꦮꦶꦱ꧀ꦱꦺ from *uwis*, *wongé* ꦮꦺꦴꦁꦔꦺ; not *kawasan*, *wangi*); a pepet may go unsaid, a root's after a prefix (*katrangan* ꦏꦠꦿꦁꦔꦤ꧀ from *terang*) or a prefix's before r or l (*slawasé*, *plataran*), where the full form is a word of Robson & Wibisono's or Wikimedia text writes it 5 times or more (*katerangan*, *selawasé*, *palataran*); the nasal prefix may follow pa- or pe- before -an or -en (*pangadilan* ꦥꦔꦢꦶꦭ꧀ꦭꦤ꧀, *pembangunan* ꦥꦼꦩ꧀ꦧꦔꦸꦤ꧀ꦤꦤ꧀); a root's first consonant and pepet before it (dwipurwa) are a prefix (*bebarengan* ꦧꦼꦧꦉꦁꦔꦤ꧀, *wewatesané*), but not m, n, ny or ng, which is more often a nasal prefix (*memiringi*), nor where a shorter stem of the word is a word Wikimedia text writes 20 times or more (*tetepaken*, not *te-tepak-en*); pi- keeps a root's ha (*piala* ꦥꦶꦲꦭ). [andhahan.py](src/transliterasi_jawa/andhahan.py) writes these letters
 into the Latin before jv-Java-t-jv-latn makes the aksara, where:
 
 - the word is a prefix, a root of Robson & Wibisono's (two syllables or more, written 20 times
@@ -322,6 +322,9 @@ never do (*sakjerone*, *saktekane*). Keeping the texts' veto only for a lone -a 
 (11,000 occurrences): *kecamattan*, *pendhidhikkan*, *ditepungngi* now as KAJ writes them, and
 *saliyané*, *sajabané*, *kekaroné*, *sakjeroné* with the n once; the words the rules double where
 the texts never do are now 14, the n of -ni after a prefix and the -an words above.
+A pepet unsaid (*katrangan*, *paprangan*, *plabuhan*, *ditrapaké*, *slawasé*) brought 4 more words
+into agreement and changes 31 words of Wikimedia text (3,000 occurrences), all right as far as
+we can tell but *katriṇi*.
 
 
 ## Data

@@ -209,6 +209,14 @@ def loan(k: str) -> bool:
     return bool(s and not s.rw and s.total >= ROOT_COUNT)
 
 
+def unreduced(k: str) -> bool:
+    """Whether a word said with a pepet or a prefix's vowel left out is written in full too: a
+    word of Robson & Wibisono's or one Wikimedia text writes 5 times or more (katerangan for
+    katrangan, selawase for slawase)."""
+    s = spellings().get(k)
+    return bool(s and (s.rw or s.total >= KE_AN_COUNT))
+
+
 def short_u(written: str, first: str, second: str) -> bool:
     """Whether written is a root that starts with uw said without its u (uwis: wis, sawisé;
     uwong: wong, wongé), before -é or -ipun: where the short form is itself a word of Robson &
@@ -246,6 +254,15 @@ def analyses(k: str):
                     yield prefix, written, written, first, second
                     if short_u(written, first, second):
                         yield prefix, "u" + written, written, first, second
+                    if prefix and written[1:2] in ("r", "l") and written[:1] not in tuple(VOWELS) \
+                            and unreduced(prefix + written[0] + "e" + written[1:] + suffix):
+                        # a root's pepet unsaid after a prefix: ka-t(e)rang-an, sa-j(e)ro-né
+                        yield prefix, written[0] + "e" + written[1:], written, first, second
+            for prefix in ("sa", "se", "pa", "pe"):
+                if body[:1] == prefix[0] and body[1:2] in ("r", "l") \
+                        and unreduced(prefix + k[1:]):
+                    # a prefix's vowel unsaid before r or l: s(e)-lawas-é, p(a)-latar-an
+                    yield body[0], body[1:], body[1:], first, second
             for c in DIGRAPHS + tuple(body[:1]):
                 # dwipurwa, the root's first consonant and pepet: be-bareng-an, we-wates-an,
                 # te-tandhing-an. Not a nasal (me-miring-i is a nasal prefix, ne-nunggon-i

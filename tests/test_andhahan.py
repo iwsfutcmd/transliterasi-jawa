@@ -34,6 +34,8 @@ from transliterasi_jawa import andhahan, latin_to_aksara
     ("kayata", "kayata"), ("karasa", "karasa"),  # a lone -a: the texts rule out kayat-a
     ("sajerone", "sajerone"), ("saliyané", "saliyané"),  # jero-né: jero the commoner
     ("mudune", "mudunne"), ("pamangané", "pamanganné"),  # mudun-é: mudun the commoner
+    ("katrangan", "katrangngan"), ("slawasé", "slawassé"),  # pepet unsaid: ka-t(e)rang-an
+    ("plataran", "platarran"),  # p(a)-latar-an
     ("nyuwowoa", "nyuwowoha"),
     # -i after a vowel, with a prefix
     ("nglakoni", "nglakonni"),
