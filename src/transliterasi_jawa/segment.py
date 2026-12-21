@@ -32,8 +32,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from functools import cache
-from typing import Callable
+from functools import cache, lru_cache
+from typing import Callable, TypeVar
 
 from transliterasi_jawa import andhahan, taling
 from transliterasi_jawa.lexicon import Lexicon, default, key
@@ -80,7 +80,10 @@ def base(c: str) -> str:
 
 
 def can_split(run: str, i: int) -> bool:
-    before = run[:i].rstrip(MARKS)
+    end = i
+    while end and run[end - 1] in MARKS:
+        end -= 1
+    before = run[max(0, end - 2):end]
     pair = base(before[-1:]) + base(run[i : i + 1])
     if pair == "gh" and base(before[-2:-1]) == "n":  # ng (cecak) and ha, not the rekan gh
         return True
@@ -130,6 +133,59 @@ def folded(piece: str) -> list[str]:
     return out
 
 
+Reading = TypeVar("Reading", str, str | None)
+Candidate = tuple[int, int, Reading, float, bool]
+
+
+def groups_by_cost(words: list[Candidate[Reading]], n: int, settings: Settings,
+                   loose: frozenset[int] = frozenset(),
+                   forced: frozenset[int] = frozenset()) -> list[list[Candidate[Reading]]]:
+    """Group the cheapest path at well-supported boundaries. Both segmenters supply candidates
+    in increasing start order, so one pass each way gives the best cost to and from each cut."""
+    inf = float("inf")
+    split = settings.split_cost
+    fwd, back = [inf] * (n + 1), [None] * (n + 1)
+    fwd[0] = 0.0
+    for w in words:
+        a, b, _, cost, _ = w
+        c = fwd[a] + (split if a else 0.0) + cost
+        if c < fwd[b]:
+            fwd[b], back[b] = c, w
+    if fwd[n] == inf:
+        return []
+    path, b = [], n
+    while b:
+        path.append(back[b])
+        b = back[b][0]
+    path.reverse()
+    if len(path) == 1:
+        return [path]
+
+    bwd = [inf] * (n + 1)
+    bwd[n] = 0.0
+    for a, b, _, cost, _ in reversed(words):
+        bwd[a] = min(bwd[a], cost + (split if b < n else 0.0) + bwd[b])
+
+    # Each candidate rules out just the cuts it crosses. Visit those cuts once per candidate
+    # instead of scanning all candidates for each cut. A loose ha may go with either word
+    # (buku iki, bukuh iki), so only a span crossing BOTH sides of it rules out the space.
+    crossing = [inf] * (n + 1)
+    for a, b, _, cost, _ in words:
+        c = fwd[a] + (split if a else 0.0) + cost + (split if b < n else 0.0) + bwd[b]
+        for i in range(a + 1 + (a in loose), b - (b - 1 in loose)):
+            if c < crossing[i]:
+                crossing[i] = c
+
+    groups = [[path[0]]]
+    for w in path[1:]:
+        i = w[0]
+        if crossing[i] - fwd[n] >= settings.margin or i in forced:
+            groups.append([w])
+        else:
+            groups[-1].append(w)
+    return groups
+
+
 class Segmenter:
     def __init__(self, lexicon: Lexicon, settings: Settings = Settings(),
                  respell: Callable[[str], str] | None = None,
@@ -140,7 +196,8 @@ class Segmenter:
         # the word as Simplified aksara write it at its suffixes (tulisan → tulissan); a piece
         # with a consonant written twice is read with it once only where this writes it so
         self.doubles = doubles
-        self.costs: dict[str, float | None] = {}
+        # Most candidates are unknown substrings that occur only once in a book.
+        self.word_cost = lru_cache(maxsize=1 << 16)(self._word_cost)
 
     def entry_cost(self, k: str) -> float | None:
         entry = self.lexicon.get(k)
@@ -148,10 +205,8 @@ class Segmenter:
             return None
         return self.lexicon.cost(entry) + (0.0 if entry.rw else self.s.wiki_only_cost)
 
-    def word_cost(self, k: str) -> float | None:
+    def _word_cost(self, k: str) -> float | None:
         """What a word costs, as itself or as a stem with affixes; None if it is not one."""
-        if k in self.costs:
-            return self.costs[k]
         best = None
         if (len(k) > 2 or k in SHORT) and k not in BOUND:
             best = self.entry_cost(k)
@@ -170,7 +225,6 @@ class Segmenter:
                         cost += affixes * self.s.affix_cost
                         if best is None or cost < best:
                             best = cost
-        self.costs[k] = best
         return best
 
     def strip_suffixes(self, k: str, depth: int) -> list[tuple[str, int]]:
@@ -204,7 +258,7 @@ class Segmenter:
                 best = (reading, cost + self.s.fold_cost)
         return best
 
-    def candidates(self, run: str, starts: list[int]) -> list[tuple[int, int, str, float, bool]]:
+    def candidates(self, run: str, starts: list[int]) -> list[Candidate[str]]:
         """Every word the run could hold, as letters a to b: (a, b, reading, cost, known)."""
         s, n = self.s, len(starts) - 1
         out = []
@@ -230,62 +284,26 @@ class Segmenter:
         return out
 
     def run(self, run: str) -> str:
-        """The run, with spaces where the best reading has words whose margin is large enough:
-        the cheapest reading with no space there must cost `margin` more."""
+        """The run with spaces at well-supported word boundaries."""
+        return " ".join(word for _, _, word in self.spans(run))
+
+    def spans(self, run: str) -> list[tuple[int, int, str]]:
+        """(Start, end, reading) for each word, with offsets in the original run. A reading
+        may lose letters, gain hyphens or take different accents."""
         s = self.s
         whole = self.lexicon.get(key(run))
         if whole and whole.count >= s.keep:
             found = self.known(run)  # or as it is more often written (biyasane: biasane)
-            return self.hyphenate(self.respell(found[0] if found else run))
+            return [(0, len(run), self.hyphenate(self.respell(found[0] if found else run)))]
         starts = letters(run) + [len(run)]
         n = len(starts) - 1
         if n < 3:
-            return self.respell(run)
+            return [(0, len(run), self.respell(run))]
         words = self.candidates(run, starts)
-        inf = float("inf")
-        split = s.split_cost
-        fwd, back = [inf] * (n + 1), [None] * (n + 1)
-        fwd[0] = 0.0
-        for w in sorted(words, key=lambda w: w[1]):
-            a, b, _, cost, _ = w
-            c = fwd[a] + (split if a else 0.0) + cost
-            if c < fwd[b]:
-                fwd[b], back[b] = c, w
-        bwd = [inf] * (n + 1)
-        bwd[n] = 0.0
-        for w in sorted(words, key=lambda w: -w[0]):
-            a, b, _, cost, _ = w
-            bwd[a] = min(bwd[a], cost + (split if b < n else 0.0) + bwd[b])
-        if fwd[n] == inf:
-            return self.respell(run)
-        path = []
-        b = n
-        while b > 0:
-            path.append(back[b])
-            b = back[b][0]
-        path.reverse()
-        if len(path) == 1:  # one word: itself, or its reading without a silent ha (maos)
-            return self.hyphenate(self.respell(path[0][2])) if path[0][4] else self.respell(run)
-        # the cheapest reading with no space at the boundary: a ha between vowels where words
-        # meet may go with either word (buku iki, not bukuh iki), and a reading that puts the
-        # space on its other side has the same boundary
-        through = [(fwd[a] + (split if a else 0.0) + cost + (split if b < n else 0.0) + bwd[b], a, b)
-                   for a, b, _, cost, _ in words]
-
-        def unsplit(i: int) -> float:
-            lo, hi = i, i
-            if self.loose_h(run, starts, i):
-                hi = i + 1
-            elif self.loose_h(run, starts, i - 1):
-                lo = i - 1
-            return min((c for c, a, b in through if a < lo and b > hi), default=inf)
-
-        groups = [[path[0]]]
-        for w in path[1:]:
-            if unsplit(w[0]) - fwd[n] >= s.margin:
-                groups.append([w])
-            else:
-                groups[-1].append(w)
+        loose = frozenset(i for i in range(1, n) if self.loose_h(run, starts, i))
+        groups = groups_by_cost(words, n, s, loose=loose)
+        if not groups:
+            return [(0, len(run), self.respell(run))]
         spans = {(a, b): reading for a, b, reading, _, known in words if known}
         out = []
         for group in groups:
@@ -299,9 +317,14 @@ class Segmenter:
                 word = "".join(self.respell(run[starts[a] : starts[b]]) for a, b, *_ in group)
             if out and word.startswith("\u02c6"):  # ˆ marked a swara after a consonant
                 word = word[1:2].upper() + word[2:]
-            out.append(word)
-        out[0] = out[0].rstrip("\u02c6") if len(out) > 1 else out[0]
-        return " ".join(out)
+            start, end = starts[group[0][0]], starts[group[-1][1]]
+            if not out:
+                word = run[:start] + word  # preserve a leading quote or hyphen
+                if len(groups) > 1:
+                    word = word.rstrip("\u02c6")
+                start = 0
+            out.append((start, end, word))
+        return out
 
     @staticmethod
     def loose_h(run: str, starts: list[int], i: int) -> bool:

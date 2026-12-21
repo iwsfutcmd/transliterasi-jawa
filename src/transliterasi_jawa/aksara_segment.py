@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import os
 import re
 import unicodedata
@@ -37,12 +36,17 @@ from pathlib import Path
 
 from transliterasi_jawa import andhahan, hiatus, taling
 from transliterasi_jawa.lexicon import DATA, default, key
-from transliterasi_jawa.segment import BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, letters
-from transliterasi_jawa.transforms import ROOT, to_aksara, to_latin
+from transliterasi_jawa.segment import (
+    BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, groups_by_cost, letters,
+)
+from transliterasi_jawa.transforms import TRANSFORMS, to_aksara, to_latin
 
 # A run of aksara letters and marks, and pangrangkep, which ends a word but no run. ZWNJ is not in
 # one: after pangkon it is a comma (ꦧꦥꦏ꧀\u200cꦲꦶꦧꦸ bapak, ibu).
 AKSARA = re.compile("[\ua980-\ua9c0\ua9cf]+")
+# These would be counted as part of the transform's Latin words by RUN. Keep them
+# outside spelling recovery and reduplication, even when touching an aksara word.
+PASSTHROUGH = re.compile(r"[^\W\d_\ua980-\ua9df]+|[\u0300-\u036f'‘’-]+")
 PUJL_WORD = re.compile("[a-zéè]+")
 ANA = "ꦲꦤ"  # ꦲꦤ ana, written before a name to see its swara
 MAX_UNITS = 16
@@ -92,7 +96,7 @@ def sources() -> list[Path]:
     """The files the word lists are made from."""
     return ([DATA / name for name in ("lexicon.tsv", "wikimedia.tsv", "leipzig.tsv", "rw.txt", "aksara.tsv",
                                       "hiatus.tsv")]
-            + sorted((ROOT / "common" / "transforms").glob("jv-*.xml"))
+            + sorted(TRANSFORMS.glob("jv-*.xml"))
             + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "hiatus.py", "normalize.py")])
 
 
@@ -221,37 +225,10 @@ class AksaraSegmenter:
                         best = (None, unknown, False)
                 if best:
                     words.append((a, b) + best)
-        inf = float("inf")
-        split = s.split_cost
-        fwd, back = [inf] * (n + 1), [None] * (n + 1)
-        fwd[0] = 0.0
-        for w in sorted(words, key=lambda w: w[1]):
-            a, b, _, cost, _ = w
-            c = fwd[a] + (split if a else 0.0) + cost
-            if c < fwd[b]:
-                fwd[b], back[b] = c, w
-        bwd = [inf] * (n + 1)
-        bwd[n] = 0.0
-        for w in sorted(words, key=lambda w: -w[0]):
-            a, b, _, cost, _ = w
-            bwd[a] = min(bwd[a], cost + (split if b < n else 0.0) + bwd[b])
-        if fwd[n] == inf:
+        forced = frozenset(i for i in range(1, n) if WORD_START.match(run, starts[i] - 1))
+        groups = groups_by_cost(words, n, s, forced=forced)
+        if not groups:
             return [(run, None)]
-        path, b = [], n
-        while b > 0:
-            path.append(back[b])
-            b = back[b][0]
-        path.reverse()
-        # the cheapest reading with no space at each boundary
-        through = [(fwd[a] + (split if a else 0.0) + cost + (split if b < n else 0.0) + bwd[b], a, b)
-                   for a, b, _, cost, _ in words]
-        groups = [[path[0]]]
-        for w in path[1:]:
-            unsplit = min((c for c, a, b in through if a < w[0] < b), default=inf)
-            if unsplit - fwd[n] >= s.margin or WORD_START.match(run, starts[w[0]] - 1):
-                groups.append([w])
-            else:
-                groups[-1].append(w)
         out = []
         for group in groups:
             span = run[starts[group[0][0]] : starts[group[-1][1]]]
@@ -273,6 +250,17 @@ class AksaraSegmenter:
         """The aksara read as Latin, with word spaces: U+200B between the words found, read by
         the transform, and each word known given its lexicon spelling."""
         aksara = unicodedata.normalize("NFC", aksara)
+        out, last = [], 0
+        for m in PASSTHROUGH.finditer(aksara):
+            out.append(self._read_text(aksara[last:m.start()]))
+            out.append(m.group())
+            last = m.end()
+        out.append(self._read_text(aksara[last:]))
+        return "".join(out)
+
+    def _read_text(self, aksara: str) -> str:
+        if not aksara or aksara.isspace():
+            return aksara
         words, pieces, last = [], [], 0
         for m in AKSARA.finditer(aksara):
             pieces.append(aksara[last : m.start()])

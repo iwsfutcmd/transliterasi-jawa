@@ -107,3 +107,16 @@ def test_pada_adeg_adeg():
     assert latin_to_aksara("Bapak saré.\n\nBapak saré.", paragraphs=True) == (
         "꧋ꦧꦥꦏ꧀ꦱꦫꦺ꧉\n\n"
         "꧋ꦧꦥꦏ꧀ꦱꦫꦺ꧉")
+
+
+def test_old_spelling_suffixes():
+    # Rival readings waja and wadya stay unresolved. A second modernization would give waya.
+    assert normalize("wadja") == "wadja"
+    assert normalize("tahoen wadja") == "tahun wadja"
+    assert normalize("djamoean") == "jamuan"
+    assert normalize("Tjarane") == "Carané"
+
+
+def test_name_is_not_a_stem_with_a_suffix():
+    assert normalize("Wilfredo Gomez") == "Wilfredo Gomez"
+    assert normalize("Pak Wilfredo") == "Pak Wilfredo"

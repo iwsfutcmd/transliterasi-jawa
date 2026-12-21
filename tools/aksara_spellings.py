@@ -116,36 +116,48 @@ def fold(jgst: str) -> tuple[str, str, list[int], set[int]]:
     return "".join(out), s, src, undoubled
 
 
+def parts(piece: str, segmenter):
+    """The segmenter's spans, split further at dictionary hyphens within each word."""
+    for start, end, word in segmenter.spans(piece):
+        if "-" not in word:
+            yield start, end, word
+            continue
+        # Only the hyphens need aligning. A silent ha or glide may be absent from the
+        # reading, and a taling may have changed accent. Never search past this word.
+        source = piece[start:end].replace("è", "é")
+        cuts = [0]
+        i = 0
+        try:
+            for part in word.replace("è", "é").split("-"):
+                for c in part:
+                    i = source.index(c, i) + 1
+                cuts.append(i)
+        except ValueError:
+            yield start, end, word
+            continue
+        cuts[-1] = len(source)
+        for a, b, part in zip(cuts, cuts[1:], word.split("-")):
+            yield start + a, start + b, part
+
+
 def words(jgst: str, segmenter) -> list[tuple[str, str]]:
     """(PUJL word, its JGST) for each word the segmenter finds in a JGST run."""
     pujl, s, src, undoubled = fold(jgst)
+    src.append(len(s))  # end of the last span
     out = []
     for m in re.finditer(r"\S+", pujl):
-        piece = m.group()
-        seg = segmenter.run(piece) if len(piece) > 2 else piece
-        # The segmenter adds spaces and hyphens and drops silent ha: walk the two together.
-        i, start, word = 0, 0, []
-        for c in seg + " ":
-            if c in " -":
-                if word:
-                    a, b = m.start() + start, m.start() + i
-                    j_from = src[a]
-                    j_to = src[b] if b < len(src) else len(s)
-                    spelled = unicodedata.normalize("NFC", s[j_from:j_to]).strip("/ ")
-                    before = s[:j_from].rstrip("/")[-1:]
-                    if a in undoubled or (spelled[:1] in "aiueo\u00e9\u011b\u00f6\u0101\u012b\u016b"
-                                          and before.isalpha() and before not in "aiueo"):
-                        # The word's first vowel is no swara: a doubled consonant stood for its
-                        # ha (damělliŋ: damel ing), or the vowel is that of the consonant before
-                        # it (ꦏꦤꦶꦁ split as k | aning). Written as ha, which is no swara.
-                        spelled = "h" + spelled
-                    out.append(("".join(word), spelled))
-                word, start = [], i
-                continue
-            while i < len(piece) and piece[i] != c:
-                i += 1  # a silent ha the segmenter left out
-            word.append(c)
-            i += 1
+        for start, end, word in parts(m.group(), segmenter):
+            a, b = m.start() + start, m.start() + end
+            j_from, j_to = src[a], src[b]
+            spelled = unicodedata.normalize("NFC", s[j_from:j_to]).strip("/ ")
+            before = s[:j_from].rstrip("/")[-1:]
+            if a in undoubled or (spelled[:1] in "aiueo\u00e9\u011b\u00f6\u0101\u012b\u016b"
+                                  and before.isalpha() and before not in "aiueo"):
+                # The word's first vowel is no swara: a doubled consonant stood for its
+                # ha (damělliŋ: damel ing), or the vowel is that of the consonant before
+                # it (ꦏꦤꦶꦁ split as k | aning). Written as ha, which is no swara.
+                spelled = "h" + spelled
+            out.append((word, spelled))
     return out
 
 
@@ -158,7 +170,12 @@ def held_out(text: str) -> bool:
 
 
 def count(text: str) -> tuple[bool, collections.Counter]:
+    return count_chunk((held_out(text), text))
+
+
+def count_chunk(chunk: tuple[bool, str]) -> tuple[bool, collections.Counter]:
     global _segmenter, _to_jgst
+    is_held, text = chunk
     if _segmenter is None:
         _segmenter = default_segmenter()
         _to_jgst = transform(AKSARA_TO_JGST)
@@ -169,7 +186,7 @@ def count(text: str) -> tuple[bool, collections.Counter]:
             continue
         for pujl, jgst in words(_to_jgst.transliterate(run), _segmenter):
             found[pujl, jgst] += 1
-    return held_out(text), found
+    return is_held, found
 
 
 def pages(path: Path):
@@ -179,10 +196,16 @@ def pages(path: Path):
         ns, text = el.find("./{*}ns"), el.find("./{*}revision/{*}text")
         if ns is not None and ns.text in NAMESPACES and text is not None and text.text:
             t = text.text
-            if len(RUN.findall(t)) and sum(len(r) for r in RUN.findall(t)) > 100:
-                # Big pages (a whole book of the Bible) in pieces, so the work spreads.
-                for i in range(0, len(t), 20000):
-                    yield t[i: i + 20000]
+            if sum(len(r) for r in RUN.findall(t)) > 100:
+                is_held = held_out(t)  # all chunks of a page belong in the same partition
+                # Spread big pages across workers without cutting a run of aksara in two.
+                start = 0
+                while start < len(t):
+                    end = min(start + 20000, len(t))
+                    if tail := RUN.match(t, end):
+                        end = tail.end()
+                    yield is_held, t[start:end]
+                    start = end
         el.clear()
 
 
@@ -196,7 +219,7 @@ def main() -> None:
     held: collections.Counter = collections.Counter()
     with Pool() as pool:
         for dump in args.dumps:
-            for is_held, found in pool.imap_unordered(count, pages(dump), chunksize=4):
+            for is_held, found in pool.imap_unordered(count_chunk, pages(dump), chunksize=4):
                 (held if is_held else total).update(found)
             print(f"{dump.name}: {sum(total.values())} words so far", file=sys.stderr)
     lexicon = default()
