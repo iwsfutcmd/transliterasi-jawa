@@ -1,0 +1,33 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y libicu-dev pkg-config
+      - run: python -m pip install '.[test]'
+      - name: Check installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          from transliterasi_jawa import latin_to_aksara, normalize, transliterate, transliterate_jgst
+          assert normalize("dheweke") == "dhèwèké"
+          assert transliterate(latin_to_aksara("tulisan")) == "tulisan"
+          assert transliterate_jgst(latin_to_aksara("aku", True), True) == "haku"
+          PY
+      - run: python -m pytest -q
+      - name: Report segmentation and normalization accuracy
+        run: |
+          python tools/evaluate.py
+          python tools/evaluate_normalize.py

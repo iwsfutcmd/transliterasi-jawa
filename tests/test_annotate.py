@@ -115,3 +115,8 @@ def test_murda_for_names(tmp_path, monkeypatch):
         assert "\ua9a8" not in annotate.to_aksara("budi luhur")
     finally:
         annotate.murda_classes.cache_clear()
+
+
+def test_lowercase_spelling_is_the_normalizers_decision():
+    assert annotate.pronounced("floem") == "floem"
+    assert latin_to_aksara("floem") != latin_to_aksara("flum")

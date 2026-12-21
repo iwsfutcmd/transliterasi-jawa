@@ -1,7 +1,7 @@
 """The Javanese transforms of cldr-rbt, compiled with PyICU.
 
-They are read from the cldr-rbt checkout in `vendor/cldr-rbt` (a git submodule), or from the one
-the environment variable CLDR_RBT names.
+They are bundled in wheels and read from the cldr-rbt submodule in a source checkout.
+The environment variable CLDR_RBT overrides either location.
 """
 
 from __future__ import annotations
@@ -13,6 +13,9 @@ from pathlib import Path
 import icu
 
 ROOT = Path(os.environ.get("CLDR_RBT") or Path(__file__).resolve().parents[2] / "vendor" / "cldr-rbt")
+TRANSFORMS = Path(__file__).resolve().with_name("_rules")
+if os.environ.get("CLDR_RBT") or not TRANSFORMS.is_dir():
+    TRANSFORMS = ROOT / "common" / "transforms"
 
 TO_AKSARA = "jv-Java-t-jv-latn"                 # PUJL → aksara, Simplified
 TO_JGST = "jv-Latn-t-jv-latn-m0-jgst"           # PUJL → JGST, Traditional spelling
@@ -23,7 +26,7 @@ TRADITIONAL = "jv-Latn-t-jv-java-m0-trad"       # Traditional aksara → PUJL
 
 @cache
 def transform(transform_id: str) -> icu.Transliterator:
-    xml = (ROOT / "common" / "transforms" / f"{transform_id}.xml").read_text()
+    xml = (TRANSFORMS / f"{transform_id}.xml").read_text(encoding="utf-8")
     rules = xml[xml.index("<![CDATA[") + 9 : xml.index("]]>")]
     return icu.Transliterator.createFromRules(transform_id, rules, icu.UTransDirection.FORWARD)
 

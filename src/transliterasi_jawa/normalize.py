@@ -180,20 +180,35 @@ class Normalizer:
         if name:
             return None
         if old or re.search(r"dj|tj|oe", k):
-            k = modern(k)[0]  # the suffix is split off the word in its new spelling
+            # Splitting off a suffix must not choose between rival readings (wadja:
+            # waja or wadya), or turn a modern j from dj into y on a second pass.
+            variants = modern(k)
+            attested = [v for v in variants if v in self.forms and self.forms[v].known()]
+            if len(attested) > 1:
+                # A capitalized derivative may have a dictionary stem. Require the
+                # usual frequency and rival checks when two whole words compete.
+                preferred = self.letters(k, old)
+                return self.with_suffix(preferred, capital, modernized=True) if preferred != k else None
+            readings = {found for v in attested or variants
+                        if (found := self.with_suffix(v, capital, modernized=True))}
+            return readings.pop() if len(readings) == 1 else None
+        return self.with_suffix(k, capital)
+
+    def with_suffix(self, k: str, capital: bool, modernized: bool = False) -> tuple[str, str] | None:
+        """Spell a stem and its suffix. A modernized stem already has its final letters."""
         for suffix, standard in SUFFIXES:
-            stem = k[: -len(suffix)]
-            if not k.endswith(suffix) or len(stem) < 3:
+            if not k.endswith(suffix) or len(k) - len(suffix) < 3:
                 continue
-            stem_k = self.letters(stem, old, capital)
+            stem = k[: -len(suffix)]
+            stem_k = stem if modernized else self.letters(stem, False, capital)
             st = self.forms.get(stem_k)
             if not st or not st.known():
                 continue
             whole = stem_k + key(standard)
             # -o for -a after a stem whose last vowel is o is more likely the word's own final
-            # -o, with the o before it (Tono, boro, sobo), than a suffix: ton-o is not tona.
-            # Only a known word is taken so (doso: dosa).
-            if suffix.endswith("o") and re.search(r"o[^aiueo]*$", stem) and not (
+            # -o, with the o before it (Tono, boro, sobo), than a suffix. A name may
+            # also end in -o (Wilfredo). Require evidence for the whole word in either case.
+            if suffix.endswith("o") and (capital or re.search(r"o[^aiueo]*$", stem)) and not (
                     whole in self.forms and self.forms[whole].known()):
                 continue
             return (st.best() or stem_k) + standard, whole

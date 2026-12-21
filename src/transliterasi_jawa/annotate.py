@@ -38,7 +38,7 @@ from functools import cache
 from transliterasi_jawa import andhahan, hiatus
 from transliterasi_jawa.lexicon import DATA, key
 from transliterasi_jawa.lexicon import default as default_lexicon
-from transliterasi_jawa.normalize import final_a, native, recase
+from transliterasi_jawa.normalize import WORD, final_a, native, recase
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, TO_AKSARA, TO_JGST, run
 
 # A marked letter and the letter it marks, decomposed.
@@ -49,7 +49,6 @@ PLAIN = {
     "u\u0304": "u",
 }
 VOWEL = re.compile("[aiueo\u00e9\u011b\u00f6]")
-WORD = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f]|['\u2019\u02bc](?=[^\W\d_]))*")
 MIN_COUNT = 3
 SHARE = 0.5
 SWARA_SHARE = 2 / 3  # native words are written with ha; a swara must be the clear majority
@@ -356,14 +355,14 @@ def pronounced(word: str) -> str:
     element is found in other names (Kartosuwiryo → Kartasuwirya, Diponegoro → Dipanegara). The
     owner's names come before all of these (Tjokroaminoto → Cakraaminata). Lowercase words, which
     the normalizer has seen to, and other words are returned as they are."""
+    if not word[:1].isupper():
+        return word
     out = word
     if re.search(r"dj|tj|oe", word, re.I):
         out = re.sub("(?i)oe", lambda m: "U" if m.group()[0].isupper() else "u", out)
         out = re.sub("(?i)tj", lambda m: "C" if m.group()[0].isupper() else "c", out)
         out = re.sub("(?i)dj", lambda m: "\0" if m.group()[0].isupper() else "\1", out)
         out = out.replace("j", "y").replace("J", "Y").replace("\0", "J").replace("\1", "j")
-    if not out[:1].isupper():
-        return out
     owner, wikipedia = names()
     for said in (owner.get(key(word)), owner.get(key(out))):
         if said:

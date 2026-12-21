@@ -25,7 +25,7 @@ python -m transliterasi_jawa --latin manganhati              # mangan ati
 ```
 
 ```python
-from transliterasi_jawa import transliterate, segment, normalize, latin_to_aksara
+from transliterasi_jawa import breaks, transliterate, segment, normalize, latin_to_aksara
 transliterate("ꦲꦶꦏꦶꦲꦤ")             # 'iki ana'
 transliterate(aksara, traditional=True)
 breaks("ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ")          # the aksara, with U+200B between the words
@@ -39,6 +39,10 @@ latin_to_aksara(text, paragraphs=True)  # running text: each line starts with pa
 python -m transliterasi_jawa --normalize Konco-koncone padha mangan sego   # Kanca-kancané padha mangan sega
 python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꧋ꦲꦥꦏꦧꦂꦫꦺ
 ```
+
+A wheel built from a checkout with the submodule initialized includes the word lists and the
+seven Javanese transforms. Set `CLDR_RBT` to use another checkout of the transforms.
+For a source install, `pip install -e '.[test]'` also installs pytest.
 
 Each line given to `--to-aksara` is a paragraph, and starts with pada adeg-adeg ꧋ as KAJ asks
 (p. 29); `--no-adeg` leaves it out. The library leaves it out unless asked (`paragraphs=True`): a
@@ -85,6 +89,11 @@ word or a phrase is not a paragraph.
    takes some seconds to make, and is kept in the user's cache directory
    (`~/.cache/transliterasi-jawa`), named by a checksum of what it is made from.
 
+   In mixed text, Latin labels are kept as written. For example, `Label ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀` reads
+   `Label tulisan`. The two segmenters share the search for word boundaries. Each candidate
+   contributes its cost to the boundaries it crosses, so the work per candidate is bounded by
+   the maximum word length.
+
    Until December 2026 the words were found in the Latin reading instead, which the aksara say
    more about: a ha is a word's first letter or it is not (*ꦧꦸꦏꦸꦲꦶꦏꦶ* is *buku iki*; read as
    *bukuhiki*, it might be *bukuh iki*), and a consonant written twice is a suffix's or two
@@ -120,7 +129,9 @@ weighs the spellings the sources give it:
   other respelling comes near (*bolo* could be *bola* or *bala*): *sego* → *sega*, but *loro*
   stays, since *lara* and *loro* are both common words. A capitalized word is respelled only into
   a word of Robson & Wibisono's: *Djawa* → *Jawa*, but *Soekarno* stays. A word with a suffix is
-  spelled as its stem and the suffix: *koncone* → *kancané*.
+  spelled as its stem and the suffix: *koncone* → *kancané*. A capitalized word ending in *o*
+  needs evidence for the whole word before that *o* is read as a suffix (*Wilfredo* stays).
+  Old spelling is interpreted once, so *wadja* stays as written when *waja* and *wadya* compete.
 - **Accents.** The letters then take the accents of the commonest spelling in Wikipedia, which
   writes them (Leipzig's text does not): *dheweke* → *dhèwèké*, *seneng* stays *seneng*, unless
   the plain spelling is over three times commoner, which a pepet word's is. Accents the writer
@@ -140,7 +151,7 @@ write, normalizes them, and compares:
 |---|---:|---:|---:|---:|---:|
 | e for é, è | 2,283 | 86% | 10% | 4.0% | 0.2% |
 | that, and final -o | 5,745 | 88% | 9% | 2.4% | 0.4% |
-| e for é, è, and the old spelling | 9,247 | 85% | 11% | 4.2% | 0.2% |
+| e for é, è, and the old spelling | 9,247 | 85% | 11% | 4.1% | 0.1% |
 
 *Other accents* are mostly where the dictionary and Wikipedia disagree (*akéh*, *akèh*). Of the
 words the spelling left alone, the normalizer gives 4–5% accents the sentence did not write
@@ -148,7 +159,7 @@ words the spelling left alone, the normalizer gives 4–5% accents the sentence 
 of them corrections of the sentence's own spelling (*sego* → *sega*, *Toemoeli* → *Tumuli*).
 
 Normalized as they are written, the sentences' 21,486 words are left as they are (95.8%), given
-accents where they have none (3.9%), given other accents (0.2%: spellings the sources write fewer
+accents where they have none (3.9%), given other accents (0.1%: spellings the sources write fewer
 than three times, mostly corrections, *Bélanda* → *Belanda*, *céndérung* → *cenderung*) or other
 letters (0.2%).
 
@@ -238,8 +249,12 @@ Against Javanese Wikipedia's list, 2, 4 and 5 alone give 182 names as it does, l
 written and give 7 other letters, all the o before a cluster as in *Gondo*. Latin counts alone
 read *Tobo* as *Toba*, for Lake Toba; Wikipedia's *Taba* comes first.
 
-Of the aksara pages one in eight is held out; on its words (`python tools/evaluate_annotate.py
-<held-out file>`), 97.9% are given the marks their page has or, mostly, none where it has none;
+The spelling builder holds out one page in eight. It assigns the whole page before splitting
+long pages among workers. The checked-in table and the page scores below predate this change.
+Chunks of a long page could previously appear on both sides of the split.
+
+In that evaluation (`python tools/evaluate_annotate.py <held-out file>`),
+97.9% of words are given the marks their page has or, mostly, none where it has none;
 0.33% are given marks their page does not have, mostly words the texts spell both ways (*Islam*
 with ha on some pages, *Pakubuwana* with and without murda). Of the words given marks, the page
 has them on 88%; of the marks on the pages, 58% are given.
@@ -411,13 +426,18 @@ spaces put inside a word.
 | Review sentences | Simplified | 518 | 21%, 1 | 88%, 1 |
 | | Traditional | 521 | 38%, 3 | 90%, 1 |
 | | Simplified, KAJ | 510 | | 89%, 1 |
-| Wikipedia, held out | Simplified | 18,061 | 12%, 31 | 87%, 103 |
-| | Traditional | 19,699 | 35%, 159 | 88%, 131 |
-| | Simplified, KAJ | 16,812 | | 88%, 94 |
+| Wikipedia, held out | Simplified | 18,061 | 12%, 31 | 87%, 104 |
+| | Traditional | 19,699 | 35%, 159 | 89%, 131 |
+| | Simplified, KAJ | 16,606 | | 88%, 94 |
 | JGST, Wikipedia | Simplified | 18,061 | | 87%, 110 |
-| | Traditional | 19,699 | | 89%, 151 |
+| | Traditional | 19,699 | | 89%, 150 |
 | Leipzig web, held out | Simplified | 12,803 | 13%, 23 | 87%, 75 |
 | | Traditional | 13,458 | 34%, 127 | 88%, 92 |
+
+The additional *all sentences, aligned* score includes sentences whose letters changed.
+It aligns the reading to the original letters and credits each boundary at most once.
+On all 2,000 Wikipedia sentences, Simplified finds 20,123 of 23,731 boundaries (84.8%)
+with 154 false spaces. Traditional finds 20,699 (87.2%) with 173 false spaces.
 
 *Letters* counts the sentences that come back with their own letters (case, accents and h set
 aside):
@@ -499,10 +519,10 @@ More letters the transform had right are changed (16 and 14 sentences in Wikiped
 8), nearly all glide spellings given the standard one (*siyaran* → *siaran*, *ruwang* → *ruang*).
 
 *Simplified, KAJ* writes each sentence as KAJ writes Simplified aksara, with a root's last
-consonant twice before a suffix (`andhahan.py`), which the rows above do not. Of the 1,721
-consonants written twice in the 2,000 Wikipedia sentences, the output writes 1,610 once again and
-keeps 111 twice, nearly all in runs of words too close to call, whose letters are kept as
-written. 1,484 sentences come back with their own letters, and the boundaries are counted in
+consonant twice before a suffix (`andhahan.py`), which the rows above do not. Of the 2,118
+consonants written twice in the 2,000 Wikipedia sentences, the output writes 1,976 once again and
+keeps 142 twice, nearly all in runs of words too close to call, whose letters are kept as
+written. 1,468 sentences come back with their own letters, and the boundaries are counted in
 those.
 
 The aksara do not say é or è. The transforms read taling as è where they show that its syllable
@@ -522,8 +542,8 @@ often the output agrees:
 
 These are in the sentences measured before the segmenter left out letters the aksara write. In
 all the sentences that now come back with their letters, the last column is 94% and 96% for the
-review (78 and 80 of 83) and 94% for Wikipedia (Simplified 2,355 of 2,507; Traditional 2,516 of
-2,669).
+review (78 and 80 of 83) and 94% for Wikipedia (Simplified 2,386 of 2,539; Traditional 2,551 of
+2,705).
 
 Of the 89 Wikipedia taling still read otherwise in Simplified, 28 are where the writer's spelling
 is not the standard one (*matèri*, *sél*, *akéh*, *kontemporér*), 25 are in words the sources do

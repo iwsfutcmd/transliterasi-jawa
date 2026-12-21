@@ -150,3 +150,39 @@ def test_kaj_doubling():
 ])
 def test_kaj_kake(aksara, expected):
     assert transliterate(aksara) == expected
+
+
+@pytest.mark.parametrize("mark", ["'", "‘", "-"])
+def test_leading_punctuation(mark):
+    assert segment(mark + "manganhati") == mark + "mangan ati"
+
+
+@pytest.mark.parametrize("traditional", [False, True])
+def test_mixed_script(traditional):
+    word = to_aksara("dianggep", traditional)
+    assert transliterate(f"Hello {word} / {word} World", traditional) == "Hello dianggep / dianggep World"
+    assert transliterate(f"X{word}Y", traditional) == "XdianggepY"
+    assert transliterate("hello hello", traditional) == "hello hello"
+
+
+def test_mixed_script_doubling():
+    word = latin_to_aksara("tulisan")
+    assert transliterate(f"Label ‘{word}’") == "Label ‘tulisan’"
+    assert transliterate(f"{word} {word} (label)") == "tulisan-tulisan (label)"
+
+
+def test_boundary_margin_and_loose_ha():
+    from transliterasi_jawa.segment import Settings, groups_by_cost
+
+    # A cut at 1 costs 2, at 2 costs 3, and taking the whole word costs 10.
+    # Ordinarily the rival cut blocks the first. A silent ha at 1 makes the cuts
+    # equivalent, so the relevant margin is exactly 8.
+    left = (0, 1, "a", 1.0, True)
+    right = (1, 3, "ha", 1.0, True)
+    words = [left, (0, 2, "ah", 2.0, True), (0, 3, "aha", 10.0, True),
+             right, (2, 3, "a", 1.0, True)]
+    settings = Settings(split_cost=0, margin=8)
+    assert groups_by_cost(words, 3, settings) == [[left, right]]
+    assert groups_by_cost(words, 3, settings, loose=frozenset({1})) == [[left], [right]]
+    assert groups_by_cost(words, 3, settings, forced=frozenset({1})) == [[left], [right]]
+    assert groups_by_cost([left], 3, settings) == []

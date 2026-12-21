@@ -9,7 +9,8 @@ compared with the sentence's own spaces, on its letters alone: case, accents, ap
 are set aside (h, because the segmenter drops the ha of a word that starts with a vowel). A
 sentence whose letters do not come back the same from the segmenter (numbers, other spellings) is
 skipped; the transform's boundaries are aligned to the sentence through its letters, which may
-have a letter the aksara write and PUJL does not (ꦢꦶꦪꦫꦤꦶ diyarani: diarani).
+have a letter the aksara write and PUJL does not (ꦢꦶꦪꦫꦤꦶ diyarani: diarani). The additional
+all-sentences score uses that alignment for the segmenter too, including skipped sentences.
 
 JGST: the same aksara read letter for letter (jgst.py), with the segmenter's spaces carried over;
 its boundaries are aligned to the sentence through the letters, in the same sentences.
@@ -122,6 +123,12 @@ def measure(sentences: list[str], show: int) -> None:
             totals["all"] += 1
             totals["transform letters"] += gold == base
             totals["segmented letters"] += gold == seg
+            projected = seg_bounds if gold == seg else aligned(gold, seg, seg_bounds)
+            matched = len(want & projected)
+            totals["all boundaries"] += len(want)
+            totals["all found"] += matched
+            # Two cuts may align to the same place. Credit only one for that boundary.
+            totals["all false"] += len(seg_bounds) - matched
             if gold == base and gold != seg:
                 totals["changed"] += 1
                 totals["changed places"] += places(gold, seg)
@@ -154,6 +161,8 @@ def measure(sentences: list[str], show: int) -> None:
               f"{totals['transform false']} false; with the segmenter "
               f"{totals['segmented found']} ({100 * totals['segmented found'] / b:.0f}%), "
               f"{totals['segmented false']} false")
+        print(f"    all {totals['all']} sentences, aligned: {totals['all found']} of "
+              f"{totals['all boundaries']} boundaries found, {totals['all false']} false")
         print(f"    JGST: {totals['jgst found']} ({100 * totals['jgst found'] / b:.0f}%), "
               f"{totals['jgst false']} false")
         print(f"    letters: of {totals['all']} sentences, {totals['transform letters']} come back "

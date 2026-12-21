@@ -5,16 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "transliterasi-jawa"
 version = "0.1.0"
-description = "Aksara Jawa to Latin, with word spaces from a dictionary"
+description = "Javanese transliteration between aksara Jawa and Latin, with word spacing and normalization"
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["PyICU"]
 
 [project.optional-dependencies]
-tools = ["mwparserfromhell", "wordfreq"]
+tools = ["mwparserfromhell", "wordfreq", "rapidfuzz"]
 test = ["pytest"]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["transliterasi_jawa", "transliterasi_jawa._data", "transliterasi_jawa._rules"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"transliterasi_jawa._data" = "data"
+"transliterasi_jawa._rules" = "vendor/cldr-rbt/common/transforms"
+
+[tool.setuptools.package-data]
+"transliterasi_jawa._data" = ["*.tsv", "rw.txt"]
+"transliterasi_jawa._rules" = ["jv-*.xml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

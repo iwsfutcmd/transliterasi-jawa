@@ -43,7 +43,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
-from functools import cache
+from functools import cache, lru_cache
 
 from transliterasi_jawa.lexicon import key
 from transliterasi_jawa.normalize import spellings
@@ -297,7 +297,7 @@ def analyses(k: str):
                             yield pa + written, r + rest, rest, first, second
 
 
-@cache
+@lru_cache(maxsize=1 << 16)
 def from_rules(k: str) -> Where | None:
     """KAJ's letters for a word made of a known root and suffixes; None if it is not one."""
     best = vowel = None

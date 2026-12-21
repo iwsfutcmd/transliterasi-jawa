@@ -9,7 +9,9 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[2] / "data"
+DATA = Path(__file__).resolve().with_name("_data")
+if not DATA.is_dir():  # source checkout
+    DATA = Path(__file__).resolve().parents[2] / "data"
 
 # Marks that say nothing about which word it is: ˆ (a swara inside a word), apostrophes and ‘ain,
 # hyphens. Accents are folded too: Wikipedia writes é, è and e for the same vowel.
