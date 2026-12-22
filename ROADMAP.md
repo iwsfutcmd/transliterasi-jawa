@@ -292,15 +292,11 @@ the spelling people use?
 
 ### Public fixtures and implementation parity
 
-Create an independently authored, machine-readable corpus that runs unchanged
-in Python, Rust, JavaScript and every binding. Give each case an ID, operation,
-input, settings, expected output, source or rationale and relevant tags.
-Mark which directions are reversible. Store invisible characters with explicit
-Unicode escapes. Here is one example of the proposed format.
-
-```json
-{"id":"read-iki-ana","operation":"transliterate","input":"ꦲꦶꦏꦶꦲꦤ","settings":{"traditional":false},"expected":"iki ana","tags":["segmentation"]}
-```
+The [public examples](tests/fixtures/conformance.json) run on both Python
+backends. Reuse the same [case format](tests/fixtures/README.md) in Rust,
+JavaScript and other bindings. Each case explains the behavior it checks and
+can name an inverse operation for an exact round trip. Escape invisible
+characters and intentionally decomposed combining marks in JSON.
 
 Cover Simplified and Traditional KAJ spelling, PUJL normalization, JGST and
 reversible cases, historical and regional spellings, murda, mahaprana, swara,
@@ -415,5 +411,5 @@ both to test the API before committing to long-lived platform bindings.
    reduces startup costs. Measure the Latin lexicon and frequency tables next,
    and investigate the extra lookup time on long texts.
 3. **Turn the prototype comparisons into shared fixtures.** Start with the
-   public examples, add ambiguous and malformed cases, and run them across
-   both backends. Use the same fixtures for the first browser experiment.
+   [public examples](tests/fixtures/README.md) in the first browser experiment.
+   Check the documented inverse operations and add cases for any differences.

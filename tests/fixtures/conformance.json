@@ -5,7 +5,9 @@
     "input": "dheweke lungo",
     "settings": {},
     "expected": "dhèwèké lunga",
-    "tags": ["pujl", "accents", "final-o"]
+    "tags": ["pujl", "accents", "final-o"],
+    "rationale": "Restore accents and the standard final vowel.",
+    "inverse": null
   },
   {
     "id": "normalize-old-spelling",
@@ -13,7 +15,9 @@
     "input": "ing tahoen iku wong Djawa",
     "settings": {},
     "expected": "ing tahun iku wong Jawa",
-    "tags": ["pujl", "historical"]
+    "tags": ["pujl", "historical"],
+    "rationale": "Read pre-1972 oe and dj in context.",
+    "inverse": null
   },
   {
     "id": "normalize-soft-hyphen",
@@ -21,7 +25,9 @@
     "input": "na\u00adnging",
     "settings": {},
     "expected": "nanging",
-    "tags": ["invisible"]
+    "tags": ["invisible"],
+    "rationale": "Ignore a soft hyphen inside a Latin word.",
+    "inverse": null
   },
   {
     "id": "segment-vowel-initial",
@@ -29,7 +35,9 @@
     "input": "manganhati",
     "settings": {},
     "expected": "mangan ati",
-    "tags": ["segmentation"]
+    "tags": ["segmentation"],
+    "rationale": "Recover the boundary before a vowel-initial word.",
+    "inverse": null
   },
   {
     "id": "write-simplified-suffix",
@@ -37,7 +45,9 @@
     "input": "tulisan",
     "settings": {"traditional": false},
     "expected": "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀",
-    "tags": ["doubling", "simplified"]
+    "tags": ["doubling", "simplified"],
+    "rationale": "Double the root-final s before the suffix in Simplified.",
+    "inverse": "transliterate"
   },
   {
     "id": "write-traditional-suffix",
@@ -45,7 +55,9 @@
     "input": "tulisan",
     "settings": {"traditional": true},
     "expected": "ꦠꦸꦭꦶꦱꦤ꧀",
-    "tags": ["doubling", "traditional"]
+    "tags": ["doubling", "traditional"],
+    "rationale": "Keep a single s before the suffix in Traditional.",
+    "inverse": "transliterate"
   },
   {
     "id": "read-iki-ana",
@@ -53,7 +65,9 @@
     "input": "ꦲꦶꦏꦶꦲꦤ",
     "settings": {"traditional": false},
     "expected": "iki ana",
-    "tags": ["segmentation"]
+    "tags": ["segmentation"],
+    "rationale": "Recover the unmarked word boundary before ana.",
+    "inverse": "latin_to_aksara"
   },
   {
     "id": "read-explicit-boundary",
@@ -61,7 +75,9 @@
     "input": "ꦲꦶꦏꦶ\u200bꦲꦤ",
     "settings": {},
     "expected": "iki ana",
-    "tags": ["invisible", "boundary"]
+    "tags": ["invisible", "boundary"],
+    "rationale": "Respect an explicit zero-width word boundary.",
+    "inverse": null
   },
   {
     "id": "read-mixed-script",
@@ -69,7 +85,9 @@
     "input": "ꦲꦏꦸ, Latin",
     "settings": {},
     "expected": "aku, Latin",
-    "tags": ["mixed-script", "punctuation"]
+    "tags": ["mixed-script", "punctuation"],
+    "rationale": "Preserve the Latin label and punctuation.",
+    "inverse": null
   },
   {
     "id": "read-reduplication",
@@ -77,7 +95,9 @@
     "input": "ꦧꦺꦴꦕꦃꦧꦺꦴꦕꦃ",
     "settings": {},
     "expected": "bocah-bocah",
-    "tags": ["reduplication"]
+    "tags": ["reduplication"],
+    "rationale": "Hyphenate two repeated words.",
+    "inverse": null
   },
   {
     "id": "jgst-simplified-suffix",
@@ -85,7 +105,9 @@
     "input": "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀",
     "settings": {"traditional": false},
     "expected": "tulissan",
-    "tags": ["jgst", "doubling"]
+    "tags": ["jgst", "doubling"],
+    "rationale": "Preserve both written consonants in JGST.",
+    "inverse": null
   },
   {
     "id": "jgst-traditional-nasal",
@@ -93,6 +115,178 @@
     "input": "ꦱꦼꦏꦺꦴꦭꦃꦔꦔ꧀ꦒꦺꦴ",
     "settings": {"traditional": true},
     "expected": "sěkolaḥ ṅaṅgo",
-    "tags": ["jgst", "traditional"]
+    "tags": ["jgst", "traditional"],
+    "rationale": "Keep the nasal and final visarga in the letter-by-letter reading.",
+    "inverse": null
+  },
+  {
+    "id": "normalize-decomposed",
+    "operation": "normalize",
+    "input": "dhe\u0300we\u0300ke\u0301",
+    "settings": {},
+    "expected": "dhèwèké",
+    "tags": ["unicode", "nfd", "accents"],
+    "rationale": "Compose combining accents without changing their values.",
+    "inverse": null
+  },
+  {
+    "id": "normalize-composed",
+    "operation": "normalize",
+    "input": "dhèwèké",
+    "settings": {},
+    "expected": "dhèwèké",
+    "tags": ["unicode", "nfc", "accents"],
+    "rationale": "Preserve already normalized accents.",
+    "inverse": null
+  },
+  {
+    "id": "normalize-regional",
+    "operation": "normalize",
+    "input": "opo",
+    "settings": {},
+    "expected": "apa",
+    "tags": ["regional", "pujl"],
+    "rationale": "Restore both vowels of a familiar regional spelling.",
+    "inverse": null
+  },
+  {
+    "id": "read-transform-only",
+    "operation": "to_latin",
+    "input": "ꦲꦶꦏꦶꦲꦤ",
+    "settings": {},
+    "expected": "ikihana",
+    "tags": ["boundary", "transform"],
+    "rationale": "Keep the raw transform distinct from the segmented reading.",
+    "inverse": null
+  },
+  {
+    "id": "read-ambiguous",
+    "operation": "transliterate",
+    "input": "ꦩꦲꦺꦴꦱ꧀",
+    "settings": {},
+    "expected": "maos",
+    "tags": ["ambiguous", "hiatus"],
+    "rationale": "Prefer maos when the written form could also represent mahos.",
+    "inverse": "latin_to_aksara"
+  },
+  {
+    "id": "write-ambiguous",
+    "operation": "latin_to_aksara",
+    "input": "mahos",
+    "settings": {},
+    "expected": "ꦩꦲꦺꦴꦱ꧀",
+    "tags": ["ambiguous", "hiatus"],
+    "rationale": "The spelling of mahos coincides with maos, so the Latin input cannot be recovered.",
+    "inverse": null
+  },
+  {
+    "id": "read-incomplete",
+    "operation": "transliterate",
+    "input": "ꦏ꧀",
+    "settings": {},
+    "expected": "k",
+    "tags": ["incomplete", "pangkon"],
+    "rationale": "A final pangkon suppresses the inherent vowel even in isolation.",
+    "inverse": null
+  },
+  {
+    "id": "read-orphan-mark",
+    "operation": "transliterate",
+    "input": "ꦶ",
+    "settings": {},
+    "expected": "i",
+    "tags": ["malformed", "vowel"],
+    "rationale": "Record how the reader handles a vowel mark without a base.",
+    "inverse": null
+  },
+  {
+    "id": "read-duplicate-mark",
+    "operation": "transliterate",
+    "input": "ꦏꦶꦶ",
+    "settings": {},
+    "expected": "kii",
+    "tags": ["malformed", "vowel"],
+    "rationale": "Keep both vowel signs in a malformed syllable.",
+    "inverse": null
+  },
+  {
+    "id": "read-joiner",
+    "operation": "transliterate",
+    "input": "ꦥ꧀\u200dꦏ",
+    "settings": {},
+    "expected": "p\u200dka",
+    "tags": ["invisible", "zwj"],
+    "rationale": "Preserve the joiner between consonants.",
+    "inverse": null
+  },
+  {
+    "id": "read-nonjoiner",
+    "operation": "transliterate",
+    "input": "ꦧꦥꦏ꧀\u200cꦲꦶꦧꦸ",
+    "settings": {},
+    "expected": "bapak, ibu",
+    "tags": ["invisible", "zwnj", "punctuation"],
+    "rationale": "Interpret pangkon followed by a non-joiner as a comma.",
+    "inverse": null
+  },
+  {
+    "id": "read-digits",
+    "operation": "transliterate",
+    "input": "꧇꧑꧒꧓꧇",
+    "settings": {},
+    "expected": "123",
+    "tags": ["numbers", "punctuation"],
+    "rationale": "Read Javanese digits between pada pangkat.",
+    "inverse": null
+  },
+  {
+    "id": "write-swara",
+    "operation": "latin_to_aksara",
+    "input": "maaf",
+    "settings": {},
+    "expected": "ꦩꦄꦥ꦳꧀",
+    "tags": ["loan", "hiatus", "swara"],
+    "rationale": "Write the second vowel in this loan with swara.",
+    "inverse": "transliterate"
+  },
+  {
+    "id": "write-dirga",
+    "operation": "latin_to_aksara",
+    "input": "iiswara",
+    "settings": {},
+    "expected": "ꦇꦱ꧀ꦮꦫ",
+    "tags": ["dirga", "swara"],
+    "rationale": "Use a long initial vowel for ii.",
+    "inverse": "transliterate"
+  },
+  {
+    "id": "write-name",
+    "operation": "latin_to_aksara",
+    "input": "Pakubuwana",
+    "settings": {"traditional": true},
+    "expected": "ꦦꦑꦸꦨꦸꦮꦟ",
+    "tags": ["name", "murda", "traditional"],
+    "rationale": "Preserve multiple murda in a traditional name.",
+    "inverse": null
+  },
+  {
+    "id": "write-mahaprana",
+    "operation": "latin_to_aksara",
+    "input": "buddha",
+    "settings": {"traditional": true},
+    "expected": "ꦨꦸꦢ꧀ꦝ",
+    "tags": ["mahaprana", "loan", "traditional"],
+    "rationale": "Use the traditional consonants of this loan.",
+    "inverse": "transliterate"
+  },
+  {
+    "id": "write-paragraphs",
+    "operation": "latin_to_aksara",
+    "input": "Aku\nAna",
+    "settings": {"paragraphs": true},
+    "expected": "꧋ꦲꦏꦸ\n꧋ꦲꦤ",
+    "tags": ["paragraphs"],
+    "rationale": "Start each line with pada adeg-adeg in paragraph mode.",
+    "inverse": null
   }
 ]
