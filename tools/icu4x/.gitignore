@@ -1,0 +1,3 @@
+/target/
+/python/_native*.so
+/python/_native*.pyd

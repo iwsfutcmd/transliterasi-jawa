@@ -39,7 +39,7 @@ from transliterasi_jawa.lexicon import DATA, default, key
 from transliterasi_jawa.segment import (
     BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, groups_by_cost, letters,
 )
-from transliterasi_jawa.transforms import TRANSFORMS, to_aksara, to_latin
+from transliterasi_jawa.transforms import ICU4X, TRANSFORMS, to_aksara, to_latin
 
 # A run of aksara letters and marks, and pangrangkep, which ends a word but no run. ZWNJ is not in
 # one: after pangkon it is a comma (ꦧꦥꦏ꧀\u200cꦲꦶꦧꦸ bapak, ibu).
@@ -95,7 +95,7 @@ def forms(spelled: str, k: str) -> list[tuple[str, str]]:
 def sources() -> list[Path]:
     """The files the word lists are made from."""
     return ([DATA / name for name in ("lexicon.tsv", "wikimedia.tsv", "leipzig.tsv", "rw.txt", "aksara.tsv",
-                                      "hiatus.tsv")]
+                                      "hiatus.tsv", "jgst_defaults.tsv")]
             + sorted(TRANSFORMS.glob("jv-*.xml"))
             + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "hiatus.py", "normalize.py")])
 
@@ -132,6 +132,8 @@ def make(keep: int) -> dict[str, dict[str, Entry]]:
 def word_lists() -> dict[str, dict[str, Entry]]:
     """{"S": {aksara: (count, rw, spelling)}, "T": …}, from the cache if it is there."""
     base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "transliterasi-jawa"
+    if ICU4X:
+        base /= "icu4x"
     path = base / f"aksara-words-{checksum()}.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))

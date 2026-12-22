@@ -44,7 +44,7 @@ class Lexicon:
         pairs: set[tuple[str, str]] = set()
         hyphenated: dict[str, tuple[int, list[int]]] = {}
         plain: dict[str, int] = {}
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             word, count, sources = line.split("\t")
             k = key(word)
             if "-" in word and int(count) >= 3:

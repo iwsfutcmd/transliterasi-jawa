@@ -17,6 +17,7 @@ mahaprana and swara that aksara texts use), into Simplified aksara, or Tradition
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from transliterasi_jawa import adeg, annotate, jgst
@@ -28,8 +29,16 @@ from transliterasi_jawa.transforms import to_latin
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("text", nargs="*")
+    # Redirected streams can default to a legacy code page on Windows.
+    if not os.environ.get("PYTHONIOENCODING"):
+        for stream in (sys.stdin, sys.stdout):
+            if hasattr(stream, "reconfigure") and not stream.isatty():
+                stream.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(
+        prog="transliterasi-jawa",
+        description="Read aksara Jawa as Latin with word spaces, or convert Latin with --to-aksara.",
+    )
+    ap.add_argument("text", nargs="*", help="text to convert (default: read UTF-8 lines from stdin)")
     ap.add_argument("--traditional", action="store_true", help="Traditional spelling")
     ap.add_argument("--latin", action="store_true", help="input is PUJL already: only segment it")
     ap.add_argument("--no-segment", action="store_true", help="the transform alone")
