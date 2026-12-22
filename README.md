@@ -92,7 +92,7 @@ reader.to_latin(written)               # tulisan
 reader.to_jgst(written)                # tulisan
 
 # Convert independent lines lazily, keeping each line's own word boundaries.
-for text in map(reader.to_latin, ["ꦲꦶꦏꦶꦲꦤ", "ꦲꦏꦸ"]):
+for text in reader.batch(["ꦲꦶꦏꦶꦲꦤ", "ꦲꦏꦸ"]):
     print(text)
 ```
 
@@ -106,6 +106,33 @@ Pass `paragraphs=True` to `reader.to_aksara(text)` to mark the start of each
 line, matching the CLI default. The module-level `to_aksara` and `to_latin`
 remain raw transforms. For example, `Transliterator().to_latin("ꦲꦶꦏꦶꦲꦤ")`
 returns `"iki ana"` and the raw `to_latin("ꦲꦶꦏꦶꦲꦤ")` returns `"ikihana"`.
+
+### Convert batches and streams
+
+Use `batch` for independent strings and `stream` for arbitrary chunks of
+decoded text. Both return lazy iterators. Set `target` to `"latin"` (the
+default) or `"jgst"` to read aksara, or to `"aksara"` to write Latin text.
+Only the writer accepts `paragraphs=True`.
+
+```python
+from transliterasi_jawa import Transliterator
+
+engine = Transliterator()
+assert list(engine.batch(["opo", "tulisan"], target="aksara")) == ["ꦲꦥ", "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀"]
+chunks = ["ꦲꦶꦏꦶ", "ꦲꦤ\r", "\nꦲꦏꦸ"]
+assert list(engine.stream(chunks)) == ["iki ana\r\n", "aku"]
+```
+
+Each stream result covers one logical line, including its original LF, CR or
+CRLF if present. Splits inside a word, combining sequence or CRLF are safe.
+Each line has its own context for historical spelling and segmentation.
+Compare with converting each line separately. A single call on a whole
+document can use evidence from other lines.
+
+The stream buffers one incomplete line. To reject excessively long lines,
+pass `max_line_chars` as a positive integer. It counts input Unicode code
+points before normalization, excluding the line ending. Exceeding the limit
+raises `ValueError` without splitting a word. Already yielded lines remain valid.
 
 ### Build a wheel with the precompiled aksara dictionary
 
