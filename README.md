@@ -416,6 +416,9 @@ web text).
 
 ## Measurements
 
+The [ICU4X plan](docs/icu4x-plan.md) records the portability decision, backend timings,
+and the rule index experiment for future work.
+
 `python tools/evaluate.py` writes each sentence in aksara, reads it back, and compares the word
 boundaries with the sentence's own spaces, in the sentences that come back from the segmenter
 with their own letters. *Found* is the share of its boundaries that come back; *false* counts
