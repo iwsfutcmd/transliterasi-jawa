@@ -98,3 +98,23 @@ All three passed the 1,884 direct examples and 985 round trips at cldr-rbt
 revision `12923122`. They also agreed on every one of the 1,113
 KAJ 2021 examples, with 1,044 exact matches and 1,099 matches after allowing
 for all spelling conventions. No convention counts changed.
+
+## First use and memory
+
+After installing a wheel built with the precompiled dictionaries, run
+`python -I tools/benchmark_startup.py dist/*.whl --output startup.json` on
+macOS or Linux with the same interpreter. Add `--baseline earlier.json` to
+compare a previous run on the same machine. Keep only the wheel under test
+in the directory. Use `--repeat 7` for a longer run.
+
+Each operation runs in three fresh processes by default. The report gives
+medians for package import, import plus the first call, peak resident memory
+through that call, and the mean time per call over 100 further repetitions
+of the same example. This measures cached calls. For sustained reading on
+diverse text, use `tools/benchmark_dictionary.py`.
+
+Linux CI saves the JSON and compares it with the most recent successful
+push to main when available. A rise over 25% for latency or 15% for peak
+memory produces a warning. A wheel over 10 MiB that grows by more than 5%
+also triggers a warning. Recheck on comparable hardware before treating a
+timing change as a regression. Incorrect outputs fail the run.
