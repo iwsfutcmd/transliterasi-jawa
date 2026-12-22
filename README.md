@@ -10,6 +10,9 @@ gives:
 Either way, a change is made only where it is well defended; otherwise the text is left as it
 is.
 
+The [project roadmap](ROADMAP.md) covers smaller dictionaries, simpler APIs, offline
+browser and mobile use, and shared accuracy tests.
+
 Aksara Jawa write no spaces. The transforms in [cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt)
 put a space only where the aksara themselves show that a word ends, so most words run together:
 *ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ* comes out *akuharepmangansega*. This package finds the rest in the aksara

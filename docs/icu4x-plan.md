@@ -1,5 +1,7 @@
 # ICU4X portability and performance plan
 
+This is the transform engine portion of the [project roadmap](../ROADMAP.md).
+
 **Decision.** Ship stock ICU4X as the default engine for the Python library and
 CLI. Keep PyICU available for workloads where speed matters. Keep the rule
 index out of the standard build and pursue it upstream in

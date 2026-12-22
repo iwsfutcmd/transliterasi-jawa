@@ -1,0 +1,388 @@
+# Roadmap for a portable Javanese transliterator
+
+Make transliterasi-jawa a general-purpose reference implementation that a
+Javanese speaker can use on a phone, a developer can embed in a website, and
+a linguist can run over a corpus. Given the same text, settings and linguistic
+data, all three should get the same result. All three should be able to work
+offline.
+
+Keep Python as the reference implementation while the project grows. Preserve
+the linguistic defaults that make the library useful today. Insert a space only
+when the evidence is strong. Leave an uncertain spelling alone. Judge the
+aksara we write against what people actually wrote.
+
+**Status at `75e5c17`.** The [current package](pyproject.toml) still depends
+on PyICU. Local experiments have demonstrated Latin processing without a
+transform engine, a prebuilt aksara dictionary, and a complete wheel using
+stock ICU4X. The [ICU4X plan](docs/icu4x-plan.md) covers that last experiment,
+the performance trade-off and the separate rule index patch. The interfaces
+and distribution channels below are proposals unless marked as available.
+
+## Delivery order
+
+| Phase | Priority | Deliverable | How to tell it works |
+| --- | --- | --- | --- |
+| 1. Python usability | Immediate | Lazy engine imports, a CLI entry point, installable wheels, quick start and cross-platform CI | A new user can install a wheel and convert text outside the checkout. Latin-only operations work with both transform engines unavailable. |
+| 2. Resource efficiency | Immediate | Reproducible, precompiled dictionaries with on-demand lookup | First use works offline with a read-only home directory. Outputs agree with the reference. Publish time, memory and size measurements. |
+| 3. Stable interface | High | A configured engine, source offsets, streaming, explanations and user dictionaries | Existing callers keep their results. A batch, a stream and individual calls agree under documented boundary rules. |
+| 4. Transform portability | High, feasibility tested | Validate all seven transforms and ship stock ICU4X with optional PyICU | Run the packaged backends against the same conformance suite on the supported platforms. |
+| 5. Shared engine | Medium term | Incrementally share the core across Python, C and WebAssembly | Each port passes the same fixtures and can identify its engine, rules and data versions. |
+| 6. Distribution | Medium term | PyPI, npm, standalone executables and an offline browser playground | Test actual release artifacts on clean machines and in an offline browser. |
+| 7. Integrations | Longer term | Mobile keyboards, OCR, editors and Wikimedia applications | Demonstrate an integration with live input and one with document-scale input. |
+
+The ICU4X experiment ran ahead of schedule. Its packaging work can proceed
+with phase 1. Start the shared test corpus and the data licence review now,
+since every later phase depends on them.
+
+## 1. Make installation effortless
+
+| Audience | Desired first experience |
+| --- | --- |
+| Python developer or notebook user | `pip install transliterasi-jawa` and import the library |
+| Command-line user | `uv tool install transliterasi-jawa` and pipe UTF-8 text through `transliterasi-jawa` |
+| JavaScript developer | `npm install transliterasi-jawa` and use the same engine in Node or the browser |
+| Javanese speaker or student | Open a webpage, type or paste text, copy the result |
+| Desktop user | Download a standalone executable for their platform |
+| Mobile developer | Add a native package with the rules and dictionaries included |
+
+End users should never have to initialize submodules, compile ICU manually or
+find a separate dictionary download. Keep the source build documented for
+contributors. Give the installed command and `python -m transliterasi_jawa`
+the same flags, standard input handling and output. Preserve the distinction
+between words or phrases and running text with paragraph markers.
+
+### Let Latin-only work run without ICU
+
+[transforms.py](src/transliterasi_jawa/transforms.py) is the boundary for
+rule execution. Load the selected engine on the first operation that needs
+it. Keep package imports and CLI help cheap. Test these paths with imports
+of both backends blocked.
+
+| Operation | Work needed |
+| --- | --- |
+| Latin normalization, dictionary lookup and taling recovery | Defer engine loading. These operations can use lexical data directly. |
+| Morphology and Latin word segmentation | Precompute the spelling information that [andhahan.texts()](src/transliterasi_jawa/andhahan.py) derives by converting lexicon entries to JGST. |
+| Aksara segmentation, writing, reading and JGST conversion | Retain a compatible rule engine and the seven CLDR transforms. Load only the requested transforms. |
+
+A temporary implementation matched **8,624 normalization inputs** and passed
+**45 selected segmentation tests** without ICU. The extra morphological
+data took **371 KiB uncompressed**. Reproduce those results in CI and extend
+the check to the full segmentation evaluation. A wheel that bundles ICU4X
+solves installation. Lazy loading and precomputed morphology separately let
+Latin-only callers avoid engine initialization.
+
+## 2. Reduce startup time and memory
+
+The first obstacle to a keyboard or browser port is loading hundreds of
+thousands of entries before returning a single word. Measure this separately
+from the time spent matching transform rules.
+
+### Starting measurements
+
+These were fresh Python processes on one Mac with the Python and PyICU
+implementation. Each time includes startup and the first call.
+
+| Operation | Elapsed | Peak memory |
+| --- | ---: | ---: |
+| Import | 48 ms | 25 MiB |
+| Normalize Latin | 442 ms | 204 MiB |
+| Write aksara | 677 ms | 217 MiB |
+| Read aksara, empty cache | 8.25 s | 498 MiB |
+| Read aksara, populated cache | 694 ms | 316 MiB |
+
+[The aksara segmenter](src/transliterasi_jawa/aksara_segment.py) generates
+217,544 Simplified entries and 203,956 Traditional entries in the measured
+revision. The JSON cache takes about 21 MiB on disk. Reading that file still
+creates a large collection of Python objects.
+
+A separate, paired experiment moved just this dictionary into a prebuilt
+SQLite database. Compare the two columns within this experiment. The
+fresh-process measurements above used a different run.
+
+| Measurement | Cached dictionary | SQLite prototype |
+| --- | ---: | ---: |
+| First transliteration | 625 ms | 402 ms |
+| Peak memory at first transliteration | 287 MiB | 116 MiB |
+| Process the [156 review sentences](data/eval/review.txt) | 911 ms | 918 ms |
+| Outputs differing from the reference | Reference | 0 |
+
+The benefit was lower memory and faster first use. Steady-state processing
+was slightly slower. Recheck this trade-off on longer texts before settling
+on a format.
+
+### Build the dictionaries once per release
+
+1. Turn the existing dictionary generator into a deterministic build step.
+   Preserve each spelling's keys, counts, dictionary flags, preferred Latin
+   spelling and tie-breaking rules. Generate the morphology table in the same
+   pipeline.
+2. Give the data its own version and format version. Record source checksums,
+   the CLDR revision, generator version and settings. Rebuild twice and
+   compare the logical contents. A custom `CLDR_RBT` checkout must never
+   silently reuse data built for different rules.
+3. Start with read-only SQLite and lazy lookups. Open only the requested
+   spelling. Compare all entries with the Python generator, then measure
+   [the review set](data/eval/review.txt) and
+   [2,000 Wikipedia sentences](data/eval/wikipedia.txt). Count incorrect
+   spaces and changed letters as well as successful recoveries.
+4. Measure the remaining Latin lexicon, frequency tables, names and learned
+   marks. Compare compact tries, finite-state transducers and memory-mapped
+   binary dictionaries if SQLite misses the targets. Test a browser path
+   that reads the same data from a byte buffer without a filesystem.
+5. Ship the selected assets with each release. Treat any writable cache as
+   optional. Test a first call in a fresh process without a network or a
+   writable cache directory.
+
+**Engineering targets for ordinary text** are under 100 ms to first useful
+output, under 50 MiB working memory and under 10 MiB compressed for the
+runtime distribution including linguistic data, excluding a large shared
+runtime. Track import, first call, peak memory, sustained throughput and
+download size independently. These targets still need validation on each platform.
+
+## 3. Separate linguistic resources, engine and interfaces
+
+Keep the language knowledge usable outside any one programming language.
+The three layers should be independently testable.
+
+| Layer | Responsibilities |
+| --- | --- |
+| Versioned linguistic resources | CLDR XML, dictionaries and frequencies, names, learned spelling conventions, morphology tables and rules, provenance |
+| Engine | Unicode handling, normalization, segmentation, morphological analysis, orthographic annotation and transform execution |
+| Interfaces | Python, CLI, JavaScript and WebAssembly, a C ABI, desktop and mobile bindings |
+
+Use the existing Python implementation to specify behavior. Keep the XML
+files in [cldr-rbt](https://github.com/iwsfutcmd/cldr-rbt) authoritative for
+orthographic transforms. Document decisions that live in Python, including
+where normalization may change a word, where the segmenter may insert a
+space, and how names, hiatus and affixes affect writing. Keep them out of
+individual frontends.
+
+### Engine decision and alternatives
+
+| Approach | Role in the plan | Trade-off |
+| --- | --- | --- |
+| Python and PyICU | Reference and optional fast path | Established behavior, but users may need an ICU4C development environment. |
+| Python with a bundled binding to the ICU4C C API | Packaging alternative | A narrow binding can limit the API surface. It still needs native ICU libraries and data on every target. |
+| Rust with ICU4C | Native alternative if an ICU4X compatibility gap appears | Reuses ICU4C semantics while retaining the distribution cost. |
+| Rust with stock ICU4X | Chosen transform engine | All seven transforms worked unchanged in the prototype. The API is experimental and rule execution was slower. |
+| Dedicated CLDR rule compiler and runtime | Contingency if the existing engines cannot meet a platform requirement | Offers control over size and embedding, with the highest semantic and maintenance risk. |
+
+The stock ICU4X prototype matched PyICU on 20,000 outputs. On the same Mac,
+reading 2,000 Traditional sentences as PUJL took 32.141 s with stock ICU4X,
+5.429 s with PyICU and 5.825 s with the indexed experiment. Keep the index
+separate and propose it upstream. The [backend plan](docs/icu4x-plan.md)
+has the full timings, algorithm, edge cases and upgrade checks.
+
+### Move one operation at a time
+
+Start with a Rust reader for the versioned resources. Compare lookup results
+with Python before moving a complete operation such as normalization. Port
+segmentation, morphology and annotation incrementally where profiling or an
+embedding requirement justifies the work. Keep the Python path available for
+differential testing throughout.
+
+Expose a small native interface with explicit UTF-8 lengths, ownership,
+errors and engine lifetime. Reuse the same core through Python bindings, a
+standalone CLI and WebAssembly. Prototype a browser build early enough to
+measure the cost of the data, startup and memory before choosing a permanent
+storage format. A successful transform experiment covers only one part of
+the pipeline.
+
+If a custom compiler becomes necessary, inventory the exact subset used by
+all seven XML files first. Compile at release time into portable rules.
+Test Unicode sets and properties, variables, captures and backreferences,
+both contexts, precedence, cursor movement and reprocessing, multiple
+passes, normalization and script filters. A sequence of regular expression
+substitutions can change the result when the cursor moves back into earlier
+output. Use ICU4C as the comparison engine for that work.
+
+## 4. Make the API easier to use
+
+The [current API](src/transliterasi_jawa/__init__.py) distinguishes raw
+transforms from dictionary-assisted operations. Preserve that distinction
+for existing callers. For instance, both of these results are intentional.
+
+```python
+import transliterasi_jawa as jawa
+
+jawa.to_latin("ꦲꦶꦏꦶꦲꦤ")       # "ikihana" from the transform alone
+jawa.transliterate("ꦲꦶꦏꦶꦲꦤ")  # "iki ana" with word boundaries
+jawa.normalize("dheweke lungo")  # "dhèwèké lunga"
+jawa.latin_to_aksara("dheweke lungo")  # "ꦝꦺꦮꦺꦏ꧀ꦏꦺꦭꦸꦔ"
+```
+
+Add a configured high-level interface so people can choose a policy once.
+The following example sketches the proposed API.
+
+```python
+engine = jawa.Transliterator(
+    orthography="traditional",
+    normalize=True,
+    segment=True,
+)
+written = engine.to_aksara(text)
+reading = engine.to_latin(written)
+letter_by_letter = engine.to_jgst(written)
+```
+
+Keep the existing module-level functions and their defaults. On the new
+object, document exactly which steps each switch enables and let a caller
+disable normalization for historical or diplomatic transcription.
+
+| Capability | Behavior to specify and test |
+| --- | --- |
+| Script detection | Identify Latin and aksara runs, carry punctuation and numbers through mixed documents, and allow an explicit direction for ambiguous text. |
+| Batch and streaming | Process a list or iterator without loading a whole book. Retain context across arbitrary chunks. Test splits inside a word and before a combining mark. |
+| Custom dictionaries and spelling overrides | Support regional words, personal names and editorial policy. Document precedence and isolate overrides per engine. |
+| Source offsets | Map output spans back to the original input through accent changes, normalization, inserted spaces and joined letters. Define half-open ranges and conversions between Unicode scalar, UTF-8 byte and UTF-16 positions. |
+| Alternative readings | Show plausible word boundaries and spellings while keeping the conservative reading as the default. |
+| Explanation mode | Report the evidence for a choice, including lexical lookup, morphological analysis, a spelling rule or a user override. Avoid building an explanation unless requested. |
+| Strict and permissive modes | Distinguish malformed or incomplete input from unfamiliar vocabulary. Return useful locations in strict mode and preserve uncertain text in permissive mode. |
+
+For example, a proposed `jawa.analyze("koncone")` could expose an analysis
+like this. The field names are illustrative. Check that the implementation
+can actually support each explanation before promising it in the API.
+
+```json
+{
+  "input": "koncone",
+  "normalized": "kancané",
+  "root": "kanca",
+  "suffix": "né",
+  "changes": ["final_o_to_a", "restore_taling"]
+}
+```
+
+## 5. Make conformance permanent
+
+Keep three questions separate. Does the engine implement the rules? Does a
+new implementation agree with the reference? Does the reference reproduce
+the spelling people use?
+
+### Public fixtures and implementation parity
+
+Create an independently authored, machine-readable corpus that runs unchanged
+in Python, Rust, JavaScript and every binding. Give each case an ID, operation,
+input, settings, expected output, source or rationale and relevant tags.
+Mark which directions are reversible. Store invisible characters with explicit
+Unicode escapes. Here is one example of the proposed format.
+
+```json
+{"id":"read-iki-ana","operation":"transliterate","input":"ꦲꦶꦏꦶꦲꦤ","settings":{"traditional":false},"expected":"iki ana","tags":["segmentation"]}
+```
+
+Cover Simplified and Traditional KAJ spelling, PUJL normalization, JGST and
+reversible cases, historical and regional spellings, murda, mahaprana, swara,
+dirgha, morphological doubling, names, loans and reduplication. Include
+mixed scripts, composed and decomposed Unicode, joiners, invisible marks,
+malformed input and incomplete syllables. Verify that generated aksara
+introduces no U+200B word markers.
+
+Run the CLDR examples and inverse chains with each backend, respecting one-way
+exceptions. Compare every port with the Python reference even where the
+reference disagrees with KAJ. Make intentional linguistic corrections in a
+separate change with an explicit rationale and updated fixtures. Keep a
+minimal regression case for every unexpected difference.
+
+### Linguistic accuracy
+
+Retain the separate, private Bookshelf-backed KAJ 2021 evaluation. The
+prototype matched the reference on all 1,113 examples. Against the book,
+the baseline from [the KAJ evaluator](tools/kaj_conformance.py) was as follows.
+
+| Spelling | Exact | All conventions aside |
+| --- | ---: | ---: |
+| Simplified | 451 / 495 (91.1%) | 487 / 495 (98.4%) |
+| Traditional | 593 / 618 (96.0%) | 612 / 618 (99.0%) |
+| Overall | 1,044 / 1,113 (93.8%) | 1,099 / 1,113 (98.7%) |
+
+Use the evaluator's definition of exact, including its treatment of NFC and
+spacing marks. For writing changes, record exact and convention-adjusted
+results, the convention counts and the [held-out page comparison](tools/compare_bennylin.py).
+Keep private examples, source texts and access credentials out of the
+repository and CI logs. A missing private benchmark should be reported as
+unmeasured.
+
+For segmentation, run [evaluate.py](tools/evaluate.py) and report false
+spaces as well as boundaries found. For normalization, run
+[evaluate_normalize.py](tools/evaluate_normalize.py) and report words
+incorrectly given different letters as well as words restored. Preserve
+the held-out partitions when regenerating resources.
+
+### Continuous integration and releases
+
+- Test Linux, macOS and Windows on x86-64 and ARM64 where practical. Cover
+  the supported Python versions and multiple supported ICU versions. Use
+  a wheel builder such as cibuildwheel to automate the platform matrix.
+- Build a source distribution, build wheels from it, then install the actual
+  artifacts in fresh environments. Exercise the CLI and API outside the
+  repository. Verify that the standard install works offline after installation,
+  with read-only resources and no existing cache.
+- Fuzz Unicode input and stream boundaries. Check for crashes, hangs, lost
+  text, offset errors and differences between backends. Retain reproducible
+  seeds for failures.
+- Record cold and warm performance, memory, dictionary size and artifact
+  size with machine, runtime and data versions. Repeat timings under comparable
+  load before deciding that a change is a regression.
+
+## 6. Make the library accessible to Javanese users
+
+### Documentation
+
+Give the README a short path from installation to the first conversion in
+each direction. Preserve the existing linguistic detail in linked documents.
+Publish the quick start and user guide in English, Indonesian and Javanese,
+with examples reviewed by speakers.
+
+| Document | Reader's question |
+| --- | --- |
+| User guide | How do I type, paste, convert and export a passage? |
+| Simplified and Traditional guide | Which spelling should I choose, and why do the results differ? |
+| API and CLI reference | Which operation, settings, input format and error behavior do I need? |
+| Linguistic specification | How do the rules, dictionary, names and morphology interact? |
+| Evaluation guide | What do the scores measure, where does the library fail, and how can I reproduce the public tests? |
+| Data provenance and licences | Where did each resource come from and what terms accompany it? |
+| Contributor guide | How do I add a word, propose a rule, rebuild data and test a change? |
+
+### Offline browser playground
+
+Make the first browser release useful without programming. Render Latin
+and aksara side by side with a Javanese font that shapes conjuncts correctly.
+Support live conversion in both directions, Simplified and Traditional
+spelling, JGST output and an optional normalization step. Let users compare
+readings, reveal word boundaries, inspect spelling decisions, copy the result
+and export a UTF-8 file.
+
+Run conversion locally and cache the application, font, rules and dictionaries
+for offline use. Test with networking disabled after first load. Keep boundary
+highlights separate from the text placed on the clipboard. Exercise keyboard
+navigation, small screens, long passages and editing in the middle of a word.
+
+### Distribution and integrations
+
+Choose an explicit software licence before general publication. Maintain a
+separate inventory for the [linguistic data](README.md#data), generated
+dictionaries, CLDR rules, native dependencies and fonts. Preserve the
+Wikimedia and Leipzig attributions and review redistribution of the
+Robson & Wibisono-derived word list and data built from it. Record which
+assets are cleared for each distribution format.
+
+Publish the Python package and standalone executables first. Package the
+WebAssembly build for npm and use that same package in the playground.
+Once the behavior is stable, pursue browser extensions, teaching materials,
+website embeds, mobile keyboards, OCR correction, text editors and Wikimedia
+tools. A keyboard needs responsive partial input and an easy way to undo a
+choice. An OCR editor needs faithful source spans and alternatives. Use
+both to test the API before committing to long-lived platform bindings.
+
+## First work to pick up
+
+1. **Land the stock ICU4X packaging and lazy imports.** Verify clean wheels,
+   the installed CLI and Latin-only operation with no engine loaded. Keep the
+   indexed build separate.
+2. **Make the dictionary experiment reproducible.** Add a deterministic
+   generator, a read-only SQLite reader and a benchmark that checks the
+   complete tables and reports cold and warm memory, speed and accuracy.
+3. **Turn the prototype comparisons into shared fixtures.** Start with the
+   public examples, add ambiguous and malformed cases, and run them across
+   both backends. Use the same fixtures for the first browser experiment.
