@@ -28,7 +28,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Callable, Container, Mapping
+from collections.abc import Callable, Container, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -170,7 +170,7 @@ SUFFIXES = sorted([
 class Change:
     written: str
     normal: str
-    why: str  # "letters" (and perhaps accents), "accents" (or other marks), or "" for no change
+    why: str  # "letters", "accents" (or other marks), "override", or "" for no change
 
 
 class Normalizer:
@@ -266,29 +266,43 @@ class Normalizer:
         return Change(written, out, why)
 
     def changes(self, text: str) -> list[tuple[int, int, Change]]:
-        text = unicodedata.normalize("NFC", text.replace("\u00ad", ""))
+        """Changes indexed in cleaned text, as in earlier releases."""
+        return [item for item in self._decisions(clean(text)) if item[2].why]
+
+    def _decisions(self, text: str, spellings: Mapping[str, str] | None = None
+                   ) -> Iterator[tuple[int, int, Change]]:
+        """Decide each word once, keeping the document's historical spelling context."""
         old = bool(re.search(r"\b\w*(dj|tj|oe)\w*\b", text.lower())) and any(
             any(m in self.forms for m in modern(key(w))) and key(w) not in self.forms
             for w in WORD.findall(text) if re.search(r"dj|tj|oe", w.lower()))
-        out = []
         for m in WORD.finditer(text):
             w = m.group()
             before = text[: m.start()].rstrip()
             initial = not before or before[-1] in ".!?:\"“‘(" or before.endswith("\n")
             name = w[0].isupper() and not initial
             for start, part in parts(w, m.start()):
-                change = self.word(part, name, old)
-                if change.why:
-                    out.append((start, start + len(part), change))
-        return out
+                if spellings and part in spellings:
+                    change = Change(part, spellings[part], "override")
+                else:
+                    change = self.word(part, name, old)
+                yield start, start + len(part), change
 
     def __call__(self, text: str) -> str:
-        text = unicodedata.normalize("NFC", text.replace("\u00ad", ""))
+        return self._normalize(text)
+
+    def _normalize(self, text: str, spellings: Mapping[str, str] | None = None) -> str:
+        text = clean(text)
         pieces, at = [], 0
-        for start, end, change in self.changes(text):
+        for start, end, change in self._decisions(text, spellings):
+            if not change.why:
+                continue
             pieces += [text[at:start], change.normal]
             at = end
         return "".join(pieces) + text[at:]
+
+
+def clean(text: str) -> str:
+    return unicodedata.normalize("NFC", text.replace("\u00ad", ""))
 
 
 def native(k: str) -> bool:
