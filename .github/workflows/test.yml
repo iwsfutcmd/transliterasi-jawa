@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   test:
@@ -42,6 +43,31 @@ jobs:
           python tools/build_aksara_dictionary.py
           python -m build
           python -m pip install --force-reinstall --no-deps dist/*.whl
+      - name: Get the last successful performance report from main
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if previous=$(gh run list --workflow test.yml --branch main --event push --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty') && [[ -n "$previous" ]]; then
+            gh run download "$previous" --name startup-performance --dir baseline || echo "No prior artifact"
+          fi
+      - name: Measure the installed release wheel
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        shell: bash
+        run: |
+          args=()
+          if [[ -f baseline/startup.json ]]; then
+            args=(--baseline baseline/startup.json)
+          fi
+          python -I tools/benchmark_startup.py dist/*.whl --output startup.json "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        with:
+          name: startup-performance
+          path: startup.json
+          if-no-files-found: error
       - name: Check installed package outside the checkout
         working-directory: ${{ runner.temp }}
         shell: bash
