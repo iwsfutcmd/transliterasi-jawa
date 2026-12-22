@@ -1,6 +1,12 @@
 name: Tests
 
-on: [push, pull_request]
+# Test each PR once, then verify the result on main after merging.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['**']
+  workflow_dispatch:
 
 permissions:
   contents: read
