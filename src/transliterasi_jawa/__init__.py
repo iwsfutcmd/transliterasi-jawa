@@ -2,14 +2,20 @@
 to standard PUJL and to aksara."""
 
 import re
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from functools import partial
 from typing import Literal
 
 from transliterasi_jawa import annotate, jgst
+from transliterasi_jawa._stream import lines
 from transliterasi_jawa.aksara_segment import AksaraSegmenter, breaks, segment_aksara
 from transliterasi_jawa.normalize import Normalizer, normalize
 from transliterasi_jawa.segment import Segmenter, Settings, segment
 from transliterasi_jawa.transforms import to_aksara, to_latin
+
+
+_Target = Literal["latin", "aksara", "jgst"]
 
 
 def transliterate(aksara: str, traditional: bool = False) -> str:
@@ -78,6 +84,39 @@ class Transliterator:
         """Read aksara letter by letter in JGST."""
         read = transliterate_jgst if self.segment else jgst.to_jgst
         return read(text, self._traditional)
+
+    def _converter(self, target: _Target, paragraphs: bool) -> Callable[[str], str]:
+        if target == "aksara":
+            return partial(self.to_aksara, paragraphs=paragraphs)
+        if paragraphs:
+            raise ValueError("paragraphs=True requires target='aksara'")
+        if target == "latin":
+            return self.to_latin
+        if target == "jgst":
+            return self.to_jgst
+        raise ValueError("target must be 'latin', 'aksara' or 'jgst'")
+
+    def batch(self, texts: Iterable[str], *, target: _Target = "latin",
+              paragraphs: bool = False) -> Iterator[str]:
+        """Convert independent records lazily, yielding one result per input."""
+        if isinstance(texts, (str, bytes)):
+            raise TypeError("batch expects an iterable of separate strings")
+        convert = self._converter(target, paragraphs)
+        for text in texts:
+            if not isinstance(text, str):
+                raise TypeError("batch expects str records")
+            yield convert(text)
+
+    def stream(self, chunks: Iterable[str], *, target: _Target = "latin",
+               paragraphs: bool = False, max_line_chars: int | None = None) -> Iterator[str]:
+        """Convert arbitrary text chunks one logical line at a time.
+
+        Retain CR, LF and CRLF exactly. Each line has its own spelling context.
+        An optional limit counts input code points excluding the terminator.
+        """
+        convert = self._converter(target, paragraphs)
+        for text, ending in lines(chunks, max_line_chars):
+            yield convert(text) + ending
 
 
 __all__ = ["AksaraSegmenter", "Normalizer", "Segmenter", "Settings", "Transliterator",

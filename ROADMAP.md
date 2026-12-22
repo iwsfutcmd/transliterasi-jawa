@@ -18,6 +18,14 @@ and the [ICU4X plan](docs/icu4x-plan.md) for timings and the separate rule
 index experiment. Release publication and the other distribution channels
 below remain future work.
 
+## Repository scope
+
+Keep the linguistic data, conversion engine, library APIs, tests and build
+tooling here. The existing CLI remains available for compatibility. New user
+interfaces, standalone applications, browser demos and integrations belong
+in separate repositories that consume the library. The sections below describe
+the broader ecosystem as well as the library's own plans.
+
 ## Delivery order
 
 | Phase | Priority | Deliverable | How to tell it works |
@@ -188,6 +196,18 @@ where normalization may change a word, where the segmenter may insert a
 space, and how names, hiatus and affixes affect writing. Keep them out of
 individual frontends.
 
+### WebAssembly feasibility
+
+An isolated Rust build targeting `wasm32-unknown-unknown` embedded all seven
+CLDR rule sets with stock ICU4X. A Node WebAssembly runtime instantiated it
+without host imports. It passed 1,884 direct CLDR cases and 985 round trips.
+The prototype occupied 798,456 bytes before compression and about 260 KiB
+gzipped. This measures raw transforms only. Dictionary-backed segmentation,
+normalization, spelling annotations and JGST spacing still run in Python.
+Next, evaluate a read-only dictionary representation usable from a byte
+buffer, then test it against the shared fixtures. Keep the test host and
+any interactive playground outside this repository.
+
 ### Engine decision and alternatives
 
 | Approach | Role in the plan | Trade-off |
@@ -256,9 +276,9 @@ reading = engine.to_latin(written)
 letter_by_letter = engine.to_jgst(written)
 ```
 
-The module-level functions retain their existing defaults. Independent
-records can be processed lazily with `map(engine.to_latin, lines)`. Streaming
-arbitrary chunks of a single sentence still needs a boundary policy.
+The module-level functions retain their defaults. [Batch and streaming
+conversions](README.md#convert-batches-and-streams) support independent
+records and arbitrary chunks with a line boundary policy.
 
 | Capability | Behavior to specify and test |
 | --- | --- |
@@ -371,7 +391,7 @@ with examples reviewed by speakers.
 | Data provenance and licences | Where did each resource come from and what terms accompany it? |
 | Contributor guide | How do I add a word, propose a rule, rebuild data and test a change? |
 
-### Offline browser playground
+### Offline browser playground (separate repository)
 
 Make the first browser release useful without programming. Render Latin
 and aksara side by side with a Javanese font that shapes conjuncts correctly.
