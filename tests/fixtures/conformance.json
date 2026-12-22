@@ -288,5 +288,225 @@
     "tags": ["paragraphs"],
     "rationale": "Start each line with pada adeg-adeg in paragraph mode.",
     "inverse": null
+  },
+  {
+    "id": "normalize-derived",
+    "operation": "normalize",
+    "input": "koncone",
+    "settings": {},
+    "expected": "kancané",
+    "tags": ["suffix", "accents"],
+    "rationale": "Recover final a in the stem and taling in the suffix.",
+    "inverse": null
+  },
+  {
+    "id": "normalize-attested",
+    "operation": "normalize",
+    "input": "akéh",
+    "settings": {},
+    "expected": "akéh",
+    "tags": ["accents", "conservative"],
+    "rationale": "Keep the attested acute accent supplied by the writer.",
+    "inverse": null
+  },
+  {
+    "id": "normalize-rival",
+    "operation": "normalize",
+    "input": "loro",
+    "settings": {},
+    "expected": "loro",
+    "tags": ["regional", "conservative"],
+    "rationale": "The competing spelling lara does not justify replacing loro.",
+    "inverse": null
+  },
+  {
+    "id": "normalize-repeat",
+    "operation": "normalize",
+    "input": "opo-opo",
+    "settings": {},
+    "expected": "apa-apa",
+    "tags": ["regional", "reduplication"],
+    "rationale": "Normalize both parts and preserve the hyphen.",
+    "inverse": null
+  },
+  {
+    "id": "normalize-name",
+    "operation": "normalize",
+    "input": "Soekarno",
+    "settings": {},
+    "expected": "Soekarno",
+    "tags": ["name", "historical"],
+    "rationale": "Keep the historical name spelling during Latin normalization.",
+    "inverse": null
+  },
+  {
+    "id": "write-name-pronounced",
+    "operation": "latin_to_aksara",
+    "input": "Soekarno",
+    "settings": {},
+    "expected": "ꦱꦸꦏꦂꦤ",
+    "tags": ["name", "historical"],
+    "rationale": "Apply name pronunciation at the writing stage.",
+    "inverse": null
+  },
+  {
+    "id": "write-raw-regional",
+    "operation": "to_aksara",
+    "input": "opo",
+    "settings": {},
+    "expected": "ꦲꦺꦴꦥꦺꦴ",
+    "tags": ["raw", "regional"],
+    "rationale": "A raw transform keeps both o vowels.",
+    "inverse": "to_latin"
+  },
+  {
+    "id": "write-normalized-regional",
+    "operation": "latin_to_aksara",
+    "input": "opo",
+    "settings": {},
+    "expected": "ꦲꦥ",
+    "tags": ["regional"],
+    "rationale": "The complete writer first normalizes opo to apa.",
+    "inverse": null
+  },
+  {
+    "id": "write-doubled-taling",
+    "operation": "latin_to_aksara",
+    "input": "dhèwèké",
+    "settings": {},
+    "expected": "ꦝꦺꦮꦺꦏ꧀ꦏꦺ",
+    "tags": ["accents", "doubling"],
+    "rationale": "Recover the two open e vowels when reading the doubled form.",
+    "inverse": "transliterate"
+  },
+  {
+    "id": "write-nonjoiner",
+    "operation": "latin_to_aksara",
+    "input": "bapak, ibu",
+    "settings": {},
+    "expected": "ꦧꦥꦏ꧀\u200cꦲꦶꦧꦸ",
+    "tags": ["invisible", "punctuation"],
+    "rationale": "Write a comma after pangkon with a non-joiner.",
+    "inverse": "transliterate"
+  },
+  {
+    "id": "segment-phrase",
+    "operation": "segment",
+    "input": "akuharepmangansega",
+    "settings": {},
+    "expected": "aku arep mangan sega",
+    "tags": ["segmentation"],
+    "rationale": "Separate a phrase and remove the word-initial glide.",
+    "inverse": null
+  },
+  {
+    "id": "segment-suffix",
+    "operation": "segment",
+    "input": "tulissan",
+    "settings": {},
+    "expected": "tulisan",
+    "tags": ["simplified", "doubling"],
+    "rationale": "Undo spelling-induced doubling before a suffix.",
+    "inverse": null
+  },
+  {
+    "id": "segment-traditional-suffix",
+    "operation": "segment",
+    "input": "tulissan",
+    "settings": {"traditional": true},
+    "expected": "tulissan",
+    "tags": ["traditional", "doubling"],
+    "rationale": "Traditional segmentation keeps the doubled consonant.",
+    "inverse": null
+  },
+  {
+    "id": "segment-loan",
+    "operation": "segment",
+    "input": "massa",
+    "settings": {},
+    "expected": "massa",
+    "tags": ["loan", "doubling"],
+    "rationale": "Preserve a lexical double consonant.",
+    "inverse": null
+  },
+  {
+    "id": "read-simplified-double",
+    "operation": "transliterate",
+    "input": "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀",
+    "settings": {},
+    "expected": "tulisan",
+    "tags": ["simplified", "doubling"],
+    "rationale": "Fold the Simplified double s before a suffix.",
+    "inverse": "latin_to_aksara"
+  },
+  {
+    "id": "read-traditional-double",
+    "operation": "transliterate",
+    "input": "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀",
+    "settings": {"traditional": true},
+    "expected": "tulissan",
+    "tags": ["traditional", "doubling"],
+    "rationale": "Read the same letters literally in Traditional.",
+    "inverse": null
+  },
+  {
+    "id": "read-adjacent-nfd",
+    "operation": "transliterate",
+    "input": "ꦲꦤe\u0301ꦲꦤ",
+    "settings": {},
+    "expected": "anaéana",
+    "tags": ["unicode", "mixed-script"],
+    "rationale": "Compose an adjacent Latin accent without adding spaces.",
+    "inverse": null
+  },
+  {
+    "id": "read-crlf",
+    "operation": "transliterate",
+    "input": "ꦲꦏꦸ\r\nꦲꦤ",
+    "settings": {},
+    "expected": "aku\r\nana",
+    "tags": ["line-ending"],
+    "rationale": "Preserve both characters in a CRLF between runs.",
+    "inverse": null
+  },
+  {
+    "id": "read-hyphenated-root",
+    "operation": "transliterate",
+    "input": "ꦥꦔꦉꦥ꧀ꦲꦉꦥ꧀",
+    "settings": {},
+    "expected": "pangarep-arep",
+    "tags": ["reduplication", "hyphen"],
+    "rationale": "Restore the internal hyphen in a prefixed repeat.",
+    "inverse": "latin_to_aksara"
+  },
+  {
+    "id": "jgst-projected-space",
+    "operation": "transliterate_jgst",
+    "input": "ꦲꦶꦏꦶꦲꦤ",
+    "settings": {},
+    "expected": "hiki hana",
+    "tags": ["jgst", "segmentation"],
+    "rationale": "Put the projected space before the second ha.",
+    "inverse": null
+  },
+  {
+    "id": "jgst-repeat",
+    "operation": "transliterate_jgst",
+    "input": "ꦧꦺꦴꦕꦃꦧꦺꦴꦕꦃ",
+    "settings": {},
+    "expected": "bocaḥ-bocaḥ",
+    "tags": ["jgst", "reduplication"],
+    "rationale": "Project the hyphen and preserve both visargas.",
+    "inverse": null
+  },
+  {
+    "id": "jgst-taling",
+    "operation": "transliterate_jgst",
+    "input": "ꦝꦺꦮꦺꦏ꧀ꦏꦺ",
+    "settings": {},
+    "expected": "ḍéwékké",
+    "tags": ["jgst", "accents", "doubling"],
+    "rationale": "Keep both k letters and the written taling vowels.",
+    "inverse": null
   }
 ]

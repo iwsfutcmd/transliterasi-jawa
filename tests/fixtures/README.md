@@ -26,3 +26,15 @@ between implementations. Use the separate evaluations in the
 Run the Python reference with `python -m pytest tests/test_conformance.py`.
 Repeat with `TRANSLITERASI_JAWA_ICU4X=0` and PyICU installed to test the
 optional backend.
+
+## Comparing dictionary implementations
+
+Run the entire corpus against each dictionary representation. Include the
+paired cases for raw and normalized writing of *opo*, and the same doubled
+consonant read under both spelling systems. A lookup keyed only by the
+aksara string can silently choose the wrong reading.
+
+The Python tests also apply the same examples to the corresponding
+`Transliterator` methods and check coverage of original and output text
+for both analysis methods. The standalone Latin segmenter and raw
+`to_aksara` have no configured equivalent.
