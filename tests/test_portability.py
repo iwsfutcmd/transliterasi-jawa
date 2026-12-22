@@ -23,6 +23,7 @@ class NoEngines:
             raise AssertionError(fullname)
 sys.meta_path.insert(0, NoEngines())
 import transliterasi_jawa as jawa
+jawa.Transliterator(orthography="traditional")
 assert jawa.normalize("dheweke lungo") == "dhèwèké lunga"
 assert jawa.segment("akuharepmangansega") == "aku arep mangan sega"
 assert jawa.segment("tulissan") == "tulisan"

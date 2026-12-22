@@ -20,12 +20,7 @@ import argparse
 import os
 import sys
 
-from transliterasi_jawa import adeg, annotate, jgst
-from transliterasi_jawa.aksara_segment import segment_aksara
-from transliterasi_jawa.jgst import to_jgst
-from transliterasi_jawa.normalize import normalize
-from transliterasi_jawa.segment import segment
-from transliterasi_jawa.transforms import to_latin
+from transliterasi_jawa import Transliterator, normalize, segment
 
 
 def main() -> None:
@@ -49,22 +44,23 @@ def main() -> None:
                     help="with --to-aksara: no pada adeg-adeg (꧋) starting each line")
     ap.add_argument("--normalize", action="store_true", help="Latin to standard PUJL only")
     args = ap.parse_args()
+    engine = Transliterator(
+        orthography="traditional" if args.traditional else "simplified",
+        normalize=not args.no_normalize,
+        segment=not args.no_segment,
+    )
     lines = [" ".join(args.text)] if args.text else (l.rstrip("\n") for l in sys.stdin)
     for line in lines:
         if args.normalize:
             print(normalize(line))
         elif args.to_aksara:
-            pujl = line if args.no_normalize else normalize(line)
-            out = annotate.to_aksara(pujl, args.traditional)
-            print(out if args.no_adeg else adeg(out))
+            print(engine.to_aksara(line, paragraphs=not args.no_adeg))
         elif args.jgst:
-            print(to_jgst(line, args.traditional) if args.no_segment
-                  else jgst.transliterate(line, args.traditional))
+            print(engine.to_jgst(line))
         elif args.latin:
             print(line if args.no_segment else segment(line, traditional=args.traditional))
         else:
-            print(to_latin(line, args.traditional) if args.no_segment
-                  else segment_aksara(line, args.traditional))
+            print(engine.to_latin(line))
 
 
 if __name__ == "__main__":
