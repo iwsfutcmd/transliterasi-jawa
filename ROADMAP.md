@@ -433,9 +433,9 @@ both to test the API before committing to long-lived platform bindings.
 1. **Land the stock ICU4X packaging and lazy imports.** Verify clean wheels,
    the installed CLI and Latin-only operation with no engine loaded. Keep the
    indexed build separate.
-2. **Profile the remaining dictionaries.** The [SQLite reader](#precompiled-dictionary-results)
-   reduces startup costs. Measure the Latin lexicon and frequency tables next,
-   and investigate the extra lookup time on long texts.
+2. **Test portable dictionary lookups.** The [lookup profile](docs/lookup-profile.md)
+   identifies Latin frequencies and aksara words as the two busiest reader
+   tables. Compare a byte-buffer implementation with SQLite on identical inputs.
 3. **Turn the prototype comparisons into shared fixtures.** Start with the
    [public examples](tests/fixtures/README.md) in the first browser experiment.
    Check the documented inverse operations and add cases for any differences.

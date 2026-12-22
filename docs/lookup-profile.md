@@ -1,0 +1,78 @@
+# Dictionary lookup profile
+
+The most expensive part of reading a long text in this sample was converting
+candidate substrings on a reader cache miss. Of the dictionary operations,
+the largest costs were Latin frequency checks and aksara word lookups. Both
+mostly reject candidates. A portable dictionary needs a cheap way to prove
+absence as well as exact matches for spelling, frequency and dictionary flags.
+
+## Reproduction
+
+From a source checkout with stock ICU4X and the bundled rules, run the following.
+
+```sh
+python tools/build_aksara_dictionary.py
+python tools/profile_lookups.py --corpus wikipedia
+python tools/profile_lookups.py --corpus wikipedia --traditional
+```
+
+The default corpus is the shorter review set. Each operation runs in a fresh
+process. The tool opens the release database and prepares raw aksara inputs
+before timing. Latin segmentation receives the original Latin corpus.
+Each report includes the output digest. The reader digest uses the same
+inputs and serialization as `tools/benchmark_dictionary.py`.
+
+A call counts every request reaching a table after any higher-level caches.
+An absent result includes cached negatives. Queries count calls minus hits
+on the table's own LRU cache. Aksara word lookup has no table-level cache.
+Lookup times include locking and decoding where applicable. The name timer
+covers access to the cached tables and their first load. It excludes the
+rest of name pronunciation. The uncached reader timer includes the transform
+and its input preparation inside `AksaraSegmenter._read`.
+
+## Sample measurements
+
+On Apple Silicon with macOS 15.7.3, CPython 3.13 and stock ICU4X at
+`4e58855`, one instrumented pass over 2,000 Wikipedia sentences gave the
+following results. Probe overhead, filesystem caches and machine load affect
+these timings. Use the counts for choosing workloads and separate benchmarks
+for throughput comparisons.
+
+| Reader | Elapsed | Uncached reader | Four dictionary tables |
+| --- | ---: | ---: | ---: |
+| Simplified | 40.70 s | 30.35 s | 3.67 s |
+| Traditional | 36.65 s | 30.61 s | 2.11 s |
+
+| Reader | Table | Requests | Absent | SQL queries | Time |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Simplified | Latin frequency | 1,089,696 | 1,040,768 | 910,279 | 1,829 ms |
+| Simplified | Aksara words | 504,710 | 479,752 | 504,710 | 1,476 ms |
+| Simplified | Normalization forms | 164,868 | 158,312 | 62,482 | 181 ms |
+| Simplified | Learned readings | 59,188 | 58,698 | 59,188 | 180 ms |
+| Traditional | Latin frequency | 734,523 | 689,766 | 605,656 | 1,100 ms |
+| Traditional | Aksara words | 528,974 | 504,105 | 528,974 | 1,005 ms |
+| Traditional | Normalization forms | 261 | 200 | 236 | 1 ms |
+| Traditional | Learned readings | 0 | 0 | 0 | 0 ms |
+
+Standalone normalization made 82,838 requests for forms, with 73,547 cache
+hits. Latin segmentation made 78,265 frequency requests in Simplified mode,
+with 42,578 cache hits. The Simplified writer made 65,705 requests for
+learned readings, with 29,978 cache hits. Its 6,587 name table accesses
+took about 2 ms in total.
+
+A separate run of `tools/benchmark_startup.py` on the 9.67 MiB release
+wheel gave the following medians of three fresh processes per operation.
+The first call includes import. These are short examples, so they do not
+predict the memory use or throughput of an entire book.
+
+| Operation | First call | Peak RSS |
+| --- | ---: | ---: |
+| Normalize | 54 ms | 32.1 MiB |
+| Segment Latin | 54 ms | 34.8 MiB |
+| Write aksara | 68 ms | 39.1 MiB |
+| Read PUJL | 64 ms | 36.4 MiB |
+| Read JGST | 57 ms | 36.0 MiB |
+
+Prioritize Latin frequencies and aksara words for a byte-buffer experiment.
+Keep the existing writer data and compare output digests in both orthographies.
+Even eliminating lookup time entirely would leave most reader work in place.
