@@ -24,6 +24,8 @@ class NoEngines:
 sys.meta_path.insert(0, NoEngines())
 import transliterasi_jawa as jawa
 jawa.Transliterator(orthography="traditional")
+engine = jawa.Transliterator(spellings={"opo": "opo"}, readings={"ꦲꦤ": "Anna"})
+assert engine.analyze_latin("opo lungo").text == "opo lunga"
 assert jawa.normalize("dheweke lungo") == "dhèwèké lunga"
 assert jawa.segment("akuharepmangansega") == "aku arep mangan sega"
 assert jawa.segment("tulissan") == "tulisan"

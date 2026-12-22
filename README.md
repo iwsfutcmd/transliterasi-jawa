@@ -134,6 +134,68 @@ pass `max_line_chars` as a positive integer. It counts input Unicode code
 points before normalization, excluding the line ending. Exceeding the limit
 raises `ValueError` without splitting a word. Already yielded lines remain valid.
 
+### Use a personal dictionary
+
+Pass one or both mappings when creating a `Transliterator`. Each instance
+takes a read-only snapshot, including for batch and stream conversions.
+
+```python
+from transliterasi_jawa import Transliterator
+
+engine = Transliterator(spellings={"opo": "opo"}, readings={"ꦲꦤ": "Anna"})
+assert engine.normalize_latin("opo") == "opo"  # preserve a regional spelling
+assert engine.to_aksara("opo") == "ꦲꦺꦴꦥꦺꦴ"
+assert engine.to_latin("ꦲꦶꦏꦶꦲꦤ") == "iki Anna"
+```
+
+- `spellings` maps a Latin word to its preferred PUJL spelling before
+  writing. Matching is case-sensitive after NFC and soft hyphen removal.
+  Hyphenated words are checked part by part. The preferred spelling wins
+  over automatic normalization. Usual name pronunciation and aksara marks
+  still apply when writing. With `normalize=False` this step is skipped.
+- `readings` maps aksara to Latin. A complete run takes priority. Otherwise
+  entries apply to words the segmenter can align with the reading. An
+  entry inside a longer word cannot create a new space. Raw readers
+  (`segment=False`) and letter-by-letter JGST ignore these preferences.
+- Values use PUJL letters with optional internal apostrophes or hyphens.
+  Case is preserved. Conflicting entries after NFC raise `ValueError`.
+
+### Inspect decisions and source positions
+
+`analyze_latin` explains the normalization step before writing.
+`analyze_aksara` explains the PUJL reading. Their `text` matches
+`normalize_latin` and `to_latin` respectively. Regular conversions skip
+building the list of spans.
+
+```python
+from transliterasi_jawa import Transliterator
+
+result = Transliterator().analyze_aksara("ꦲꦶꦏꦶꦲꦤ")
+for span in result.spans:
+    original = result.source[span.source_start:span.source_end]
+    reading = result.text[span.output_start:span.output_end]
+    print(repr(original), repr(reading), span.reason)
+# 'ꦲꦶꦏꦶ' 'iki' lexicon
+# '' ' ' boundary
+# 'ꦲꦤ' 'ana' lexicon
+```
+
+Ranges cover the original input and output in order, including punctuation.
+They include the start and exclude the end. Python string indices count
+Unicode code points. Use `result.ranges("utf-8")` for byte offsets or
+`result.ranges("utf-16")` for UTF-16 code units, both without a byte order
+mark. A word may cover several joined letters. If the reader cannot align
+words reliably, the affected passage gets a single span.
+
+| Reason | Meaning |
+| --- | --- |
+| `override` | The caller supplied the spelling or reading, even if identical. |
+| `letters`, `accents` | Normalization changed letters or only their marks. |
+| `lexicon`, `spelling` | The segmenter's choice matches a dictionary entry or comes from other spelling recovery. |
+| `boundary` | The reader inserted a space or a reduplication hyphen. |
+| `transform` | A transform or fallback reading, including punctuation changes. |
+| `unicode`, `unchanged` | Unicode cleanup alone or text preserved exactly. |
+
 ### Build a wheel with the precompiled aksara dictionary
 
 For faster startup and lower memory use, build the dictionaries once in a

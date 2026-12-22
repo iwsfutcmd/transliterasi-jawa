@@ -2,15 +2,20 @@
 to standard PUJL and to aksara."""
 
 import re
-from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+import unicodedata
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass, field
 from functools import partial
+from types import MappingProxyType
 from typing import Literal
 
 from transliterasi_jawa import annotate, jgst
+from transliterasi_jawa._analysis import Analysis, Span, analyze as _analyze
 from transliterasi_jawa._stream import lines
-from transliterasi_jawa.aksara_segment import AksaraSegmenter, breaks, segment_aksara
-from transliterasi_jawa.normalize import Normalizer, normalize
+from transliterasi_jawa.aksara_segment import (
+    AKSARA, AksaraSegmenter, breaks, default_aksara_segmenter, segment_aksara,
+)
+from transliterasi_jawa.normalize import WORD, Normalizer, clean as _clean, default_normalizer, normalize
 from transliterasi_jawa.segment import Segmenter, Settings, segment
 from transliterasi_jawa.transforms import to_aksara, to_latin
 
@@ -47,6 +52,24 @@ def adeg(aksara: str) -> str:
     return re.sub(r"(?m)^([^\S\n]*)(?=[^\s\ua9cb])", "\\1\ua9cb", aksara)
 
 
+def _snapshot(entries: Mapping[str, str], name: str) -> Mapping[str, str]:
+    """Copy both sides into NFC and reject ambiguous or unreachable entries."""
+    if not isinstance(entries, Mapping):
+        raise TypeError(f"{name} must be a mapping")
+    pattern = WORD if name == "spellings" else AKSARA
+    result = {}
+    for key, value in entries.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise TypeError(f"{name} keys and values must be strings")
+        key, value = unicodedata.normalize("NFC", key), unicodedata.normalize("NFC", value)
+        if not pattern.fullmatch(key) or not re.fullmatch("[a-zA-ZéèÉÈ]+(?:['-][a-zA-ZéèÉÈ]+)*", value):
+            raise ValueError(f"invalid {name} entry {key!r} -> {value!r}")
+        if key in result and result[key] != value:
+            raise ValueError(f"conflicting {name} entries for {key!r}")
+        result[key] = value
+    return MappingProxyType(result)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Transliterator:
     """Reuse the same spelling and conversion options across calls.
@@ -59,26 +82,65 @@ class Transliterator:
     orthography: Literal["simplified", "traditional"] = "simplified"
     normalize: bool = True
     segment: bool = True
+    spellings: Mapping[str, str] | None = field(default=None, hash=False, repr=False)
+    readings: Mapping[str, str] | None = field(default=None, hash=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.orthography not in ("simplified", "traditional"):
             raise ValueError("orthography must be 'simplified' or 'traditional'")
         if not isinstance(self.normalize, bool) or not isinstance(self.segment, bool):
             raise TypeError("normalize and segment must be booleans")
+        if self.spellings is not None:
+            object.__setattr__(self, "spellings", _snapshot(self.spellings, "spellings"))
+        if self.readings is not None:
+            object.__setattr__(self, "readings", _snapshot(self.readings, "readings"))
 
     @property
     def _traditional(self) -> bool:
         return self.orthography == "traditional"
 
+    def normalize_latin(self, text: str) -> str:
+        """Return the PUJL input to the writer, unchanged when normalization is off."""
+        if not self.normalize:
+            return text
+        return default_normalizer()._normalize(text, self.spellings)
+
+    def analyze_latin(self, text: str) -> Analysis:
+        """Explain normalization, with word ranges in the original Latin input."""
+        if not self.normalize:
+            return _analyze(text, text, text, [])
+        cleaned = _clean(text)
+        spans, pieces = [], []
+        last = offset = 0
+        for start, end, change in default_normalizer()._decisions(cleaned, self.spellings):
+            pieces.extend((cleaned[last:start], change.normal))
+            offset += start - last
+            stop = offset + len(change.normal)
+            spans.append(Span(start, end, offset, stop, change.why or "unchanged"))
+            last, offset = end, stop
+        pieces.append(cleaned[last:])
+        return _analyze(text, cleaned, "".join(pieces), spans, strip_soft=True)
+
     def to_aksara(self, text: str, *, paragraphs: bool = False) -> str:
         """Write Latin text in aksara, optionally marking each line as a paragraph."""
-        pujl = normalize(text) if self.normalize else text
-        return _write_pujl(pujl, self._traditional, paragraphs)
+        return _write_pujl(self.normalize_latin(text), self._traditional, paragraphs)
 
     def to_latin(self, text: str) -> str:
         """Read aksara as Latin (PUJL)."""
-        read = transliterate if self.segment else to_latin
-        return read(text, self._traditional)
+        if not self.segment:
+            return to_latin(text, self._traditional)
+        reader = default_aksara_segmenter(self._traditional)
+        return reader._convert(unicodedata.normalize("NFC", text), self.readings)
+
+    def analyze_aksara(self, text: str) -> Analysis:
+        """Explain the PUJL reading, with word ranges in the original aksara input."""
+        if not self.segment:
+            return _analyze(text, text, self.to_latin(text), [])
+        cleaned = unicodedata.normalize("NFC", text)
+        spans = []
+        reader = default_aksara_segmenter(self._traditional)
+        result = reader._convert(cleaned, self.readings, spans)
+        return _analyze(text, cleaned, result, spans)
 
     def to_jgst(self, text: str) -> str:
         """Read aksara letter by letter in JGST."""
@@ -119,7 +181,7 @@ class Transliterator:
             yield convert(text) + ending
 
 
-__all__ = ["AksaraSegmenter", "Normalizer", "Segmenter", "Settings", "Transliterator",
+__all__ = ["AksaraSegmenter", "Analysis", "Normalizer", "Segmenter", "Settings", "Span", "Transliterator",
            "adeg", "breaks", "latin_to_aksara",
            "normalize", "segment", "segment_aksara",
            "to_aksara", "to_latin", "transliterate", "transliterate_jgst"]

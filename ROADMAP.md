@@ -279,6 +279,12 @@ letter_by_letter = engine.to_jgst(written)
 The module-level functions retain their defaults. [Batch and streaming
 conversions](README.md#convert-batches-and-streams) support independent
 records and arbitrary chunks with a line boundary policy.
+[Personal dictionaries](README.md#use-a-personal-dictionary) can override
+Latin normalization and aligned aksara readings per instance.
+[Source ranges and reasons](README.md#inspect-decisions-and-source-positions)
+cover those two stages in code points, UTF-8 bytes and UTF-16 code units.
+Extending ranges through the final aksara writer and JGST, and reporting
+the actual morphological derivation, remain future work.
 
 | Capability | Behavior to specify and test |
 | --- | --- |
@@ -290,7 +296,7 @@ records and arbitrary chunks with a line boundary policy.
 | Explanation mode | Report the evidence for a choice, including lexical lookup, morphological analysis, a spelling rule or a user override. Avoid building an explanation unless requested. |
 | Strict and permissive modes | Distinguish malformed or incomplete input from unfamiliar vocabulary. Return useful locations in strict mode and preserve uncertain text in permissive mode. |
 
-For example, a proposed `jawa.analyze("koncone")` could expose an analysis
+For example, a future extension of `engine.analyze_latin("koncone")` could expose an analysis
 like this. The field names are illustrative. Check that the implementation
 can actually support each explanation before promising it in the API.
 

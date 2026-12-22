@@ -37,6 +37,7 @@ from functools import cache, lru_cache
 from pathlib import Path
 
 from transliterasi_jawa import andhahan, hiatus, taling
+from transliterasi_jawa._analysis import Span
 from transliterasi_jawa.lexicon import DATA, Lexicon, compiled, default, key
 from transliterasi_jawa.segment import (
     BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, groups_by_cost, letters,
@@ -274,38 +275,66 @@ class AksaraSegmenter:
     def __call__(self, aksara: str) -> str:
         """The aksara read as Latin, with word spaces: U+200B between the words found, read by
         the transform, and each word known given its lexicon spelling."""
-        aksara = unicodedata.normalize("NFC", aksara)
-        out, last = [], 0
+        return self._convert(unicodedata.normalize("NFC", aksara))
+
+    def _convert(self, aksara: str, readings: Mapping[str, str] | None = None,
+                 trace: list[Span] | None = None) -> str:
+        """Read NFC text with optional per-call preferences and word positions."""
+        out, last, offset = [], 0, 0
         for m in PASSTHROUGH.finditer(aksara):
-            out.append(self._read_text(aksara[last:m.start()]))
+            piece = self._read_text(aksara[last:m.start()], readings, trace, last, offset)
+            out.append(piece)
             out.append(m.group())
+            offset += len(piece) + len(m.group())
             last = m.end()
-        out.append(self._read_text(aksara[last:]))
+        out.append(self._read_text(aksara[last:], readings, trace, last, offset))
         return "".join(out)
 
-    def _read_text(self, aksara: str) -> str:
+    def _read_text(self, aksara: str, readings: Mapping[str, str] | None,
+                   trace: list[Span] | None, source_base: int, output_base: int) -> str:
         if not aksara or aksara.isspace():
             return aksara
         words, pieces, last = [], [], 0
+        starts = [] if trace is not None else None
         for m in AKSARA.finditer(aksara):
             pieces.append(aksara[last : m.start()])
-            found = self.split(m.group())
+            run = m.group()
+            found = [(run, readings[run])] if readings and run in readings else self.split(run)
+            if starts is not None:
+                pos = source_base + m.start()
+                for word, _ in found:
+                    starts.append(pos)
+                    pos += len(word)
             words += found
             pieces.append("\u200b".join(joined(a, bool(w)) for a, w in found))
             last = m.end()
         pieces.append(aksara[last:])
         read = self.read("".join(pieces))
-        return self.latin.redouble(self.spell(read, words) or self.respell(read))
+        positions = [] if trace is not None else None
+        spelled = self.spell(read, words, readings=readings, positions=positions)
+        # Discard partial word positions if the transform cannot be aligned.
+        # redouble only replaces a single space with a single hyphen.
+        if spelled and trace is not None and positions is not None and starts is not None:
+            for index, start, end, reason in positions:
+                word, spelling = words[index]
+                if reason == "spelling" and (entry := self.words.get(word)) and entry[2] == spelling:
+                    reason = "lexicon"
+                trace.append(Span(starts[index], starts[index] + len(word),
+                                  output_base + start, output_base + end, reason))
+        return self.latin.redouble(spelled or self.respell(read))
 
     def respell(self, read: str) -> str:
         return RUN.sub(lambda m: self.latin.hyphenate(taling.respell(m.group())), read)
 
-    def spell(self, read: str, words: list[tuple[str, str | None]]) -> str | None:
+    def spell(self, read: str, words: list[tuple[str, str | None]], *,
+              readings: Mapping[str, str] | None = None,
+              positions: list[tuple[int, int, int, str]] | None = None) -> str | None:
         """The reading with each known word in its lexicon spelling, and taling.respell on the
         others; None where the reading's words cannot be lined up with the aksara's."""
         tokens = list(RUN.finditer(read))
         out, last, t = [], 0, 0
-        for aksara, spelled in words:
+        offset = 0
+        for index, (aksara, spelled) in enumerate(words):
             want = "".join(key(w) for w in RUN.findall(self.read(aksara)))
             if not want:
                 continue
@@ -318,7 +347,9 @@ class AksaraSegmenter:
             start, end = tokens[first].start(), tokens[t - 1].end()
             out.append(read[last:start])
             written = read[start:end]
-            if spelled:
+            if readings and aksara in readings:
+                out.append(readings[aksara])
+            elif spelled:
                 word = self.latin.hyphenate(spelled)
                 if written[0] == "\u02c6":  # swara where no capital can say it: kept
                     word = "\u02c6" + word
@@ -327,6 +358,13 @@ class AksaraSegmenter:
                 out.append(word)
             else:
                 out.append(self.respell(written))
+            if positions is not None:
+                offset += start - last
+                reason = "spelling" if spelled else "transform"
+                if readings and aksara in readings:
+                    reason = "override"
+                positions.append((index, offset, offset + len(out[-1]), reason))
+                offset += len(out[-1])
             last = end
         if t != len(tokens):
             return None
