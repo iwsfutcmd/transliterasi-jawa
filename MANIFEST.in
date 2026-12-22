@@ -1,3 +1,4 @@
 include tools/icu4x/Cargo.toml tools/icu4x/Cargo.lock
 recursive-include tools/icu4x/src *.rs
 include tests/fixtures/conformance.json
+include tools/check_wheel.py

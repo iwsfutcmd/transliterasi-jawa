@@ -1,0 +1,87 @@
+name: Release wheels
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/wheels.yml
+      - tools/check_wheel.py
+      - pyproject.toml
+      - setup.cfg
+      - MANIFEST.in
+      - tools/icu4x/Cargo.*
+      - tools/icu4x/src/**
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Generate and verify release data once
+        run: |
+          python -m pip install build .
+          python tools/build_jgst_defaults.py --check
+          python tools/build_aksara_dictionary.py
+          python -m build --sdist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  wheel:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # No checkout here. Each platform gets exactly the same release data.
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build and test the stable ABI wheel on Python 3.10
+        env:
+          CIBW_BUILD: cp310-manylinux_* cp310-macosx_* cp310-win_amd64
+          CIBW_ARCHS: native
+          CIBW_BEFORE_ALL_LINUX: >-
+            curl --fail --silent --show-error https://sh.rustup.rs -o /tmp/rustup-init.sh
+            && sh /tmp/rustup-init.sh -y --profile minimal
+          CIBW_ENVIRONMENT_LINUX: 'PATH="$HOME/.cargo/bin:$PATH"'
+          CIBW_TEST_COMMAND: python -I "{project}/tools/check_wheel.py"
+        run: |
+          python -m pip install cibuildwheel==4.3.5
+          mkdir source
+          tar -xzf dist/*.tar.gz --strip-components=1 -C source
+          python -m cibuildwheel source --output-dir wheelhouse
+      - name: Install the same wheel offline on Python 3.13
+        run: |
+          python -m pip install --no-index --no-deps wheelhouse/*-cp310-abi3-*.whl
+          python -I source/tools/check_wheel.py
+          python -m pip check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
