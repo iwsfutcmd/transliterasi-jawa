@@ -109,7 +109,7 @@ returns `"iki ana"` and the raw `to_latin("ꦲꦶꦏꦶꦲꦤ")` returns `"ikiha
 
 ### Build a wheel with the precompiled aksara dictionary
 
-For faster first reads and lower memory use, build the dictionary once in a
+For faster startup and lower memory use, build the dictionaries once in a
 clean checkout with the bundled rules. Run these commands in a virtual
 environment with the source build prerequisites above.
 
@@ -120,16 +120,21 @@ python tools/build_aksara_dictionary.py
 python -m build
 ```
 
-The generator checks every entry against the Python word lists before it
-replaces `data/aksara.sqlite3`. This local file goes into the source
+The generator checks the Latin lexicon, normalization variants, learned JGST
+spellings, hyphenation and both aksara word lists before replacing
+`data/aksara.sqlite3`. Identical Simplified and Traditional entries share a
+row. This local file goes into the source
 distribution and wheel. It derives from the [same lexical data](#data)
 and carries the same attribution requirements. For a smaller distribution,
 build from a clean checkout without running the dictionary generator.
 
-With stock ICU4X the reader opens a matching database read-only, without a
-user cache. If you change the input data or rules, use PyICU, or run Python
-without SQLite, the reader generates word lists and caches them as JSON
-when possible. See the [measurements](ROADMAP.md#precompiled-dictionary-results)
+With stock ICU4X, normalization, segmentation and writing look up words
+on demand in the read-only database. Latin-only operations still load no
+transform engine. To compare the source tables, set
+`TRANSLITERASI_JAWA_PRECOMPILED=0` before importing the package.
+Changed inputs, older database formats, PyICU and Python builds without
+SQLite also use the source tables. Only the generated aksara word lists
+use a writable JSON cache when available. See the [measurements](ROADMAP.md#precompiled-dictionary-results)
 for the size and speed trade-off.
 
 ## How it works

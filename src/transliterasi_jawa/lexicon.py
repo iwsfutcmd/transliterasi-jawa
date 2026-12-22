@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -33,12 +34,12 @@ class Entry:
 
 
 class Lexicon:
-    def __init__(self, entries: dict[str, Entry], pairs: set[tuple[str, str]] = frozenset(),
-                 hyphen_at: dict[str, list[int]] | None = None):
+    def __init__(self, entries: Mapping[str, Entry], pairs: set[tuple[str, str]] = frozenset(),
+                 hyphen_at: dict[str, list[int]] | None = None, *, total: int | None = None):
         self.entries = entries
         self.pairs = pairs  # (first, second) of hyphenated words (pangarep-arep), as keys
         self.hyphen_at = hyphen_at or {}  # where a word's hyphens go, if it is mostly written so
-        self.total = sum(e.count for e in entries.values())
+        self.total = total if total is not None else sum(e.count for e in entries.values())
 
     @classmethod
     def read(cls, path: Path) -> Lexicon:
@@ -90,5 +91,15 @@ class Lexicon:
 
 
 @cache
+def compiled():
+    """Open the optional release data lazily, including for Latin-only installs."""
+    from transliterasi_jawa import aksara_segment
+    return aksara_segment.database()
+
+
+@cache
 def default() -> Lexicon:
+    db = compiled()
+    if db is not None:
+        return db.lexicon()
     return Lexicon.read(DATA / "lexicon.tsv")

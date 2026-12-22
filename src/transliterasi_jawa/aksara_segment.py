@@ -37,7 +37,7 @@ from functools import cache, lru_cache
 from pathlib import Path
 
 from transliterasi_jawa import andhahan, hiatus, taling
-from transliterasi_jawa.lexicon import DATA, default, key
+from transliterasi_jawa.lexicon import DATA, Lexicon, compiled, default, key
 from transliterasi_jawa.segment import (
     BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, groups_by_cost, letters,
 )
@@ -100,7 +100,7 @@ def sources() -> list[Path]:
                                       "hiatus.tsv", "jgst_defaults.tsv")]
             + sorted(TRANSFORMS.glob("jv-*.xml"))
             + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "hiatus.py",
-                                                            "normalize.py", "lexicon.py", "transforms.py")])
+                                                            "normalize.py", "lexicon.py", "annotate.py", "transforms.py")])
 
 
 def source_hashes() -> dict[str, str]:
@@ -118,7 +118,9 @@ def make(keep: int) -> dict[str, dict[str, Entry]]:
     """The word lists, of the lexicon's words that a reading can use: Robson & Wibisono's, and
     any written `keep` times or more."""
     lists: dict[str, dict[str, list]] = {"S": {}, "T": {}}
-    for k, entry in default().entries.items():
+    # Source order decides ties between equally frequent spellings.
+    lexicon = default() if compiled() is None else Lexicon.read(DATA / "lexicon.tsv")
+    for k, entry in lexicon.entries.items():
         if not (entry.rw or entry.count >= keep):
             continue
         spelled = (taling.spelled(k) or k).replace("-", "").replace("'", "")
@@ -133,21 +135,25 @@ def make(keep: int) -> dict[str, dict[str, Entry]]:
     return {system: {a: (e[0], e[1], e[2]) for a, e in d.items()} for system, d in lists.items()}
 
 
+def database():
+    """Use the source tables when building or when release data does not match."""
+    path = DATA / "aksara.sqlite3"
+    if not ICU4X or not path.is_file() or os.environ.get("TRANSLITERASI_JAWA_PRECOMPILED") == "0":
+        return None
+    try:
+        from transliterasi_jawa._dictionary import load
+    except ImportError:  # Python built without SQLite
+        return None
+    return load(path, checksum())
+
+
 @cache
 def word_lists() -> dict[str, Mapping[str, Entry]]:
     """{"S": {aksara: (count, rw, spelling)}, "T": …}, from the cache if it is there."""
+    db = compiled()
+    if db is not None:
+        return db.words
     fingerprint = checksum()
-    path = DATA / "aksara.sqlite3"
-    if ICU4X and path.is_file():
-        try:
-            from transliterasi_jawa._dictionary import load
-        except ImportError:  # Python built without SQLite
-            pass
-        else:
-            lists = load(path, fingerprint)
-            if lists is not None:
-                return lists
-
     base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "transliterasi-jawa"
     if ICU4X:
         base /= "icu4x"

@@ -45,10 +45,10 @@ import re
 import unicodedata
 from collections import Counter
 from functools import cache, lru_cache
-from typing import Iterable
+from typing import Container, Iterable
 
 from transliterasi_jawa.lexicon import DATA, key
-from transliterasi_jawa.normalize import spellings
+from transliterasi_jawa.normalize import forms, matching_keys
 from transliterasi_jawa.transforms import TO_JGST, TRANSFORMS, run
 
 VOWELS = "aiueo"
@@ -147,49 +147,56 @@ def build_defaults(words: Iterable[str]) -> dict[str, str]:
     return {k: d for k in words if (d := fold(run(TO_JGST, k))) != k}
 
 
-def _defaults(words: Iterable[str]) -> dict[str, str]:
+def _defaults(words: Iterable[str] | None = None) -> dict[str, str]:
     path = DATA / "jgst_defaults.tsv"
     if path.is_file():
         with path.open(encoding="utf-8") as f:
             if f.readline().rstrip() == defaults_header():
                 return dict(line.rstrip("\n").split("\t") for line in f)
     # A changed corpus or custom CLDR_RBT must use its own default spellings.
+    if words is None:
+        from transliterasi_jawa.annotate import spellings
+        words = spellings()
     return build_defaults(words)
+
+
+_default_spellings = cache(_defaults)
+
+
+@lru_cache(maxsize=4096)
+def _text_counts(k: str) -> tuple[int, Counter]:
+    """Count insertions only for the word being written."""
+    from transliterasi_jawa.annotate import readings
+    found = readings(k)
+    if not found:
+        return 0, Counter()
+    default = _default_spellings().get(k, k)
+    initial = default == "h" + k  # the ha the aksara write before a word's first vowel
+    if not initial and default != k:
+        return 0, Counter()
+    total, letters = 0, Counter()
+    for jgst, n in found.items():
+        f = fold(jgst)
+        f = f[1:] if initial and f.startswith("h") else f
+        where = insertions(k, f)
+        if where is not None:
+            total += n
+            letters.update({w: n for w in where})
+    return total, letters
 
 
 @cache
 def texts() -> dict[str, tuple[int, Counter]]:
-    """For each word the aksara texts write in its own letters but for doubled consonants and
-    ha, ya, wa between vowels: how often they write it, and how often each such letter."""
-    from transliterasi_jawa.annotate import spellings as aksara_spellings
-    words = aksara_spellings()
-    if not words:
-        return {}
-    defaults = _defaults(words)
-    out = {}
-    for k, found in words.items():
-        default = defaults.get(k, k)
-        initial = default == "h" + k  # the ha the aksara write before a word's first vowel
-        if not initial and default != k:
-            continue
-        total, letters = 0, Counter()
-        for jgst, n in found.items():
-            f = fold(jgst)
-            f = f[1:] if initial and f.startswith("h") else f
-            where = insertions(k, f)
-            if where is not None:
-                total += n
-                letters.update({w: n for w in where})
-        if total:
-            out[k] = (total, letters)
-    return out
+    """The complete insertion counts for corpus analysis tools."""
+    from transliterasi_jawa.annotate import spellings
+    return {k: counts for k in spellings() if (counts := _text_counts(k))[0]}
 
 
 def from_texts(k: str) -> Where:
     """The letters the texts write at the word's suffixes, in a third of its spellings or more:
     a doubled consonant only after a known word of two syllables or more (after a prefix), so
     not the old spellings of whole words (*ꦠꦤ꧀ꦤ* tana)."""
-    total, letters = texts().get(k, (0, Counter()))
+    total, letters = _text_counts(k)
     return [(at, c) for (at, c), n in letters.items()
             if n >= MIN_COUNT and n >= SHARE * total and allowed(k, at, c)
             and (k[at - 1] in VOWELS or any(
@@ -207,34 +214,34 @@ def ruled_out(k: str, where: tuple[int, str]) -> bool:
             prefix and prefix not in dict(NASAL) and len(prefix) + len(written) == at
             and root in roots() for prefix, root, written, *_ in analyses(k)):
         return False
-    total, letters = texts().get(k, (0, Counter()))
+    total, letters = _text_counts(k)
     return total >= VETO_COUNT and not letters[where]
 
 
 @cache
-def roots() -> frozenset[str]:
-    return frozenset(k for k, s in spellings().items()
-                     if s.rw and s.total >= ROOT_COUNT and sum(c in VOWELS for c in k) >= 2)
+def roots() -> Container[str]:
+    return matching_keys(lambda k, s: bool(s.rw) and s.total >= ROOT_COUNT
+                         and sum(c in VOWELS for c in k) >= 2)
 
 
 @cache
-def known() -> frozenset[str]:
-    return frozenset(k for k, s in spellings().items() if s.known())
+def known() -> Container[str]:
+    return matching_keys(lambda k, s: s.known())
 
 
 @cache
-def attested() -> frozenset[str]:
+def attested() -> Container[str]:
     """Robson & Wibisono's words that Wikimedia text writes at all."""
-    return frozenset(k for k, s in spellings().items() if s.rw and s.total)
+    return matching_keys(lambda k, s: bool(s.rw and s.total))
 
 
 @cache
-def rw_words() -> frozenset[str]:
-    return frozenset(k for k, s in spellings().items() if s.rw)
+def rw_words() -> Container[str]:
+    return matching_keys(lambda k, s: bool(s.rw))
 
 
 def loan(k: str) -> bool:
-    s = spellings().get(k)
+    s = forms().get(k)
     return bool(s and not s.rw and s.total >= ROOT_COUNT)
 
 
@@ -242,7 +249,7 @@ def unreduced(k: str) -> bool:
     """Whether a word said with a pepet or a prefix's vowel left out is written in full too: a
     word of Robson & Wibisono's or one Wikimedia text writes 5 times or more (katerangan for
     katrangan, selawase for slawase)."""
-    s = spellings().get(k)
+    s = forms().get(k)
     return bool(s and (s.rw or s.total >= KE_AN_COUNT))
 
 
@@ -252,7 +259,7 @@ def short_u(written: str, first: str, second: str) -> bool:
     Wibisono's that Wikimedia text writes often (not wal-é, kawasan, wangi)."""
     if first or second not in ("e", "ipun") or not written.startswith("w"):
         return False
-    s = spellings().get(written)
+    s = forms().get(written)
     return bool(s and s.rw and s.total >= ROOT_COUNT)
 
 
@@ -263,7 +270,7 @@ def word_inside(k: str, body: str) -> bool:
         for second in SECOND:
             suffix = first + second
             if suffix and k.endswith(suffix) and len(k) - len(suffix) < len(body):
-                s = spellings().get(k[: len(k) - len(suffix)])
+                s = forms().get(k[: len(k) - len(suffix)])
                 if s and s.total >= ROOT_COUNT:
                     return True
     return False
@@ -357,7 +364,7 @@ def from_rules(k: str) -> Where | None:
             continue
         if not first and second in ("e", "ipun") and root.endswith("n") and not circumfix \
                 and root[:-1] in roots() and root[-2] in VOWELS \
-                and spellings()[root[:-1]].total > spellings()[root].total:
+                and forms()[root[:-1]].total > forms()[root].total:
             # -né after a root that ends in a vowel, its n written once (KAJ p. 45), where both
             # are roots and that one is the commoner word (sa-jero-né, sa-teka-né, not
             # sa-jeron-é; but mudun-é, sa-taun-é, pa-mangan-é; sabun-é, p. 32)
@@ -443,7 +450,7 @@ def ke_an(prefix: str, root: str) -> bool:
     if prefix not in ("ka", "ke", "k") or not root.endswith("an") or len(root) < 4 \
             or root[-3] in VOWELS or root[:-2] + "a" not in roots():
         return False
-    s = spellings().get(prefix + root)  # the ka-…-an word itself, written: kamban, kabangsan
+    s = forms().get(prefix + root)  # the ka-…-an word itself, written: kamban, kabangsan
     return bool(s and (s.rw or s.total >= KE_AN_COUNT))
 
 
