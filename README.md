@@ -77,6 +77,35 @@ Each line given to `--to-aksara` is a paragraph, and starts with pada adeg-adeg 
 (p. 29); `--no-adeg` leaves it out. The library leaves it out unless asked (`paragraphs=True`): a
 word or a phrase is not a paragraph.
 
+### Reuse settings across conversions
+
+Create a `Transliterator` to choose spelling, normalization and word spacing
+once. Creating the object loads no native engine or dictionaries.
+
+```python
+from transliterasi_jawa import Transliterator
+
+reader = Transliterator(orthography="traditional")
+written = reader.to_aksara("tulisan")   # ꦠꦸꦭꦶꦱꦤ꧀
+reader.to_latin(written)               # tulisan
+reader.to_jgst(written)                # tulisan
+
+# Convert independent lines lazily, keeping each line's own word boundaries.
+for text in map(reader.to_latin, ["ꦲꦶꦏꦶꦲꦤ", "ꦲꦏꦸ"]):
+    print(text)
+```
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `orthography` | `"simplified"` | Choose `"traditional"` for Traditional spelling in both directions. |
+| `normalize` | `True` | Set to `False` to supply PUJL directly, like `--no-normalize`. Writing still applies aksara spelling conventions and learned marks. |
+| `segment` | `True` | Set to `False` to use the raw Latin and JGST readers, like `--no-segment`. |
+
+Pass `paragraphs=True` to `reader.to_aksara(text)` to mark the start of each
+line, matching the CLI default. The module-level `to_aksara` and `to_latin`
+remain raw transforms. For example, `Transliterator().to_latin("ꦲꦶꦏꦶꦲꦤ")`
+returns `"iki ana"` and the raw `to_latin("ꦲꦶꦏꦶꦲꦤ")` returns `"ikihana"`.
+
 ### Build a wheel with the precompiled aksara dictionary
 
 For faster first reads and lower memory use, build the dictionary once in a

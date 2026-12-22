@@ -242,8 +242,8 @@ jawa.normalize("dheweke lungo")  # "dhèwèké lunga"
 jawa.latin_to_aksara("dheweke lungo")  # "ꦝꦺꦮꦺꦏ꧀ꦏꦺꦭꦸꦔ"
 ```
 
-Add a configured high-level interface so people can choose a policy once.
-The following example sketches the proposed API.
+The [configured interface](README.md#reuse-settings-across-conversions)
+lets callers choose spelling, normalization and segmentation once.
 
 ```python
 engine = jawa.Transliterator(
@@ -251,14 +251,14 @@ engine = jawa.Transliterator(
     normalize=True,
     segment=True,
 )
-written = engine.to_aksara(text)
+written = engine.to_aksara("tulisan")
 reading = engine.to_latin(written)
 letter_by_letter = engine.to_jgst(written)
 ```
 
-Keep the existing module-level functions and their defaults. On the new
-object, document exactly which steps each switch enables and let a caller
-disable normalization for historical or diplomatic transcription.
+The module-level functions retain their existing defaults. Independent
+records can be processed lazily with `map(engine.to_latin, lines)`. Streaming
+arbitrary chunks of a single sentence still needs a boundary policy.
 
 | Capability | Behavior to specify and test |
 | --- | --- |
