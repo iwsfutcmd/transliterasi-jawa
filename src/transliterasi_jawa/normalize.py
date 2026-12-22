@@ -28,10 +28,11 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
+from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 
-from transliterasi_jawa.lexicon import DATA, key
+from transliterasi_jawa.lexicon import DATA, compiled, key
 
 WORD = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f]|['\u2019\u02bc](?=[^\W\d_]))*")
 PUJL = re.compile(r"[a-zéè'\-]+")  # the letters a standard spelling may have
@@ -103,6 +104,30 @@ def spellings() -> dict[str, Spellings]:
     return dict(out)
 
 
+@cache
+def forms() -> Mapping[str, Spellings]:
+    """Runtime lookups. Data preparation can still read spellings() in source order."""
+    db = compiled()
+    return db.forms if db is not None else spellings()
+
+
+class MatchingKeys(Container[str]):
+    """Evaluate a membership rule without scanning the entire spelling table."""
+
+    def __init__(self, matches: Callable[[str, Spellings], bool]):
+        self.matches = matches
+
+    def __contains__(self, k: str) -> bool:
+        s = forms().get(k)
+        return s is not None and self.matches(k, s)
+
+
+def matching_keys(matches: Callable[[str, Spellings], bool]) -> Container[str]:
+    if compiled() is not None:
+        return MatchingKeys(matches)
+    return frozenset(k for k, s in spellings().items() if matches(k, s))
+
+
 def final_a(k: str) -> list[str]:
     """Final o read as a, and the o before it too if it ends an open syllable or one closed by a
     nasal or liquid cluster (konco, monggo): the words a final-o spelling may stand for."""
@@ -151,7 +176,7 @@ class Change:
 class Normalizer:
     def __init__(self, ratio: float = 20.0):
         self.ratio = ratio
-        self.forms = spellings()
+        self.forms = forms()
 
     def letters(self, k: str, old: bool, name: bool = False) -> str:
         """The word's letters, respelled if the evidence is strong. A name is respelled only

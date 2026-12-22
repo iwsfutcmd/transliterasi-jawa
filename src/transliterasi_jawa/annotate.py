@@ -33,10 +33,10 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from functools import cache
+from functools import cache, lru_cache
 
 from transliterasi_jawa import andhahan, hiatus
-from transliterasi_jawa.lexicon import DATA, key
+from transliterasi_jawa.lexicon import DATA, compiled, key
 from transliterasi_jawa.lexicon import default as default_lexicon
 from transliterasi_jawa.normalize import WORD, final_a, native, recase
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, TO_AKSARA, TO_JGST, run
@@ -132,6 +132,15 @@ def spellings() -> dict[str, Counter]:
     return dict(out)
 
 
+@lru_cache(maxsize=4096)
+def readings(k: str) -> Counter:
+    """JGST spellings in corpus order for a single Latin key."""
+    db = compiled()
+    if db is not None:
+        return db.readings(k)
+    return spellings().get(k, Counter())
+
+
 @cache
 def overrides() -> dict[str, str | None]:
     """The owner's decisions on learned marks (`data/marks_override.tsv`: word, then the JGST to
@@ -187,7 +196,7 @@ def marked(pujl_word: str) -> str | None:
 
 def learned(pujl_word: str) -> str | None:
     """`marked` as the texts alone have it."""
-    found = spellings().get(key(pujl_word))
+    found = readings(key(pujl_word))
     if not found or len(key(pujl_word)) < MIN_LETTERS:
         return None
     default = run(TO_JGST, pujl_word.lower())
@@ -230,7 +239,7 @@ def initial_swara(pujl_word: str) -> bool:
     if any(stem in rw or andhahan.from_rules(stem) is not None
            or any(root in rw for _, root, *_ in andhahan.analyses(stem)) for stem in stems):
         return False  # Javanese: swara only as `learned` gives it (RW_SWARA_SHARE)
-    found = spellings().get(k)
+    found = readings(k)
     if found and sum(found.values()) >= hiatus.MIN_COUNT:
         bare = sum(n for j, n in found.items() if VOWEL.match(unicodedata.normalize("NFD", j)[:1]))
         return bare * 2 > sum(found.values())
@@ -242,7 +251,7 @@ A_MIN = 3  # and how often at least, in aksara (in Latin, A_MIN * 10)
 
 
 def aksara_count(k: str) -> int:
-    return sum(spellings().get(k, {}).values())
+    return sum(readings(k).values())
 
 
 def latin_count(k: str) -> int:

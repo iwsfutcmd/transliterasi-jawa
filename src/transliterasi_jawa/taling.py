@@ -21,10 +21,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from functools import cache
+from functools import lru_cache
 
 from transliterasi_jawa.lexicon import key
-from transliterasi_jawa.normalize import PUJL, spellings
+from transliterasi_jawa.normalize import PUJL, forms
 
 TALING = "éèÉÈ"
 VOWELS = "aiueoéè"
@@ -39,33 +39,24 @@ SUFFIXES = ("nipun", "ipun", "kaken", "aken", "kaké", "aké", "ané", "ana", "n
 LAXING = ("ni", "kaké", "kaken")
 
 
-@cache
-def standards() -> dict[str, str]:
-    """Each known word's standard spelling, by key."""
-    out = {}
-    for k, s in spellings().items():
-        if s.known():
-            best = s.best()
-            if best and PUJL.fullmatch(best):
-                out[k] = best
-    return out
-
-
-@cache
-def roots() -> set[str]:
-    """Robson & Wibisono's words, by key: the roots affixes are taken off to find."""
-    return {k for k, s in spellings().items() if s.rw}
+@lru_cache(maxsize=16384)
+def _standard(k: str) -> str | None:
+    s = forms().get(k)
+    if s and s.known():
+        best = s.best()
+        if best and PUJL.fullmatch(best):
+            return best
+    return None
 
 
 def standard(word: str) -> str | None:
     """The word's standard spelling, if the sources know it."""
-    return standards().get(key(word))
+    return _standard(key(word))
 
 
 def analyses(k: str) -> list[tuple[int, str, int, str]]:
     """Ways to read the word `k` as prefixes, a known root and a suffix: (letters of prefix, the
     root's key, letters of the root the prefix replaces, the suffix), longest root first."""
-    std = standards()
     out = []
     for suffix in ("",) + SUFFIXES:
         sk = key(suffix)
@@ -77,15 +68,16 @@ def analyses(k: str) -> list[tuple[int, str, int, str]]:
             if body.startswith(written):
                 starts += [(len(written), r + body[len(written) :], len(r)) for r in replaced]
         for plen, root, skip in starts:
-            if (plen or suffix) and len(root) >= 3 and root != k and root in std and root in roots():
+            if (plen or suffix) and len(root) >= 3 and root != k and _standard(root) and forms()[root].rw:
                 out.append((plen, root, skip, suffix))
-    return sorted(out, key=lambda a: (-len(a[1]), -spellings()[a[1]].total))
+    return sorted(out, key=lambda a: (-len(a[1]), -forms()[a[1]].total))
 
 
 def derive(word: str, root: str, plen: int, skip: int, suffix: str) -> str:
     """`word` spelled as the prefix it is written with, the root's standard spelling and the
     suffix."""
-    spelled = std = standards()[root]
+    spelled = std = _standard(root)
+    assert std is not None  # selected by analyses
     if suffix in LAXING and std.endswith("é"):
         spelled = std[:-1] + "è"
         m = re.search(r"é(?=[^" + VOWELS + r"]*è$)", spelled)
