@@ -120,3 +120,24 @@ def test_old_spelling_suffixes():
 def test_name_is_not_a_stem_with_a_suffix():
     assert normalize("Wilfredo Gomez") == "Wilfredo Gomez"
     assert normalize("Pak Wilfredo") == "Pak Wilfredo"
+
+
+def test_spelling_sources(tmp_path, monkeypatch):
+    from importlib import import_module
+
+    module = import_module("transliterasi_jawa.normalize")
+    monkeypatch.setattr(module, "DATA", tmp_path)
+    (tmp_path / "wikimedia.tsv").write_bytes("bècik\t3\r\nbècik\t2\r\nbecik\t1\r\n".encode())
+    (tmp_path / "leipzig.tsv").write_text("becik\t100\nanyar\t30", encoding="utf-8")
+    (tmp_path / "rw.txt").write_bytes("bècik\r\nbecik\r\nBudi\r\ntéka".encode())
+
+    # Read the tiny corpus without replacing the process-wide cache.
+    forms = module.spellings.__wrapped__()
+    assert set(forms) == {"becik", "anyar", "teka"}
+    assert forms["becik"].total == 106
+    assert forms["becik"].counts == {"bècik": 5, "becik": 1}
+    assert forms["becik"].rw == {"bècik", "becik"}
+    assert forms["becik"].best() == "bècik"
+    assert forms["anyar"].known() and not forms["anyar"].rw
+    assert forms["anyar"].counts == {}
+    assert forms["teka"].best() == "téka"

@@ -28,7 +28,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 
 from transliterasi_jawa.lexicon import DATA, key
@@ -46,13 +46,13 @@ def fold(word: str) -> str:
                                  .replace("ə", "e").replace("Ə", "E"))
 
 
-@dataclass
+@dataclass(slots=True)
 class Spellings:
     """The written forms of one word, with their counts."""
 
-    counts: dict[str, int]  # in Wikimedia text, which mostly writes accents
-    total: int  # in all the sources
-    rw: set[str]  # forms in Robson & Wibisono
+    counts: dict[str, int] = field(default_factory=dict)  # in Wikimedia text, which mostly writes accents
+    total: int = 0  # in all the sources
+    rw: frozenset[str] = frozenset()  # forms in Robson & Wibisono
 
     def best(self) -> str | None:
         """The standard spelling: the commonest accented form, unless the plain one is far
@@ -82,20 +82,24 @@ MIN_COUNT = 20
 
 @cache
 def spellings() -> dict[str, Spellings]:
-    out: dict[str, Spellings] = defaultdict(lambda: Spellings({}, 0, set()))
-    for line in (DATA / "wikimedia.tsv").read_text(encoding="utf-8").splitlines():
-        word, n = line.split("\t")
-        s = out[key(word)]
-        s.counts[word] = s.counts.get(word, 0) + int(n)
-        s.total += int(n)
-    for line in (DATA / "leipzig.tsv").read_text(encoding="utf-8").splitlines():
-        word, n = line.split("\t")
-        out[key(word)].total += int(n)
-    for word in (DATA / "rw.txt").read_text(encoding="utf-8").splitlines():
-        if word == word.lower():
-            s = out[key(word)]
-            s.rw.add(word)
-            s.counts.setdefault(word, 0)
+    out = defaultdict(Spellings)
+    for source in ("wikimedia.tsv", "leipzig.tsv"):
+        with (DATA / source).open(encoding="utf-8") as lines:
+            for line in lines:
+                word, raw_count = line.split("\t")
+                count = int(raw_count)
+                s = out[key(word)]
+                s.total += count
+                if source == "wikimedia.tsv":
+                    s.counts[word] = s.counts.get(word, 0) + count
+    # Most keys have no dictionary form and share the empty frozenset.
+    with (DATA / "rw.txt").open(encoding="utf-8") as lines:
+        for line in lines:
+            word = line.rstrip("\n")
+            if word == word.lower():
+                s = out[key(word)]
+                s.rw |= {word}
+                s.counts.setdefault(word, 0)
     return dict(out)
 
 
