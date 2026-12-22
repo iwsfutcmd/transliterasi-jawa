@@ -19,33 +19,59 @@ put a space only where the aksara themselves show that a word ends, so most word
 themselves, with a dictionary written in aksara, and marks them with U+200B, which the transforms
 read as a word space: *aku arep mangan sega*.
 
+## Quick start
+
+The library and CLI use **stock ICU4X** by default. A compatible wheel includes
+the compiled Rust extension, word lists and all seven Javanese transforms.
+It runs without Rust, PyICU or a system ICU installation.
+
+To build from source, use Python 3.10+, a current stable Rust toolchain with
+Cargo, and the initialized cldr-rbt submodule.
+
 ```sh
 git clone --recurse-submodules https://github.com/iwsfutcmd/transliterasi-jawa
-pip install -e .
-python -m transliterasi_jawa ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ                 # aku arep mangan sega
-python -m transliterasi_jawa --traditional ꦥꦱꦂꦏꦺꦴꦠ        # pasar kota
-python -m transliterasi_jawa --latin manganhati              # mangan ati
+cd transliterasi-jawa
+python -m pip install -e .
 ```
+
+The installed command and `python -m transliterasi_jawa` accept the same flags.
+Pass text as arguments or pipe UTF-8 lines into the command.
+
+```sh
+transliterasi-jawa 'ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ'                     # aku arep mangan sega
+transliterasi-jawa --traditional 'ꦥꦱꦂꦏꦺꦴꦠ'            # pasar kota
+transliterasi-jawa --latin manganhati                 # mangan ati
+transliterasi-jawa --to-aksara --no-adeg tulisan      # ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀
+printf 'dheweke lungo\n' | transliterasi-jawa --normalize  # dhèwèké lunga
+```
+
+Importing the package, asking for help, normalizing Latin spelling and
+segmenting Latin text with the bundled data load neither native engine.
+For Latin-only use from an initialized source checkout, you can skip the
+build and run `PYTHONPATH=src python -m transliterasi_jawa --latin manganhati`.
 
 ```python
 from transliterasi_jawa import breaks, transliterate, segment, normalize, latin_to_aksara
 transliterate("ꦲꦶꦏꦶꦲꦤ")             # 'iki ana'
-transliterate(aksara, traditional=True)
+transliterate("ꦥꦱꦂꦏꦺꦴꦠ", traditional=True)  # 'pasar kota'
 breaks("ꦲꦏꦸꦲꦉꦥ꧀ꦩꦔꦤ꧀ꦱꦼꦒ")          # the aksara, with U+200B between the words
 segment("akuharepmangansega")   # PUJL already: spaces only
 normalize("dheweke lungo")      # 'dhèwèké lunga'
-latin_to_aksara("dheweke lungo") # 'ꦝꦺꦮꦺꦏꦺꦭꦸꦔ'
-latin_to_aksara(text, paragraphs=True)  # running text: each line starts with pada adeg-adeg ꧋
+latin_to_aksara("dheweke lungo") # 'ꦝꦺꦮꦺꦏ꧀ꦏꦺꦭꦸꦔ'
+latin_to_aksara("aku", paragraphs=True)  # '꧋ꦲꦏꦸ'
 ```
 
 ```sh
 python -m transliterasi_jawa --normalize Konco-koncone padha mangan sego   # Kanca-kancané padha mangan sega
-python -m transliterasi_jawa --to-aksara [--traditional] opo kabare        # ꧋ꦲꦥꦏꦧꦂꦫꦺ
+python -m transliterasi_jawa --to-aksara opo kabare                       # ꧋ꦲꦥꦏꦧꦂꦫꦺ
 ```
 
-A wheel built from a checkout with the submodule initialized includes the word lists and the
-seven Javanese transforms. Set `CLDR_RBT` to use another checkout of the transforms.
-For a source install, `pip install -e '.[test]'` also installs pytest.
+Set `CLDR_RBT` to use another checkout of the transforms. Run
+`python -m pip install -e '.[test]'` for pytest or `python -m pip install -e '.[tools]'`
+for data preparation, including PyICU for collation.
+For the faster PyICU backend, run `python -m pip install -e '.[pyicu]'` and set
+`TRANSLITERASI_JAWA_ICU4X=0` before starting Python. See the
+[backend instructions and benchmarks](tools/icu4x/README.md).
 
 Each line given to `--to-aksara` is a paragraph, and starts with pada adeg-adeg ꧋ as KAJ asks
 (p. 29); `--no-adeg` leaves it out. The library leaves it out unless asked (`paragraphs=True`): a
@@ -55,7 +81,7 @@ word or a phrase is not a paragraph.
 
 1. **Transform.** jv-Latn-t-jv-java reads Simplified spelling and jv-Latn-t-jv-java-m0-trad
    Traditional spelling (*Tata Tulis Aksara Jawa*, Kongres Aksara Jawa I, 2021). They are compiled
-   with PyICU from `vendor/cldr-rbt`. Both read U+200B as a word space.
+   with ICU4X from `vendor/cldr-rbt`. Both read U+200B as a word space.
 2. **Segment** ([aksara_segment.py](src/transliterasi_jawa/aksara_segment.py)). The words are
    found in the aksara, before they are read. The lexicon is written in aksara by
    jv-Java-t-jv-latn, each word in its standard spelling: in Simplified spelling as it is, with a
@@ -370,6 +396,11 @@ we can tell but *katriṇi*.
 - `data/aksara.tsv`: how the aksara of Javanese Wikisource and Wikipedia spell 18,000 words, in
   JGST, from the pages not held out ([tools/aksara_spellings.py](tools/aksara_spellings.py)).
   CC BY-SA 4.0, as above.
+- `data/jgst_defaults.tsv` lists the keys in `aksara.tsv` whose default JGST spelling folds
+  to different letters. It shares the Wikimedia attribution and CC BY-SA 4.0 licence above.
+  Run `python tools/build_jgst_defaults.py` after updating the counts or the PUJL to JGST
+  rules. Use `--check` to verify the table. If either input differs, the library calculates
+  the defaults with the selected transform engine.
 - `data/names_wikipedia.tsv`: 796 names as Javanese Wikipedia spells them where Latin writes o for
   a, from its redirects and leads ([tools/wikipedia_names.py](tools/wikipedia_names.py)).
   CC BY-SA 4.0, as above.

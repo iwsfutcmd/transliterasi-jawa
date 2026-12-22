@@ -31,8 +31,6 @@ import xml.etree.ElementTree as ET
 from multiprocessing import Pool
 from pathlib import Path
 
-import icu
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from transliterasi_jawa.lexicon import default, key  # noqa: E402
@@ -210,6 +208,8 @@ def pages(path: Path):
 
 
 def main() -> None:
+    import icu  # Only needed for collation when writing the word list.
+
     ap = argparse.ArgumentParser()
     ap.add_argument("dumps", nargs="+", type=Path)
     ap.add_argument("--out", type=Path, required=True)

@@ -7,27 +7,56 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.13']
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
-      - run: sudo apt-get update && sudo apt-get install -y libicu-dev pkg-config
-      - run: python -m pip install '.[test]'
+          python-version: ${{ matrix.python }}
+      - if: matrix.python == '3.10'
+        run: python -m pip install -e '.[test]'
+      - if: matrix.python != '3.10'
+        run: python -m pip install '.[test]'
       - name: Check installed package outside the checkout
         working-directory: ${{ runner.temp }}
+        shell: bash
         run: |
           python - <<'PY'
-          from transliterasi_jawa import latin_to_aksara, normalize, transliterate, transliterate_jgst
+          import sys
+          from transliterasi_jawa import latin_to_aksara, normalize, segment, transliterate, transliterate_jgst
+          from transliterasi_jawa.transforms import ICU4X, TRANSFORMS
+          assert ICU4X and 'icu' not in sys.modules
+          assert len(list(TRANSFORMS.glob("jv-*.xml"))) == 7
           assert normalize("dheweke") == "dhèwèké"
+          assert segment("tulissan") == "tulisan"
+          assert "icu" not in sys.modules and "_jawa_icu4x" not in sys.modules
           assert transliterate(latin_to_aksara("tulisan")) == "tulisan"
           assert transliterate_jgst(latin_to_aksara("aku", True), True) == "haku"
           PY
+          test "$(printf 'manganhati\n' | transliterasi-jawa --latin | tr -d '\r')" = "mangan ati"
+      - run: python tools/build_jgst_defaults.py --check
       - run: python -m pytest -q
       - name: Report segmentation and normalization accuracy
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         run: |
           python tools/evaluate.py
           python tools/evaluate_normalize.py
+      - name: Check CLDR conformance and the optional PyICU backend
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libicu-dev pkg-config
+          python -m pip install PyICU
+          python tools/icu4x/check.py
+          TRANSLITERASI_JAWA_ICU4X=0 python -m pytest -q

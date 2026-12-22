@@ -7,11 +7,11 @@ CLI. Keep PyICU available for workloads where speed matters. Keep the rule
 index out of the standard build and pursue it upstream in
 [ICU4X](https://github.com/unicode-org/icu4x).
 
-**Status.** At `f529a96`, the package on `main` still requires PyICU. The
-results below come from a local prototype on Apple Silicon. The stock and
+**Status.** The [stock binding](../tools/icu4x/) is bundled with the Python
+package. PyICU is optional. Timings below are from the Apple Silicon prototype. The stock and
 indexed builds used the same seven XML transforms from
 [cldr-rbt at 12923122](https://github.com/iwsfutcmd/cldr-rbt/tree/12923122e01a7557dcb6b5494bbda206876ffcb2).
-This document records the work to bring that prototype into the project.
+Use this plan to track validation, release and performance work.
 
 ## 1. Ship the stock backend independently
 

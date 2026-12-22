@@ -11,12 +11,12 @@ the linguistic defaults that make the library useful today. Insert a space only
 when the evidence is strong. Leave an uncertain spelling alone. Judge the
 aksara we write against what people actually wrote.
 
-**Status at `75e5c17`.** The [current package](pyproject.toml) still depends
-on PyICU. Local experiments have demonstrated Latin processing without a
-transform engine, a prebuilt aksara dictionary, and a complete wheel using
-stock ICU4X. The [ICU4X plan](docs/icu4x-plan.md) covers that last experiment,
-the performance trade-off and the separate rule index patch. The interfaces
-and distribution channels below are proposals unless marked as available.
+**Current status** — The [Python package](pyproject.toml) now defaults to
+stock ICU4X. Latin normalization and segmentation work without loading either
+engine. See the [quick start](README.md#quick-start) for the installed CLI,
+and the [ICU4X plan](docs/icu4x-plan.md) for timings and the separate rule
+index experiment. Release publication and the other distribution channels
+below remain future work.
 
 ## Delivery order
 
@@ -30,9 +30,8 @@ and distribution channels below are proposals unless marked as available.
 | 6. Distribution | Medium term | PyPI, npm, standalone executables and an offline browser playground | Test actual release artifacts on clean machines and in an offline browser. |
 | 7. Integrations | Longer term | Mobile keyboards, OCR, editors and Wikimedia applications | Demonstrate an integration with live input and one with document-scale input. |
 
-The ICU4X experiment ran ahead of schedule. Its packaging work can proceed
-with phase 1. Start the shared test corpus and the data licence review now,
-since every later phase depends on them.
+Expand the [shared test corpus](tests/fixtures/conformance.json) and review
+data licences before publishing release artifacts.
 
 ## 1. Make installation effortless
 

@@ -1,0 +1,227 @@
+--- a/src/transliterate/transliterator/mod.rs
++++ b/src/transliterate/transliterator/mod.rs
+@@ -50,7 +50,7 @@
+
+ #[derive(Debug)]
+ enum InternalTransliterator {
+-    RuleBased(DataPayload<TransliteratorRulesV1>),
++    RuleBased(IndexedRules),
+     Composing(ComposingNormalizer),
+     Decomposing(DecomposingNormalizer),
+     Hex(hardcoded::HexTransliterator),
+@@ -64,7 +64,7 @@
+ impl InternalTransliterator {
+     fn transliterate(&self, mut rep: Replaceable, env: &Env) {
+         match self {
+-            Self::RuleBased(rbt) => rbt.get().transliterate(rep, env),
++            Self::RuleBased(rbt) => rbt.data.get().transliterate(rep, env, &rbt.groups),
+             // TODO(#3910): internal hardcoded transliterators
+             Self::Composing(normalizer) => {
+                 if let Cow::Owned(buf) = normalizer.as_borrowed().normalize(rep.as_str_modifiable())
+@@ -177,7 +177,7 @@
+ /// ```
+ #[derive(Debug)]
+ pub struct Transliterator {
+-    transliterator: DataPayload<TransliteratorRulesV1>,
++    transliterator: IndexedRules,
+     env: Env,
+ }
+
+@@ -360,7 +360,9 @@
+
+         self.env.insert(
+             id.clone(),
+-            InternalTransliterator::RuleBased(DataPayload::from_static_ref(rules)),
++            InternalTransliterator::RuleBased(IndexedRules::new(DataPayload::from_static_ref(
++                rules,
++            ))),
+         );
+
+         self.chain(filter, Cow::Owned(id));
+@@ -393,7 +395,7 @@
+
+         for (_, dep) in &self.env {
+             if let InternalTransliterator::RuleBased(rbt) = dep {
+-                for dep in rbt.get().deps() {
++                for dep in rbt.data.get().deps() {
+                     if !self.env.contains_key(&*dep) {
+                         return Err(
+                             DataError::custom("dependency not loaded").with_display_context(&dep)
+@@ -403,7 +405,7 @@
+             }
+         }
+         Ok(Transliterator {
+-            transliterator: self.transliterator,
++            transliterator: IndexedRules::new(self.transliterator),
+             env: self.env,
+         })
+     }
+@@ -678,7 +680,7 @@
+         )?;
+
+         Ok(Transliterator {
+-            transliterator,
++            transliterator: IndexedRules::new(transliterator),
+             env,
+         })
+     }
+@@ -732,7 +734,7 @@
+                             casemap_provider,
+                             true,
+                             env,
+-                        ).map(InternalTransliterator::RuleBased)
++                        ).map(IndexedRules::new).map(InternalTransliterator::RuleBased)
+                     })?;
+                 env.insert(dep.to_string(), internal_t);
+             }
+@@ -810,7 +812,10 @@
+         //  Insertable would only actually to_owned if the replaced bytes differ from the ones already there
+         let mut buffer = TransliteratorBuffer::from_string(input);
+         let rep = Replaceable::new(&mut buffer);
+-        self.transliterator.get().transliterate(rep, &self.env);
++        self.transliterator
++            .data
++            .get()
++            .transliterate(rep, &self.env, &self.transliterator.groups);
+         buffer.into_string()
+     }
+ }
+@@ -820,12 +825,16 @@
+     /// 1. Split the input modifiable range of the Replaceable according into runs according to self.filter
+     /// 2. Transliterate each run in sequence
+     ///     1. Transliterate the first `id_group`, then the first `rule_group`, then the second `id_group`, etc.
+-    fn transliterate(&self, mut rep: Replaceable, env: &Env) {
++    fn transliterate(&self, mut rep: Replaceable, env: &Env, indexes: &[RuleIndex]) {
+         // assumes the cursor is at the right position.
+
+         rep.for_each_run(&self.filter, |run| {
+             // eprintln!("got RBT filtered_run: {run:?}");
+-            for (id_group, rule_group) in self.id_group_list.iter().zip(self.rule_group_list.iter())
++            for ((id_group, rule_group), index) in self
++                .id_group_list
++                .iter()
++                .zip(self.rule_group_list.iter())
++                .zip(indexes)
+             {
+                 // first handle id_group
+                 for single_id in id_group.iter() {
+@@ -835,7 +844,7 @@
+
+                 // then handle rule_group
+                 let rule_group = RuleGroup::from(rule_group);
+-                rule_group.transliterate(run.child(), &self.variable_table, env);
++                rule_group.transliterate(run.child(), &self.variable_table, env, index);
+             }
+             // eprintln!("finished RBT filtered_run transliteration: {run:?}")
+         });
+@@ -854,6 +863,90 @@
+     }
+ }
+
++// Low-byte collisions only admit extra candidates. The matcher still checks
++// the complete key and both contexts, in the original rule order.
++#[derive(Debug)]
++struct IndexedRules {
++    data: DataPayload<TransliteratorRulesV1>,
++    groups: Vec<RuleIndex>,
++}
++
++impl IndexedRules {
++    fn new(data: DataPayload<TransliteratorRulesV1>) -> Self {
++        let rules = data.get();
++        let groups = rules
++            .rule_group_list
++            .iter()
++            .map(|group| RuleIndex::new(group, &rules.variable_table))
++            .collect();
++        Self { data, groups }
++    }
++}
++
++// Each block holds a bit per rule for every possible low byte.
++#[derive(Debug)]
++struct RuleIndex(Vec<[u64; 256]>);
++
++impl RuleIndex {
++    fn new(rules: &VarZeroSlice<RuleULE, Index32>, vt: &VarTable) -> Self {
++        let mut blocks = alloc::vec![[0u64; 256]; rules.len().div_ceil(64)];
++        for (i, rule) in rules.iter().enumerate() {
++            let block = &mut blocks[i / 64];
++            let bit = 1u64 << (i % 64);
++            let rule: Rule = Rule::zero_from(rule);
++            if Self::first(&rule.key, vt, 0, &mut |c| block[c as u8 as usize] |= bit).is_none() {
++                // Empty, optional, complex or unknown prefix. Never rule it out.
++                for mask in block {
++                    *mask |= bit;
++                }
++            }
++        }
++        Self(blocks)
++    }
++
++    fn first(key: &str, vt: &VarTable, depth: u8, mark: &mut impl FnMut(char)) -> Option<()> {
++        if depth >= 8 {
++            return None;
++        }
++        let c = key.chars().next()?;
++        if !VarTable::ENCODE_RANGE.contains(&c) {
++            mark(c);
++            return Some(());
++        }
++        match vt.lookup_matcher(c)? {
++            SpecialMatcher::Compound(s)
++            | SpecialMatcher::Quantifier(QuantifierKind::OneOrMore, s) => {
++                Self::first(s, vt, depth + 1, mark)
++            }
++            SpecialMatcher::Segment(s) => Self::first(&s.content, vt, depth + 1, mark),
++            SpecialMatcher::UnicodeSet(s) if s.size() <= 256 => {
++                for c in s.code_points().iter_chars() {
++                    mark(c);
++                }
++                for text in s.strings().iter() {
++                    mark(text.chars().next()?);
++                }
++                Some(())
++            }
++            _ => None,
++        }
++    }
++
++    fn candidates(&self, c: char) -> impl Iterator<Item = usize> + '_ {
++        self.0.iter().enumerate().flat_map(move |(i, block)| {
++            let mut mask = block[c as u8 as usize];
++            core::iter::from_fn(move || {
++                if mask == 0 {
++                    return None;
++                }
++                let bit = mask.trailing_zeros() as usize;
++                mask &= mask - 1;
++                Some(i * 64 + bit)
++            })
++        })
++    }
++}
++
+ struct RuleGroup<'a> {
+     rules: &'a VarZeroSlice<RuleULE, Index32>,
+ }
+@@ -863,7 +956,7 @@
+         Self { rules }
+     }
+
+-    fn transliterate(&self, mut rep: Replaceable, vt: &VarTable, env: &Env) {
++    fn transliterate(&self, mut rep: Replaceable, vt: &VarTable, env: &Env, index: &RuleIndex) {
+         // no need to split into runs, because a RuleGroup has no filters.
+
+         if self.rules.is_empty() {
+@@ -878,7 +971,9 @@
+         // this behavior is copied from ICU4C/J.
+         'main: while !rep.is_finished() {
+             // eprintln!("ongoing RuleGroup transliteration:\n{rep:?}");
+-            for rule in self.rules.iter() {
++            let c = rep.as_str()[rep.cursor()..].chars().next().unwrap();
++            for i in index.candidates(c) {
++                let rule = self.rules.get(i).unwrap();
+                 let rule: Rule = Rule::zero_from(rule);
+                 // eprintln!("trying rule: {rule:?}");
+                 let matcher = rep.start_match();

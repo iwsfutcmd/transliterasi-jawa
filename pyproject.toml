@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77", "setuptools-rust>=1.11,<2"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,17 +8,22 @@ version = "0.1.0"
 description = "Javanese transliteration between aksara Jawa and Latin, with word spacing and normalization"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["PyICU"]
+license-files = ["tools/icu4x/UNICODE-LICENSE.txt"]
+
+[project.scripts]
+transliterasi-jawa = "transliterasi_jawa.__main__:main"
 
 [project.optional-dependencies]
-tools = ["mwparserfromhell", "wordfreq", "rapidfuzz"]
+pyicu = ["PyICU"]
+tools = ["mwparserfromhell", "wordfreq", "rapidfuzz", "PyICU"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["transliterasi_jawa", "transliterasi_jawa._data", "transliterasi_jawa._rules"]
+packages = ["transliterasi_jawa", "transliterasi_jawa._data", "transliterasi_jawa._rules", "_jawa_icu4x"]
 
 [tool.setuptools.package-dir]
 "" = "src"
+"_jawa_icu4x" = "tools/icu4x/python"
 "transliterasi_jawa._data" = "data"
 "transliterasi_jawa._rules" = "vendor/cldr-rbt/common/transforms"
 
@@ -26,5 +31,13 @@ packages = ["transliterasi_jawa", "transliterasi_jawa._data", "transliterasi_jaw
 "transliterasi_jawa._data" = ["*.tsv", "rw.txt"]
 "transliterasi_jawa._rules" = ["jv-*.xml"]
 
+[[tool.setuptools-rust.ext-modules]]
+target = "_jawa_icu4x._native"
+path = "tools/icu4x/Cargo.toml"
+binding = "PyO3"
+cargo-manifest-args = ["--locked"]
+debug = false
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+testpaths = ["tests"]

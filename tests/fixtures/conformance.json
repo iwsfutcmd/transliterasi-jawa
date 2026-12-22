@@ -1,0 +1,98 @@
+[
+  {
+    "id": "normalize-taling",
+    "operation": "normalize",
+    "input": "dheweke lungo",
+    "settings": {},
+    "expected": "dhèwèké lunga",
+    "tags": ["pujl", "accents", "final-o"]
+  },
+  {
+    "id": "normalize-old-spelling",
+    "operation": "normalize",
+    "input": "ing tahoen iku wong Djawa",
+    "settings": {},
+    "expected": "ing tahun iku wong Jawa",
+    "tags": ["pujl", "historical"]
+  },
+  {
+    "id": "normalize-soft-hyphen",
+    "operation": "normalize",
+    "input": "na\u00adnging",
+    "settings": {},
+    "expected": "nanging",
+    "tags": ["invisible"]
+  },
+  {
+    "id": "segment-vowel-initial",
+    "operation": "segment",
+    "input": "manganhati",
+    "settings": {},
+    "expected": "mangan ati",
+    "tags": ["segmentation"]
+  },
+  {
+    "id": "write-simplified-suffix",
+    "operation": "latin_to_aksara",
+    "input": "tulisan",
+    "settings": {"traditional": false},
+    "expected": "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀",
+    "tags": ["doubling", "simplified"]
+  },
+  {
+    "id": "write-traditional-suffix",
+    "operation": "latin_to_aksara",
+    "input": "tulisan",
+    "settings": {"traditional": true},
+    "expected": "ꦠꦸꦭꦶꦱꦤ꧀",
+    "tags": ["doubling", "traditional"]
+  },
+  {
+    "id": "read-iki-ana",
+    "operation": "transliterate",
+    "input": "ꦲꦶꦏꦶꦲꦤ",
+    "settings": {"traditional": false},
+    "expected": "iki ana",
+    "tags": ["segmentation"]
+  },
+  {
+    "id": "read-explicit-boundary",
+    "operation": "to_latin",
+    "input": "ꦲꦶꦏꦶ\u200bꦲꦤ",
+    "settings": {},
+    "expected": "iki ana",
+    "tags": ["invisible", "boundary"]
+  },
+  {
+    "id": "read-mixed-script",
+    "operation": "transliterate",
+    "input": "ꦲꦏꦸ, Latin",
+    "settings": {},
+    "expected": "aku, Latin",
+    "tags": ["mixed-script", "punctuation"]
+  },
+  {
+    "id": "read-reduplication",
+    "operation": "transliterate",
+    "input": "ꦧꦺꦴꦕꦃꦧꦺꦴꦕꦃ",
+    "settings": {},
+    "expected": "bocah-bocah",
+    "tags": ["reduplication"]
+  },
+  {
+    "id": "jgst-simplified-suffix",
+    "operation": "transliterate_jgst",
+    "input": "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀",
+    "settings": {"traditional": false},
+    "expected": "tulissan",
+    "tags": ["jgst", "doubling"]
+  },
+  {
+    "id": "jgst-traditional-nasal",
+    "operation": "transliterate_jgst",
+    "input": "ꦱꦼꦏꦺꦴꦭꦃꦔꦔ꧀ꦒꦺꦴ",
+    "settings": {"traditional": true},
+    "expected": "sěkolaḥ ṅaṅgo",
+    "tags": ["jgst", "traditional"]
+  }
+]

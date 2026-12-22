@@ -40,14 +40,16 @@ Where a word's suffixes are, two sources say:
 
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 from collections import Counter
 from functools import cache, lru_cache
+from typing import Iterable
 
-from transliterasi_jawa.lexicon import key
+from transliterasi_jawa.lexicon import DATA, key
 from transliterasi_jawa.normalize import spellings
-from transliterasi_jawa.transforms import TO_JGST, run
+from transliterasi_jawa.transforms import TO_JGST, TRANSFORMS, run
 
 VOWELS = "aiueo"
 MIN_COUNT = 3     # how often the texts must write a letter for it to count
@@ -132,14 +134,41 @@ def allowed(k: str, at: int, letter: str) -> bool:
     return bool(REST.fullmatch(k[at:]))
 
 
+def defaults_header() -> str:
+    """Identify the inputs independently of the checkout's line endings."""
+    digest = hashlib.sha256()
+    for path in (DATA / "aksara.tsv", TRANSFORMS / f"{TO_JGST}.xml"):
+        digest.update(path.read_text(encoding="utf-8").encode("utf-8"))
+    return "# sha256 " + digest.hexdigest()
+
+
+def build_defaults(words: Iterable[str]) -> dict[str, str]:
+    """Only words whose default JGST spelling folds to something other than the key."""
+    return {k: d for k in words if (d := fold(run(TO_JGST, k))) != k}
+
+
+def _defaults(words: Iterable[str]) -> dict[str, str]:
+    path = DATA / "jgst_defaults.tsv"
+    if path.is_file():
+        with path.open(encoding="utf-8") as f:
+            if f.readline().rstrip() == defaults_header():
+                return dict(line.rstrip("\n").split("\t") for line in f)
+    # A changed corpus or custom CLDR_RBT must use its own default spellings.
+    return build_defaults(words)
+
+
 @cache
 def texts() -> dict[str, tuple[int, Counter]]:
     """For each word the aksara texts write in its own letters but for doubled consonants and
     ha, ya, wa between vowels: how often they write it, and how often each such letter."""
     from transliterasi_jawa.annotate import spellings as aksara_spellings
+    words = aksara_spellings()
+    if not words:
+        return {}
+    defaults = _defaults(words)
     out = {}
-    for k, found in aksara_spellings().items():
-        default = fold(run(TO_JGST, k))
+    for k, found in words.items():
+        default = defaults.get(k, k)
         initial = default == "h" + k  # the ha the aksara write before a word's first vowel
         if not initial and default != k:
             continue

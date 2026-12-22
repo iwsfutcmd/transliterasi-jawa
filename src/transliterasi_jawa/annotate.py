@@ -126,7 +126,7 @@ def spellings() -> dict[str, Counter]:
     out: dict[str, Counter] = defaultdict(Counter)
     path = DATA / "aksara.tsv"
     if path.exists():
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             pujl, jgst, n = line.split("\t")
             out[key(pujl)][jgst] += int(n)
     return dict(out)
@@ -139,7 +139,7 @@ def overrides() -> dict[str, str | None]:
     out: dict[str, str | None] = {}
     path = DATA / "marks_override.tsv"
     if path.exists():
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].rstrip()
             if line:
                 word, jgst = line.split("\t")[:2]
@@ -157,7 +157,7 @@ def murda_classes() -> dict[str, str]:
     out: dict[str, str] = {}
     path = DATA / "murda.tsv"
     if path.exists():
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].rstrip()
             if line:
                 word, kind = line.split("\t")[:2]
@@ -330,7 +330,7 @@ def name_elements() -> frozenset[str]:
 def read_names(path) -> dict[str, str]:
     out: dict[str, str] = {}
     if path.exists():
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].rstrip()
             if line:
                 word, said = line.split("\t")[:2]

@@ -83,15 +83,15 @@ MIN_COUNT = 20
 @cache
 def spellings() -> dict[str, Spellings]:
     out: dict[str, Spellings] = defaultdict(lambda: Spellings({}, 0, set()))
-    for line in (DATA / "wikimedia.tsv").read_text().splitlines():
+    for line in (DATA / "wikimedia.tsv").read_text(encoding="utf-8").splitlines():
         word, n = line.split("\t")
         s = out[key(word)]
         s.counts[word] = s.counts.get(word, 0) + int(n)
         s.total += int(n)
-    for line in (DATA / "leipzig.tsv").read_text().splitlines():
+    for line in (DATA / "leipzig.tsv").read_text(encoding="utf-8").splitlines():
         word, n = line.split("\t")
         out[key(word)].total += int(n)
-    for word in (DATA / "rw.txt").read_text().splitlines():
+    for word in (DATA / "rw.txt").read_text(encoding="utf-8").splitlines():
         if word == word.lower():
             s = out[key(word)]
             s.rw.add(word)
