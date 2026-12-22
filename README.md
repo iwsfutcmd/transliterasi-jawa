@@ -77,6 +77,31 @@ Each line given to `--to-aksara` is a paragraph, and starts with pada adeg-adeg 
 (p. 29); `--no-adeg` leaves it out. The library leaves it out unless asked (`paragraphs=True`): a
 word or a phrase is not a paragraph.
 
+### Build a wheel with the precompiled aksara dictionary
+
+For faster first reads and lower memory use, build the dictionary once in a
+clean checkout with the bundled rules. Run these commands in a virtual
+environment with the source build prerequisites above.
+
+```sh
+python -m pip install . build
+python tools/build_jgst_defaults.py --check
+python tools/build_aksara_dictionary.py
+python -m build
+```
+
+The generator checks every entry against the Python word lists before it
+replaces `data/aksara.sqlite3`. This local file goes into the source
+distribution and wheel. It derives from the [same lexical data](#data)
+and carries the same attribution requirements. For a smaller distribution,
+build from a clean checkout without running the dictionary generator.
+
+With stock ICU4X the reader opens a matching database read-only, without a
+user cache. If you change the input data or rules, use PyICU, or run Python
+without SQLite, the reader generates word lists and caches them as JSON
+when possible. See the [measurements](ROADMAP.md#precompiled-dictionary-results)
+for the size and speed trade-off.
+
 ## How it works
 
 1. **Transform.** jv-Latn-t-jv-java reads Simplified spelling and jv-Latn-t-jv-java-m0-trad
@@ -114,9 +139,10 @@ word or a phrase is not a paragraph.
    starts at it: *aké* and *aken* are no words of their own (*ꦲꦤꦏ꧀ꦲꦏꦺꦃ* stays *anak akèh*).
    Words too close to call stay together, each with its own letters. Two words that repeat, or
    that the lexicon hyphenates and whose consonants repeat, are joined with a hyphen
-   (*anak-anak*, *bola-bali*, *pangarep-arep*). Other letters never change. The aksara lexicon
-   takes some seconds to make, and is kept in the user's cache directory
-   (`~/.cache/transliterasi-jawa`), named by a checksum of what it is made from.
+   (*anak-anak*, *bola-bali*, *pangarep-arep*). Other letters never change. The reader uses a
+   precompiled aksara lexicon when available. Generating the fallback can take
+   some time on first use. Its cache under `~/.cache/transliterasi-jawa` or
+   `$XDG_CACHE_HOME/transliterasi-jawa` is keyed by the inputs.
 
    In mixed text, Latin labels are kept as written. For example, `Label ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀` reads
    `Label tulisan`. The two segmenters share the search for word boundaries. Each candidate

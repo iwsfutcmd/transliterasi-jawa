@@ -28,7 +28,7 @@ packages = ["transliterasi_jawa", "transliterasi_jawa._data", "transliterasi_jaw
 "transliterasi_jawa._rules" = "vendor/cldr-rbt/common/transforms"
 
 [tool.setuptools.package-data]
-"transliterasi_jawa._data" = ["*.tsv", "rw.txt"]
+"transliterasi_jawa._data" = ["*.tsv", "rw.txt", "aksara.sqlite3"]
 "transliterasi_jawa._rules" = ["jv-*.xml"]
 
 [[tool.setuptools-rust.ext-modules]]
