@@ -109,6 +109,38 @@ The benefit was lower memory and faster first use. Steady-state processing
 was slightly slower. Recheck this trade-off on longer texts before settling
 on a format.
 
+### Precompiled dictionary results
+
+The [release build](README.md#build-a-wheel-with-the-precompiled-aksara-dictionary)
+can now include a read-only SQLite dictionary for stock ICU4X. Two independent
+builds on the same Mac produced identical files. The generator compared all
+421,500 entries, including counts, dictionary flags and preferred spellings.
+
+| Stock ICU4X, Simplified | Populated JSON cache | Bundled SQLite |
+| --- | ---: | ---: |
+| macOS arm64 wheel | 3.0 MiB | 8.3 MiB |
+| First review sentence, including import | 683 ms | 409 ms |
+| Peak memory at first review sentence | 301.5 MiB | 130.0 MiB |
+| Read 156 review sentences | 1.208 s | 1.199 s |
+| Read 2,000 Wikipedia sentences | 35.183 s | 37.230 s |
+
+These are medians of three fresh Python 3.13 processes on Apple Silicon.
+First use was faster and used less memory. Reading the longer corpus took
+about 6% longer. Both corpora produced identical output digests. The full
+segmentation evaluation also matched in both spellings, including changes
+to letters. On Wikipedia the reader recovered 20,123 Simplified and 20,699
+Traditional boundaries out of 23,731, with 154 and 173 false spaces
+respectively. On the review set it recovered 459 and 472 out of 523, with
+one false space each.
+
+To reproduce, install the two wheel variants in separate environments. Prime
+the JSON cache by reading one word. From the checkout, run
+`python tools/benchmark_dictionary.py` with each environment on macOS or
+Linux and compare the SHA-256 digests. Repeat with `--traditional`. The
+benchmark writes inputs before timing and reports the first call separately
+from corpus processing. Run `python tools/evaluate.py` for accuracy scores
+using the checkout's data.
+
 ### Build the dictionaries once per release
 
 1. Turn the existing dictionary generator into a deterministic build step.
@@ -379,9 +411,9 @@ both to test the API before committing to long-lived platform bindings.
 1. **Land the stock ICU4X packaging and lazy imports.** Verify clean wheels,
    the installed CLI and Latin-only operation with no engine loaded. Keep the
    indexed build separate.
-2. **Make the dictionary experiment reproducible.** Add a deterministic
-   generator, a read-only SQLite reader and a benchmark that checks the
-   complete tables and reports cold and warm memory, speed and accuracy.
+2. **Profile the remaining dictionaries.** The [SQLite reader](#precompiled-dictionary-results)
+   reduces startup costs. Measure the Latin lexicon and frequency tables next,
+   and investigate the extra lookup time on long texts.
 3. **Turn the prototype comparisons into shared fixtures.** Start with the
    public examples, add ambiguous and malformed cases, and run them across
    both backends. Use the same fixtures for the first browser experiment.

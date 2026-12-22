@@ -29,12 +29,19 @@ jobs:
         run: python -m pip install -e '.[test]'
       - if: matrix.python != '3.10'
         run: python -m pip install '.[test]'
+      - name: Build and install a release wheel with precompiled dictionaries
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: |
+          python -m pip install build
+          python tools/build_aksara_dictionary.py
+          python -m build
+          python -m pip install --force-reinstall --no-deps dist/*.whl
       - name: Check installed package outside the checkout
         working-directory: ${{ runner.temp }}
         shell: bash
         run: |
           python - <<'PY'
-          import sys
+          import os, sys
           from transliterasi_jawa import latin_to_aksara, normalize, segment, transliterate, transliterate_jgst
           from transliterasi_jawa.transforms import ICU4X, TRANSFORMS
           assert ICU4X and 'icu' not in sys.modules
@@ -42,6 +49,11 @@ jobs:
           assert normalize("dheweke") == "dhèwèké"
           assert segment("tulissan") == "tulisan"
           assert "icu" not in sys.modules and "_jawa_icu4x" not in sys.modules
+          if sys.platform == "linux" and sys.version_info[:2] == (3, 13):
+              from transliterasi_jawa import AksaraSegmenter
+              from transliterasi_jawa._dictionary import Words
+              os.environ["XDG_CACHE_HOME"] = os.devnull
+              assert isinstance(AksaraSegmenter().words, Words)
           assert transliterate(latin_to_aksara("tulisan")) == "tulisan"
           assert transliterate_jgst(latin_to_aksara("aku", True), True) == "haku"
           PY

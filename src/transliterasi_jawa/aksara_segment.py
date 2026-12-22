@@ -19,7 +19,8 @@ letter and the marks after it: a word starts only at a letter). A piece the list
 be a known stem with affixes, or a known word without a glide or ha, as the Latin segmenter
 reads the reader's letters (`Segmenter.known`).
 
-The word lists take some seconds to make, and are kept in the user's cache directory
+Use a matching precompiled dictionary when available. Otherwise generate the word lists
+and keep them in the user's cache directory
 (``$XDG_CACHE_HOME/transliterasi-jawa``, or ``~/.cache``), named by a checksum of the files they
 are made from.
 """
@@ -31,6 +32,7 @@ import json
 import os
 import re
 import unicodedata
+from collections.abc import Mapping
 from functools import cache, lru_cache
 from pathlib import Path
 
@@ -97,16 +99,19 @@ def sources() -> list[Path]:
     return ([DATA / name for name in ("lexicon.tsv", "wikimedia.tsv", "leipzig.tsv", "rw.txt", "aksara.tsv",
                                       "hiatus.tsv", "jgst_defaults.tsv")]
             + sorted(TRANSFORMS.glob("jv-*.xml"))
-            + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "hiatus.py", "normalize.py")])
+            + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "hiatus.py",
+                                                            "normalize.py", "lexicon.py", "transforms.py")])
+
+
+def source_hashes() -> dict[str, str]:
+    """Count CRLF and LF checkouts of the same sources as identical."""
+    return {p.name: hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            for p in sources() if p.exists()}
 
 
 def checksum() -> str:
-    h = hashlib.sha256(VERSION.encode())
-    for path in sources():
-        if path.exists():
-            h.update(path.name.encode())
-            h.update(path.read_bytes())
-    return h.hexdigest()[:16]
+    inputs = [VERSION, SETTINGS.keep, source_hashes()]
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
 
 
 def make(keep: int) -> dict[str, dict[str, Entry]]:
@@ -129,12 +134,24 @@ def make(keep: int) -> dict[str, dict[str, Entry]]:
 
 
 @cache
-def word_lists() -> dict[str, dict[str, Entry]]:
+def word_lists() -> dict[str, Mapping[str, Entry]]:
     """{"S": {aksara: (count, rw, spelling)}, "T": …}, from the cache if it is there."""
+    fingerprint = checksum()
+    path = DATA / "aksara.sqlite3"
+    if ICU4X and path.is_file():
+        try:
+            from transliterasi_jawa._dictionary import load
+        except ImportError:  # Python built without SQLite
+            pass
+        else:
+            lists = load(path, fingerprint)
+            if lists is not None:
+                return lists
+
     base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "transliterasi-jawa"
     if ICU4X:
         base /= "icu4x"
-    path = base / f"aksara-words-{checksum()}.json"
+    path = base / f"aksara-words-{fingerprint[:16]}.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         return {system: {a: (e[0], e[1], e[2]) for a, e in d.items()} for system, d in data.items()}
