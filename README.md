@@ -23,7 +23,8 @@ read as a word space: *aku arep mangan sega*.
 
 The library and CLI use **stock ICU4X** by default. A compatible wheel includes
 the compiled Rust extension, word lists and all seven Javanese transforms.
-It runs without Rust, PyICU or a system ICU installation.
+It runs without Rust, PyICU or a system ICU installation. See the
+[release wheel guide](docs/release-wheels.md) for CI artifacts and offline installation.
 
 To build from source, use Python 3.10+, a current stable Rust toolchain with
 Cargo, and the initialized cldr-rbt submodule.
