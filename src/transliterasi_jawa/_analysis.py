@@ -1,6 +1,7 @@
 """Word-level decisions and their positions in the caller's original strings."""
 
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -82,7 +83,8 @@ def analyze(source: str, cleaned: str, text: str, words: list[Span], *,
         before, after = source[start:end], text[offset:stop]
         if before == after:
             reason = "unchanged"
-        elif (not before and after in (" ", "-")) or (before == " " and after == "-"):
+        elif ((not before and after in (" ", "-")) or (before == " " and after == "-")
+              or (not after and (before.isspace() or before == "-"))):
             reason = "boundary"
         elif strip_soft or unicodedata.normalize("NFC", before) == after:
             reason = "unicode"
@@ -102,3 +104,77 @@ def analyze(source: str, cleaned: str, text: str, words: list[Span], *,
         start, offset = b, word.output_end
     gap(len(source), len(text))
     return Analysis(source, text, tuple(spans))
+
+
+def _separator(before: str, after: str) -> bool:
+    """Allow punctuation changes, spacing, or unchanged mixed-script text."""
+    if unicodedata.normalize("NFC", before) == after:
+        return True
+    return not any(unicodedata.category(c)[0] in "LM" for c in before + after)
+
+
+def _jgst_match(text: str, offset: int, stop: int, fragment: str) -> tuple[int, int]:
+    """Projecting PUJL boundaries can add spaces or hyphens inside one raw reading."""
+    start = text.find(fragment[0], offset, stop)
+    if start < 0:
+        return -1, -1
+    at = start
+    for char in fragment:
+        while at < stop and text[at] != char and text[at] in " -":
+            at += 1
+        if at == stop or text[at] != char:
+            return -1, -1
+        at += 1
+    return start, at
+
+
+def align(source: str, text: str, words: Iterable[tuple[int, int, str, str]], *,
+          paragraphs: bool = False) -> Analysis:
+    """Verify independently converted words against the actual whole-text output.
+
+    Reject a line's proposed alignment if a contextual rule changed a word.
+    Never search past unaccounted letters to find a later copy of a word.
+    """
+    if source.count("\n") != text.count("\n"):
+        return analyze(source, source, text, [])
+    stream = iter(words)
+    word = next(stream, None)
+    spans = []
+    a = b = 0
+    for original, output in zip(source.split("\n"), text.split("\n")):
+        end, stop = a + len(original), b + len(output)
+        cursor, offset = a, b
+        candidates = []
+        valid = True
+        while word and word[0] < end:
+            start, finish, fragment, reason = word
+            word = next(stream, None)
+            if not valid:
+                continue
+            if reason == "jgst" and fragment:
+                at, next_offset = _jgst_match(text, offset, stop, fragment)
+                # A swara following a word may acquire a marker in context.
+                if (at > offset and text[at - 1] == "\u02c6" and source[start] in "ꦄꦅꦆꦇꦈꦌꦍꦎ"
+                        and not source[cursor:start].endswith("\u02c6")):
+                    at -= 1
+            else:
+                at = text.find(fragment, offset, stop) if fragment else -1
+                next_offset = at + len(fragment)
+            if at < 0 or not _separator(source[cursor:start], text[offset:at]):
+                valid = False
+                continue
+            offset = next_offset
+            candidates.append(Span(start, finish, at, offset, reason))
+            cursor = finish
+        if valid and _separator(source[cursor:end], text[offset:stop]):
+            # Capture added paragraph marks and removed spaces as separate edits.
+            if paragraphs:
+                indent = len(output) - len(output.lstrip())
+                if (output[indent:].startswith("꧋") and original[:indent] == output[:indent]
+                        and not original[indent:].startswith("꧋")):
+                    spans.append(Span(a + indent, a + indent, b + indent, b + indent + 1, "paragraph"))
+            spans.extend(candidates)
+        elif original or output:
+            spans.append(Span(a, end, b, stop, "transform"))
+        a, b = end + 1, stop + 1
+    return analyze(source, source, text, spans)

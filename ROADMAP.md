@@ -282,9 +282,10 @@ records and arbitrary chunks with a line boundary policy.
 [Personal dictionaries](README.md#use-a-personal-dictionary) can override
 Latin normalization and aligned aksara readings per instance.
 [Source ranges and reasons](README.md#inspect-decisions-and-source-positions)
-cover those two stages in code points, UTF-8 bytes and UTF-16 code units.
-Extending ranges through the final aksara writer and JGST, and reporting
-the actual morphological derivation, remain future work.
+cover those stages, final aksara writing and JGST in code points, UTF-8
+bytes and UTF-16 code units. The final two stages verify word-level ranges
+and group a line if context prevents alignment. Finer ranges and evidence
+for morphological derivations remain future work.
 
 | Capability | Behavior to specify and test |
 | --- | --- |
