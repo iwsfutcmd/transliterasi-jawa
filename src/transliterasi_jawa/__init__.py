@@ -10,7 +10,7 @@ from types import MappingProxyType
 from typing import Literal
 
 from transliterasi_jawa import annotate, jgst
-from transliterasi_jawa._analysis import Analysis, Span, analyze as _analyze
+from transliterasi_jawa._analysis import Analysis, Span, align as _align, analyze as _analyze
 from transliterasi_jawa._stream import lines
 from transliterasi_jawa.aksara_segment import (
     AKSARA, AksaraSegmenter, breaks, default_aksara_segmenter, segment_aksara,
@@ -125,6 +125,25 @@ class Transliterator:
         """Write Latin text in aksara, optionally marking each line as a paragraph."""
         return _write_pujl(self.normalize_latin(text), self._traditional, paragraphs)
 
+    def analyze_writing(self, text: str, *, paragraphs: bool = False) -> Analysis:
+        """Map original Latin words through normalization to the final aksara."""
+        latin = self.analyze_latin(text)
+        result = _write_pujl(latin.text, self._traditional, paragraphs)
+
+        def words():
+            if not self.normalize:
+                for match in WORD.finditer(text):
+                    yield (*match.span(), annotate.to_aksara(match[0], self._traditional), "writing")
+                return
+            for span in latin.spans:
+                word = latin.text[span.output_start:span.output_end]
+                if WORD.search(word):
+                    reason = span.reason if span.reason in ("override", "letters", "accents") else "writing"
+                    yield (span.source_start, span.source_end,
+                           annotate.to_aksara(word, self._traditional), reason)
+
+        return _align(text, result, words(), paragraphs=paragraphs)
+
     def to_latin(self, text: str) -> str:
         """Read aksara as Latin (PUJL)."""
         if not self.segment:
@@ -146,6 +165,22 @@ class Transliterator:
         """Read aksara letter by letter in JGST."""
         read = transliterate_jgst if self.segment else jgst.to_jgst
         return read(text, self._traditional)
+
+    def analyze_jgst(self, text: str) -> Analysis:
+        """Map aksara to JGST, preserving its literal spelling and projected spaces."""
+        result = self.to_jgst(text)
+
+        def words():
+            reader = default_aksara_segmenter(self._traditional) if self.segment else None
+            for match in AKSARA.finditer(text):
+                start = match.start()
+                parts = reader.split(match[0]) if reader else [(match[0], None)]
+                for word, _ in parts:
+                    end = start + len(word)
+                    yield start, end, jgst.to_jgst(word, self._traditional), "jgst"
+                    start = end
+
+        return _align(text, result, words())
 
     def _converter(self, target: _Target, paragraphs: bool) -> Callable[[str], str]:
         if target == "aksara":

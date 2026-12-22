@@ -164,8 +164,10 @@ assert engine.to_latin("ꦲꦶꦏꦶꦲꦤ") == "iki Anna"
 
 `analyze_latin` explains the normalization step before writing.
 `analyze_aksara` explains the PUJL reading. Their `text` matches
-`normalize_latin` and `to_latin` respectively. Regular conversions skip
-building the list of spans.
+`normalize_latin` and `to_latin` respectively. For final aksara output use
+`analyze_writing` with the same `paragraphs` option as `to_aksara`. For a
+literal reading use `analyze_jgst`, which follows `to_jgst` and ignores
+personal PUJL readings. Regular conversions skip building the list of spans.
 
 ```python
 from transliterasi_jawa import Transliterator
@@ -187,12 +189,33 @@ Unicode code points. Use `result.ranges("utf-8")` for byte offsets or
 mark. A word may cover several joined letters. If the reader cannot align
 words reliably, the affected passage gets a single span.
 
+For example, the writer can drop spaces and double a consonant at a suffix.
+The source indices still refer to the original Latin text.
+
+```python
+engine = Transliterator()
+written = engine.analyze_writing("opo tulisan")
+assert written.text == "ꦲꦥꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀"
+word = written.spans[-1]
+assert written.source[word.source_start:word.source_end] == "tulisan"
+assert written.text[word.output_start:word.output_end] == "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀"
+assert engine.analyze_jgst(written.text).text == engine.to_jgst(written.text)
+```
+
+These two methods check individual word conversions against the actual
+whole-text result. Analysis costs extra transform calls. A context-dependent
+spelling such as the initial vowel of a name can prevent an exact alignment.
+In that case the method returns a single `transform` span for that line.
+With segmentation disabled, JGST analysis uses entire aksara runs.
+
 | Reason | Meaning |
 | --- | --- |
 | `override` | The caller supplied the spelling or reading, even if identical. |
 | `letters`, `accents` | Normalization changed letters or only their marks. |
 | `lexicon`, `spelling` | The segmenter's choice matches a dictionary entry or comes from other spelling recovery. |
-| `boundary` | The reader inserted a space or a reduplication hyphen. |
+| `writing`, `jgst` | A word mapped to aksara or JGST. Writing retains the reason for a preceding spelling change or override when applicable. |
+| `boundary` | A word boundary was inserted, removed or hyphenated. |
+| `paragraph` | The writer inserted a paragraph mark. |
 | `transform` | A transform or fallback reading, including punctuation changes. |
 | `unicode`, `unchanged` | Unicode cleanup alone or text preserved exactly. |
 

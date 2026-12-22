@@ -108,7 +108,11 @@ def test_unaligned_transform_discards_partial_positions(monkeypatch):
 def test_coverage_and_units(orthography, text):
     engine = jawa.Transliterator(orthography=orthography)
     for result, expected in [(engine.analyze_latin(text), engine.normalize_latin(text)),
-                             (engine.analyze_aksara(text), engine.to_latin(text))]:
+                             (engine.analyze_aksara(text), engine.to_latin(text)),
+                             (engine.analyze_writing(text), engine.to_aksara(text)),
+                             (engine.analyze_writing(text, paragraphs=True),
+                              engine.to_aksara(text, paragraphs=True)),
+                             (engine.analyze_jgst(text), engine.to_jgst(text))]:
         assert result.source == text
         assert result.text == expected
         source = output = 0
@@ -125,3 +129,49 @@ def test_coverage_and_units(orthography, text):
                     for s in result.ranges(unit)] == pieces(result)
         with pytest.raises(ValueError, match="unit"):
             result.ranges("utf-32")
+
+
+def test_final_writer_spans_include_deleted_spaces_and_paragraphs():
+    engine = jawa.Transliterator()
+    result = engine.analyze_writing("  o\u00adpo tulisan\r\n\naku", paragraphs=True)
+    assert pieces(result) == [
+        ("  ", "  ", "unchanged"), ("", "꧋", "paragraph"),
+        ("o\u00adpo", "ꦲꦥ", "letters"), (" ", "", "boundary"),
+        ("tulisan", "ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀", "writing"),
+        ("\r\n\n", "\r\n\n", "unchanged"), ("", "꧋", "paragraph"),
+        ("aku", "ꦲꦏꦸ", "writing"),
+    ]
+
+
+def test_final_writer_spelling_preferences():
+    engine = jawa.Transliterator(spellings={"opo": "opo"})
+    assert pieces(engine.analyze_writing("opo")) == [("opo", "ꦲꦺꦴꦥꦺꦴ", "override")]
+    engine = jawa.Transliterator(normalize=False)
+    assert pieces(engine.analyze_writing("opo")) == [("opo", "ꦲꦺꦴꦥꦺꦴ", "writing")]
+
+
+def test_contextual_swara_groups_only_the_affected_line():
+    result = jawa.Transliterator().analyze_writing("Aku Ani\niki iki")
+    assert pieces(result) == [
+        ("Aku Ani", "ꦲꦏꦸꦄꦤꦶ", "transform"), ("\n", "\n", "unchanged"),
+        ("iki", "ꦲꦶꦏꦶ", "writing"), (" ", "", "boundary"), ("iki", "ꦲꦶꦏꦶ", "writing"),
+    ]
+
+
+def test_projected_jgst_space_and_literal_spelling():
+    engine = jawa.Transliterator(readings={"ꦲꦶꦏꦶꦲꦤ": "Ikiana"})
+    assert pieces(engine.analyze_jgst("ꦲꦶꦏꦶꦲꦤ")) == [
+        ("ꦲꦶꦏꦶ", "hiki", "jgst"), ("", " ", "boundary"), ("ꦲꦤ", "hana", "jgst"),
+    ]
+    assert pieces(engine.analyze_jgst("ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀")) == [
+        ("ꦠꦸꦭꦶꦱ꧀ꦱꦤ꧀", "tulissan", "jgst"),
+    ]
+    raw = jawa.Transliterator(segment=False)
+    assert pieces(raw.analyze_jgst("ꦲꦶꦏꦶꦲꦤ")) == [("ꦲꦶꦏꦶꦲꦤ", "hikihana", "jgst")]
+
+
+def test_internal_jgst_hyphen_belongs_to_the_repeated_word():
+    engine = jawa.Transliterator()
+    assert pieces(engine.analyze_jgst("ꦧꦺꦴꦕꦃꦧꦺꦴꦕꦃ")) == [
+        ("ꦧꦺꦴꦕꦃꦧꦺꦴꦕꦃ", "bocaḥ-bocaḥ", "jgst"),
+    ]
