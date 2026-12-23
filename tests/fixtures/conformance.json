@@ -1,5 +1,25 @@
 [
   {
+    "id": "read-word-mark-before-crlf",
+    "operation": "to_latin",
+    "input": "ꦲꦏꦸ\u200b\r\nꦲꦤ",
+    "settings": {},
+    "expected": "aku\r\nana",
+    "tags": ["invisible", "whitespace"],
+    "rationale": "Drop a redundant word mark while preserving the line ending.",
+    "inverse": null
+  },
+  {
+    "id": "write-between-other-scripts",
+    "operation": "latin_to_aksara",
+    "input": "東京 sapa Αθήνα",
+    "settings": {},
+    "expected": "東京 ꦱꦥ Αθήνα",
+    "tags": ["mixed-script", "whitespace"],
+    "rationale": "Keep the spaces separating Javanese from Han and Greek text.",
+    "inverse": null
+  },
+  {
     "id": "normalize-taling",
     "operation": "normalize",
     "input": "dheweke lungo",
