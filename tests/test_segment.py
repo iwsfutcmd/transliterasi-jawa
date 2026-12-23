@@ -171,6 +171,30 @@ def test_mixed_script_doubling():
     assert transliterate(f"{word} {word} (label)") == "tulisan-tulisan (label)"
 
 
+@pytest.mark.parametrize("known_prefix", [False, True])
+def test_aksara_only_reads_spans_from_reachable_starts(known_prefix):
+    from transliterasi_jawa.aksara_segment import AksaraSegmenter
+    from transliterasi_jawa.segment import Settings
+
+    # One letter per unit. Only a three-unit prefix can reach the last word,
+    # either as a known word or by meeting the unknown-word length threshold.
+    reader = AksaraSegmenter(settings=Settings(min_unknown=3, max_word=3))
+    reader.words = {}
+    known = {"ꦠꦭ": ("ta", 1.0)}
+    if known_prefix:
+        known["ꦏꦒꦔ"] = ("abc", 1.0)
+    reader.cost = known.get
+    seen = []
+
+    def read(span):
+        seen.append(span)
+        return "a" * len(span)
+
+    reader.read = read
+    assert reader.split("ꦏꦒꦔꦠꦭ") == [("ꦏꦒꦔ", "abc" if known_prefix else None), ("ꦠꦭ", "ta")]
+    assert {span[0] for span in seen} == {"ꦏ", "ꦠ"}
+
+
 def test_boundary_margin_and_loose_ha():
     from transliterasi_jawa.segment import Settings, groups_by_cost
 
