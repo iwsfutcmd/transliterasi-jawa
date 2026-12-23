@@ -846,6 +846,9 @@ dha.
 
 ### Writing aksara: against KAJ 2021
 
+The [audit of the 14 remaining differences](docs/kaj-audit.md) groups them by
+cause and explains how to reproduce the comparison offline.
+
 Each example's PUJL written by each system, in the example's system (KAJ Simplified or
 Traditional), against the book. *Exact* is the same code points (U+200B and the like aside);
 *joiners aside* also sets ZWNJ aside (KAJ writes a pangkon before a cluster across words without

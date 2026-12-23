@@ -39,7 +39,7 @@ jobs:
       - name: Build and install a release wheel with precompiled dictionaries
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         run: |
-          python -m pip install build
+          python -m pip install build rapidfuzz
           python tools/build_aksara_dictionary.py
           python -m build
           python -m pip install --force-reinstall --no-deps dist/*.whl
