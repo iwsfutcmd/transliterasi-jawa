@@ -21,7 +21,7 @@ WORDS = [
     ("ꦲꦺ", "S", 1, False, "é"),
     ("ꦥ꧀\u200cꦏ", "*", 72, True, "pa-ka"),
 ]
-LATIN = [("ki", 0, True), ("é", 123456, False)]
+LATIN = [("ki", 0, True, None, False), ("é", 123456, False, None, False)]
 
 
 def test_all_in_one_bucket():
@@ -59,24 +59,30 @@ def test_reject_stale_corrupt_or_mutable_data():
 @pytest.mark.parametrize("key,n", [("x" * 256, 1), ("a", -1), ("a", 1 << 29), ("", 1)])
 def test_reject_overflow_instead_of_truncating(key, n):
     with pytest.raises(ValueError):
-        pack(SOURCE, [], [(key, n, False)], buckets=2)
+        pack(SOURCE, [], [(key, n, False, None, False)], buckets=2)
 
 
 def test_build_selects_frequency_rows_and_checks_fingerprint():
     with closing(sqlite3.connect(":memory:")) as db:
         db.executescript("""
-            CREATE TABLE metadata(fingerprint);
+            CREATE TABLE metadata(fingerprint, frequency_sum);
             CREATE TABLE words(aksara, system, count, rw, spelling);
-            CREATE TABLE latin(key, frequency, rw);
+            CREATE TABLE latin(key, frequency, rw, total, forms);
+            CREATE TABLE readings(key, counts);
+            CREATE TABLE pairs(first, second);
+            CREATE TABLE hyphens(key, offsets);
         """)
-        db.execute("INSERT INTO metadata VALUES (?)", (SOURCE,))
+        db.execute("INSERT INTO metadata VALUES (?, ?)", (SOURCE, 123456))
         db.executemany("INSERT INTO words VALUES (?, ?, ?, ?, ?)", reversed(WORDS))
-        db.executemany("INSERT INTO latin VALUES (?, ?, ?)", LATIN + [("missing", None, None)])
+        db.executemany("INSERT INTO latin VALUES (?, ?, ?, NULL, NULL)", [r[:3] for r in LATIN])
+        db.execute("""INSERT INTO latin VALUES ('missing', NULL, NULL, 1, '[{"missing":1},[]]')""")
         with pytest.raises(ValueError):
             build(db, "00" * 32)
         view = Packed(build(db, SOURCE), SOURCE)
         assert view.frequency("ki") == (0, True)
         assert view.frequency("missing") is None
+        assert view.forms("missing") == (1, {"missing": 1}, frozenset(), False)
+        assert view.total == 123456
         assert view.word("ꦏꦶ", "T") == (43, True, "Ki")
 
 
@@ -90,3 +96,17 @@ def test_release_dictionary_against_shared_fixtures(tmp_path):
     subprocess.run([sys.executable, root / "tools/build_packed_dictionary.py", path], check=True)
     subprocess.run([sys.executable, root / "tools/benchmark_packed.py", path,
                     "--fixtures", root / "tests/fixtures/conformance.json"], check=True)
+
+def test_ordered_forms_readings_and_hyphens():
+    counts = {"é": 4, "è": 4, "e": 0}
+    rows = [("e", 0, True, (8, counts, ["è", "e"]), True), *LATIN]
+    data = pack(SOURCE, WORDS, rows, readings=[("e", counts)], pairs=[("a", "bc")],
+                hyphens=[("abc", [1, 2])], buckets=1)
+    view = Packed(data, SOURCE)
+    assert view.forms("e") == (8, counts, frozenset({"è", "e"}), True)
+    assert list(view.forms("e")[1]) == list(counts)
+    assert view.forms("ki") is None and view.frequency("ki") == (0, True)
+    assert list(view.readings("e").items()) == list(counts.items())
+    assert not view.readings("missing")
+    assert view.hyphenated("a", "bc") and not view.hyphenated("ab", "c")
+    assert view.hyphens("abc") == [1, 2] and not view.hyphens("missing")

@@ -204,11 +204,10 @@ without host imports. It passed 1,884 direct CLDR cases and 985 round trips.
 The prototype occupied 798,456 bytes before compression and about 260 KiB
 gzipped. This measures raw transforms only. Dictionary-backed segmentation,
 normalization, spelling annotations and JGST spacing still run in Python.
-The [byte-buffer prototype](docs/packed-dictionary.md) now covers aksara
-word lookups and Latin frequencies. It passes the shared fixtures in a
-hybrid Python reader. A separate WebAssembly reader verified the two tables.
-Keep SQLite in releases while measuring compressed size and peak memory
-and evaluating the remaining data. Keep the test host and any interactive
+The [byte-buffer prototype](docs/packed-dictionary.md) now covers all five
+SQLite lookup tables and passes the shared fixtures. The full Python buffer
+uses more peak memory and compresses slightly larger than SQLite. Keep
+SQLite in releases while evaluating direct use of the buffer in Rust. Keep the test host and any interactive
 playground outside this repository.
 
 ### Engine decision and alternatives

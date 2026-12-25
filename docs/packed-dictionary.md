@@ -1,10 +1,10 @@
 # Experimental byte-buffer dictionaries
 
-The experiment replaces point lookups for aksara words and Latin frequencies.
-They account for most dictionary work during segmentation. A byte buffer
-lets a caller provide these tables directly to a runtime with no filesystem.
-SQLite remains the release format. No experimental data or code ships in
-the Python wheel.
+Version 2 holds all five lookup tables of the release SQLite database.
+The Python benchmark can use this immutable buffer for all five without
+opening SQLite. Conversion still uses the Python code and other resources,
+such as name lists and XML rules. SQLite remains the release format.
+The experimental data and benchmark code stay outside the wheel.
 
 ## Reproduce
 
@@ -17,94 +17,75 @@ python tools/build_packed_dictionary.py /tmp/jawa.bin
 python tools/benchmark_packed.py /tmp/jawa.bin --fixtures tests/fixtures/conformance.json
 python tools/benchmark_packed.py /tmp/jawa.bin
 python tools/benchmark_packed.py /tmp/jawa.bin --traditional
+python tools/benchmark_packed.py /tmp/jawa.bin --normalize --corpus wikipedia
 python tools/benchmark_packed.py /tmp/jawa.bin --corpus wikipedia --repeat 1
 python tools/benchmark_packed.py /tmp/jawa.bin --corpus wikipedia --traditional --repeat 1
 ```
 
-The builder checks each entry against SQLite, including the preferred spelling,
-dictionary flag, frequency and applicability to each spelling system. The
-benchmark prepares the same raw aksara inputs once, launches fresh workers,
-warms the reader with the first sentence, then times reading the corpus.
-It alternates order between repetitions and fails on any output digest
-difference. Both workers retain the same Latin lookup cache size and use
-SQLite for normalization forms, learned readings and hyphen data. Startup,
-buffer loading, fixture checks and output hashing are outside the timing.
+The builder verifies each row against the source, including the order of
+tied spelling and reading counts. Use the same checkout to build both
+files. Rebuild any experimental version 1 file before using these tools.
 
-## Format version 1
+## Wire format
 
-All integers are unsigned little-endian. The 60-byte header contains eight
-ASCII bytes `JAWADICT`, a 32-bit version, the 32 raw bytes of the source
-fingerprint from SQLite, then four 32-bit fields in this order.
+Integers are unsigned little-endian. The 76-byte header holds the eight
+bytes `JAWADICT`, version 2 (u32), the SQLite source fingerprint (32 bytes),
+the Latin frequency sum (u64), five table lengths in bytes (u32 each) and
+an IEEE CRC-32 (u32) of the header and tables excluding the checksum field.
+These checks detect accidental damage and stale inputs. Use trusted builds.
 
-1. Bucket count per table, normally 262,144.
-2. Aksara table length in bytes.
-3. Latin table length in bytes.
-4. CRC-32 of the two concatenated tables, as computed by `zlib.crc32`.
+Each table starts with a directory of u32 offsets from its own start. The
+first offset in bytes divided by four minus one gives the bucket count.
+The last offset equals the table length. Look up a key by CRC-32 modulo the
+bucket count. Search between adjacent offsets for the complete key and any
+required flag. Records have a u8 key length, u16 value length, u32 flags,
+key bytes and value bytes. Text is UTF-8 except for aksara keys.
 
-The aksara table precedes the Latin table. Each starts with an array of
-32-bit byte offsets relative to that table, one per bucket and one final
-offset equal to the table length. Bucket `crc32(key) % bucket_count` extends
-from its offset to the next offset, exclusive. Equal offsets mean an empty
-bucket. Scan records in that range and compare the entire encoded key and
-system before accepting a match.
+1. **Aksara.** Use the low bytes of U+A980 through U+A9DF and U+200C only.
+   Bits 0 and 1 indicate Simplified and Traditional respectively, bit 2
+   denotes reference membership, and the upper 29 bits hold the count.
+   The value is the spelling.
+2. **Latin.** Bits 0 and 1 indicate frequency and spelling data independently.
+   The frequency count and reference flag use the same layout as above.
+   When bit 1 is set the value starts with the spelling total shifted left
+   by one. Bit 0 of this u32 marks keys containing e for which the Python
+   `native` check protects a native spelling during accent recovery.
+   Ordered spelling variants follow.
+3. **Readings.** The value is a sequence of ordered JGST variants.
+4. **Hyphenated pairs.** The key joins two Latin keys with a NUL byte.
+   The value is empty.
+5. **Hyphen positions.** Each byte is a character offset into the Latin key.
 
-Each record consists of an 8-bit key length, an 8-bit spelling length, a
-32-bit flags and count field, the key bytes and the UTF-8 spelling bytes.
-Lengths count bytes. Bits 0 and 1 select Simplified and Traditional. Shared
-entries set both. Bit 2 records membership in the reference word list.
-The remaining 29 bits hold the count. Latin frequency records use zero
-system bits, UTF-8 keys and an empty spelling. Missing frequencies have no
-record. A frequency of zero is a valid record.
+A variant stores a u8 byte length, a u32 count shifted left by one with
+reference membership in bit 0, and the spelling. Length zero reuses the key.
+Read variants until the end of the record. This preserves source order and
+distinguishes missing counts from zero.
 
-Aksara keys use the low byte of each code point in U+A980 through U+A9DF
-or U+200C. Validate that alphabet first. The non-joiner uses byte 0x0C,
-outside the other letters' range. This encoding preserves the distinction
-without a UTF-8 prefix on every letter.
+## Full-table comparison
 
-The Python reader borrows immutable bytes using memory views. Use trusted,
-locally generated inputs. The fingerprint checks the source version and the
-checksum catches accidental damage. The prototype does not authenticate files
-or validate an arbitrary third-party directory.
+Two independent stock builds at the same source fingerprint produced
+identical bytes. These sizes use gzip level 6 on each complete file.
 
-## Results
-
-Two independent builds using the same release database were byte-identical.
-There were 272,075 physical aksara rows, including 149,425 shared by both
-orthographies. They represent 217,544 Simplified and 203,956 Traditional
-entries. An independent Rust reader compiled to WebAssembly without host
-imports also returned the expected values for all 421,500 aksara entries,
-226,920 Latin frequencies and three missing keys. That external check passed
-the encoded keys and buffer into the module. The rest of the linguistic
-pipeline still runs in Python.
-
-For an equivalent SQLite size comparison, copy just the release `words` table
-and non-null `latin(key, frequency, rw)` rows into a fresh database using
-the original primary keys and `WITHOUT ROWID`. Run `VACUUM` and compress
-each file independently with gzip level 6.
-
-| Two tables | Bytes | Gzip bytes |
+| Format | Bytes | Gzip bytes |
 | --- | ---: | ---: |
-| SQLite | 15,712,256 | 5,077,828 |
-| Packed | 11,340,760 | 5,683,793 |
+| SQLite | 22,405,120 | 7,026,154 |
+| Packed v2 | 15,437,305 | 7,102,509 |
 
-The buffer saves about 28% uncompressed and costs about 12% more compressed.
-The current Python experiment holds the entire buffer in memory. SQLite can
-read pages as needed. Disk savings alone cannot establish lower peak RSS.
+The following medians use three fresh workers per backend, alternating
+order on Apple Silicon, CPython 3.13 and stock ICU4X. First call includes
+library import and dictionary loading after receiving prepared inputs.
+Corpus time excludes that call and output hashing. Peak RSS covers the
+worker through the corpus pass. Output digests matched within each pair.
 
-All 51 shared cases from the expanded fixture set passed, including 12 exact
-inverse checks. Output digests agreed for both corpora and both systems.
-The following elapsed times come from CPython 3.13 on Apple Silicon with
-stock ICU4X. Review timings are medians of three fresh workers per backend.
-The larger corpus has only one paired run per system and SQLite ran first,
-so treat differences as preliminary.
+| Operation | Format | First call | Corpus | Peak RSS |
+| --- | --- | ---: | ---: | ---: |
+| Read 156 review sentences, Simplified | SQLite | 51.6 ms | 261 ms | 46.2 MiB |
+| | Packed | 39.4 ms | 263 ms | 53.5 MiB |
+| Read 156 review sentences, Traditional | SQLite | 48.1 ms | 256 ms | 40.8 MiB |
+| | Packed | 38.4 ms | 250 ms | 49.8 MiB |
+| Normalize 2,000 Wikipedia sentences | SQLite | 35.9 ms | 181 ms | 39.2 MiB |
+| | Packed | 32.1 ms | 148 ms | 50.1 MiB |
 
-| Corpus | System | SQLite | Packed |
-| --- | --- | ---: | ---: |
-| 156 review sentences | Simplified | 0.445 s | 0.428 s |
-| 156 review sentences | Traditional | 0.435 s | 0.417 s |
-| 2,000 Wikipedia sentences | Simplified | 37.137 s | 35.051 s |
-| 2,000 Wikipedia sentences | Traditional | 34.105 s | 33.174 s |
-
-Keep the experiment separate until a full data representation can meet
-download and memory targets. Measure peak memory and cold startup with all
-tables present before considering a release change.
+The full buffer saves about 31% uncompressed. Loading the entire file in
+Python raises peak memory and the compressed file is about 1% larger.
+Keep SQLite in Python releases while testing the buffer in native runtimes.
