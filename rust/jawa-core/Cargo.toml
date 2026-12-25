@@ -1,0 +1,11 @@
+[package]
+name = "jawa-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+crc32fast = "1.5"
+unicode-normalization = "0.1"
+unicode-general-category = "1"

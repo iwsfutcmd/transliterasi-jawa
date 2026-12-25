@@ -204,11 +204,13 @@ without host imports. It passed 1,884 direct CLDR cases and 985 round trips.
 The prototype occupied 798,456 bytes before compression and about 260 KiB
 gzipped. This measures raw transforms only. Dictionary-backed segmentation,
 normalization, spelling annotations and JGST spacing still run in Python.
-The [byte-buffer prototype](docs/packed-dictionary.md) now covers all five
-SQLite lookup tables and passes the shared fixtures. The full Python buffer
-uses more peak memory and compresses slightly larger than SQLite. Keep
-SQLite in releases while evaluating direct use of the buffer in Rust. Keep the test host and any interactive
-playground outside this repository.
+
+The [byte-buffer prototype](docs/packed-dictionary.md) covers all five
+SQLite lookup tables. The [experimental Rust core](rust/jawa-core/README.md)
+reads this buffer directly and performs default Latin normalization on
+native and WebAssembly targets. The full Python buffer uses more peak
+memory and compresses slightly larger than SQLite. Keep SQLite in releases
+and any interactive playground in a separate repository.
 
 ### Engine decision and alternatives
 
@@ -228,18 +230,16 @@ has the full timings, algorithm, edge cases and upgrade checks.
 
 ### Move one operation at a time
 
-Start with a Rust reader for the versioned resources. Compare lookup results
-with Python before moving a complete operation such as normalization. Port
-segmentation, morphology and annotation incrementally where profiling or an
-embedding requirement justifies the work. Keep the Python path available for
-differential testing throughout.
+Keep Python as the reference for differential tests. The first Rust operation
+is default PUJL normalization. Before integrating it, compare the cost of
+loading the data, steady-state memory and end-to-end throughput through a
+Python binding. Check spelling overrides and analysis offsets separately.
+Port segmentation, morphology and annotation incrementally where profiling
+or an embedding requirement justifies the work.
 
 Expose a small native interface with explicit UTF-8 lengths, ownership,
-errors and engine lifetime. Reuse the same core through Python bindings, a
-standalone CLI and WebAssembly. Prototype a browser build early enough to
-measure the cost of the data, startup and memory before choosing a permanent
-storage format. A successful transform experiment covers only one part of
-the pipeline.
+errors and engine lifetime. Reuse the core through Python bindings and
+WebAssembly. Keep user-facing applications in their own repositories.
 
 If a custom compiler becomes necessary, inventory the exact subset used by
 all seven XML files first. Compile at release time into portable rules.
@@ -431,14 +431,12 @@ tools. A keyboard needs responsive partial input and an easy way to undo a
 choice. An OCR editor needs faithful source spans and alternatives. Use
 both to test the API before committing to long-lived platform bindings.
 
-## First work to pick up
+## Next steps for the shared core
 
-1. **Land the stock ICU4X packaging and lazy imports.** Verify clean wheels,
-   the installed CLI and Latin-only operation with no engine loaded. Keep the
-   indexed build separate.
-2. **Test portable dictionary lookups.** The [lookup profile](docs/lookup-profile.md)
-   identifies Latin frequencies and aksara words as the two busiest reader
-   tables. Compare a byte-buffer implementation with SQLite on identical inputs.
-3. **Turn the prototype comparisons into shared fixtures.** Start with the
-   [public examples](tests/fixtures/README.md) in the first browser experiment.
-   Check the documented inverse operations and add cases for any differences.
+1. Measure startup, memory and cross-language overhead when Python calls
+   Rust normalization. Compare the installed wheel with the SQLite baseline.
+2. Extend the [public fixtures](tests/fixtures/README.md) to cover normalization
+   overrides and source spans. Preserve the Python behavior for callers that
+   use analysis.
+3. Use the [lookup profile](docs/lookup-profile.md) to guide a segmentation
+   prototype. Compare both orthographies with Python before changing defaults.
