@@ -1,4 +1,4 @@
-"""Compare SQLite with the experimental two-table substitution in isolated workers."""
+"""Compare SQLite with the experimental portable dictionary in isolated workers."""
 
 from __future__ import annotations
 
@@ -18,37 +18,67 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
-def install(data, db, entries):
-    """Only replace point lookups in this disposable worker. Keep the same LRU size."""
-    from transliterasi_jawa.aksara_segment import checksum
-    from transliterasi_jawa.lexicon import Entry
+class Lookups:
+    """Only the point-lookup operations used by the conversion pipeline."""
 
-    packed = Packed(data, checksum())
+    def __init__(self, get):
+        self.lookup = get
 
-    def get(system, key, default=None):
-        result = packed.word(key, system)
-        return default if result is None else result
+    def get(self, key, default=None):
+        value = self.lookup(key)
+        return default if value is None else value
 
-    for system, words in db.words.items():
-        words.get = partial(get, system)
+    def __getitem__(self, key):
+        value = self.lookup(key)
+        if value is None:
+            raise KeyError(key)
+        return value
+
+    def __contains__(self, key):
+        return self.lookup(key) is not None
+
+
+def install(data):
+    """Run with the packed tables alone in a disposable worker."""
+    from types import SimpleNamespace
+    from transliterasi_jawa import aksara_segment
+    from transliterasi_jawa.lexicon import Entry, Lexicon
+    from transliterasi_jawa.normalize import Spellings
+
+    packed = Packed(data, aksara_segment.checksum())
 
     @lru_cache(maxsize=8192)
-    def lookup(key):
+    def frequency(key):
         row = packed.frequency(key)
         return Entry(*row) if row is not None else None
 
-    entries._lookup = lookup
+    @lru_cache(maxsize=8192)
+    def forms(key):
+        row = packed.forms(key)
+        if row is None:
+            return None
+        total, counts, rw, _ = row
+        return Spellings(counts, total, rw)
+
+    lexicon = Lexicon(Lookups(frequency), total=packed.total)
+    lexicon.hyphenated = packed.hyphenated
+    lexicon.hyphens = packed.hyphens
+    words = {s: Lookups(partial(packed.word, system=s)) for s in ("S", "T")}
+    db = SimpleNamespace(words=words, forms=Lookups(forms), readings=packed.readings,
+                         lexicon=lambda: lexicon)
+    aksara_segment.database = lambda: db
 
 
 def worker(args):
-    from transliterasi_jawa import lexicon, transliterate
+    from benchmark_dictionary import peak_mib
+    lines = [] if args.fixtures else json.load(sys.stdin)
+    first = perf_counter()
+    from transliterasi_jawa import lexicon, normalize, transliterate
 
-    db = lexicon.compiled()
-    if db is None:
-        raise RuntimeError("Build the stock SQLite dictionary first")
-    entries = lexicon.default().entries
     if args.worker == "packed":
-        install(args.data.read_bytes(), db, entries)
+        install(args.data.read_bytes())
+    if lexicon.compiled() is None:
+        raise RuntimeError("Build the stock SQLite dictionary first")
     if args.fixtures:
         import transliterasi_jawa as jawa
 
@@ -63,19 +93,23 @@ def worker(args):
                     raise ValueError(case["id"])
         print(f'{args.worker} passed {len(cases)} cases')
         return
-    lines = json.load(sys.stdin)
-    transliterate(lines[0], args.traditional)
+    convert = normalize if args.normalize else partial(transliterate, traditional=args.traditional)
+    convert(lines[0])
+    cold = perf_counter() - first
     start = perf_counter()
-    results = [transliterate(line, args.traditional) for line in lines]
+    results = list(map(convert, lines))
     elapsed = perf_counter() - start
-    print(json.dumps([elapsed, hashlib.sha256(json.dumps(results).encode()).hexdigest()]))
+    peak = peak_mib() if sys.platform in ("linux", "darwin") else None
+    print(json.dumps([cold, elapsed, peak, hashlib.sha256(json.dumps(results).encode()).hexdigest()]))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path)
     parser.add_argument("--fixtures", type=Path)
-    parser.add_argument("--traditional", action="store_true")
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--traditional", action="store_true")
+    operation.add_argument("--normalize", action="store_true")
     parser.add_argument("--corpus", choices=("review", "wikipedia"), default="review")
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--worker", choices=("packed", "sqlite"), help=argparse.SUPPRESS)
@@ -94,21 +128,25 @@ def main():
         return
     if args.traditional:
         command.append("--traditional")
+    if args.normalize:
+        command.append("--normalize")
     corpus = ROOT / "data" / "eval" / f"{args.corpus}.txt"
     lines = corpus.read_text(encoding="utf-8").splitlines()
-    inputs = json.dumps([to_aksara(line, args.traditional) for line in lines]).encode()
+    inputs = json.dumps(lines if args.normalize else [to_aksara(line, args.traditional) for line in lines]).encode()
     digests = set()
     for n in range(args.repeat):
         for mode in reversed(timings) if n % 2 else timings:
             raw = subprocess.check_output(command + ["--worker", mode], input=inputs)
-            elapsed, digest = json.loads(raw)
+            cold, elapsed, peak, digest = json.loads(raw)
             digests.add(digest)
             if len(digests) != 1:
                 raise ValueError("dictionary output mismatch")
-            timings[mode].append(elapsed)
+            timings[mode].append((cold, elapsed, peak))
             print(f"{mode} {elapsed:.3f} s", flush=True)
     for mode, times in timings.items():
-        print(f"{mode} median {median(times):.3f} s")
+        cold, elapsed, peak = zip(*times)
+        memory = f", peak {median(peak):.1f} MiB" if peak[0] is not None else ""
+        print(f"{mode} median {median(elapsed):.3f} s, first {median(cold)*1000:.1f} ms{memory}")
     print("SHA-256", digests.pop())
 
 
