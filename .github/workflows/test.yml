@@ -97,6 +97,13 @@ jobs:
         run: |
           python tools/evaluate.py
           python tools/evaluate_normalize.py
+      - name: Compare native Rust and WebAssembly with the release dictionary and Python
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo test --locked --manifest-path rust/jawa-core/Cargo.toml
+          python tools/build_packed_dictionary.py "$RUNNER_TEMP/jawa.bin"
+          python tools/check_rust_core.py "$RUNNER_TEMP/jawa.bin" --wasm
       - name: Check CLDR conformance and the optional PyICU backend
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         run: |
