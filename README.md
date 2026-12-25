@@ -802,6 +802,10 @@ how often each writer takes each side of each convention.
 
 ### Writing aksara: against the pages
 
+The figures here use the historical `chunks-v1` sample. See
+[benchmark inputs](docs/benchmark-inputs.md) to verify a local copy or
+reproduce the newer whole-page split.
+
 The words of the held-out pages in their standard spelling, against the aksara the pages write
 them in, by occurrences (10,348 words, 106,546 occurrences). Benny Lin's *ketik* is given each
 word in its own spelling (ê for pepet, e for taling):
