@@ -1,13 +1,15 @@
 """Latin to aksara against the examples of KAJ 2021, the Kongres Aksara Jawa I rules.
 
     python tools/kaj_conformance.py <examples.json> [--json OUT] [--show N]
+    python tools/kaj_conformance.py <examples.json> --ours-only --show 20 --show-level "all aside"
 
 The examples are the book's own: each word or phrase the rules give in aksara with its PUJL
 Latin, in Simplified (BAB I and II, PDF pages 16-78) and Traditional (79-147). They are read off
-the book's tables, checked against its page images and kept outside this repository, which never
-holds text from a book: this tool takes their path and writes only scores and counts (and, with
---show, mismatches, to the terminal). A file is a JSON list of objects with "page", "system" ("S"
-or "T"), "pujl" and "aksara", or the same objects one a line, after any lines starting with #. The
+the book's tables, checked against its page images and kept outside this repository. The JSON
+report contains only scores, counts and script hashes. --show prints mismatches to the terminal.
+Use --ours-only for an offline audit without downloading or running the comparison scripts.
+A file is a JSON list of objects with "page", "system" ("S" or "T"), "pujl" and "aksara",
+or the same objects one a line, after any lines starting with #. The
 owner's copy is the note nabu/notes/aksara-jawa/kaj2021-examples.txt in the library's Drive
 (fetch it with the bookshelf repo's relay client).
 
@@ -81,24 +83,29 @@ def main() -> None:
     ap.add_argument("examples", type=Path)
     ap.add_argument("--cache", type=Path, default=Path.home() / ".cache/transliterasi-jawa/bennylin")
     ap.add_argument("--json", type=Path, help="write the scores (no text from the book) here")
-    ap.add_argument("--show", type=int, default=0, help="print N mismatches per system")
+    ap.add_argument("--ours-only", action="store_true", help="skip the download and Node comparison")
+    ap.add_argument("--show", type=int, default=0, help="print N mismatches per writer and system")
+    ap.add_argument("--show-level", choices=LEVELS, default="conventions aside",
+                    help="filter --show at this level (default: %(default)s)")
     args = ap.parse_args()
+    show_index = LEVELS.index(args.show_level)
     text = args.examples.read_text("utf-8")
     if text.lstrip().startswith("["):
         rows = json.loads(text)
     else:
         rows = [json.loads(l) for l in text.splitlines() if l.strip() and not l.startswith("#")]
-    versions = fetch(args.cache)
-    benny = BennyLin(args.cache)
-    systems = {
-        "ours": lambda r: latin_to_aksara(r["pujl"], r["system"] == "T"),
-        "Benny Lin (kopas)": lambda r: benny.to_aksara(r["pujl"], "kopas", "without"),
-        "Benny Lin (ketik)": lambda r: benny.to_aksara(ketik_spelling(r["pujl"]), "ketik", "without"),
-    }
+    versions = {}
+    systems = {"ours": lambda r: latin_to_aksara(r["pujl"], r["system"] == "T")}
+    if not args.ours_only:
+        versions = fetch(args.cache)
+        benny = BennyLin(args.cache)
+        systems["Benny Lin (kopas)"] = lambda r: benny.to_aksara(r["pujl"], "kopas", "without")
+        systems["Benny Lin (ketik)"] = lambda r: benny.to_aksara(
+            ketik_spelling(r["pujl"]), "ketik", "without")
     stats: dict = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
     shown: dict = collections.defaultdict(list)
     used: dict = collections.defaultdict(collections.Counter)
-    for r in rows:
+    for index, r in enumerate(rows, 1):
         gold = levels(r["aksara"])
         used["KAJ 2021, " + r["system"]].update(conventions(r["aksara"], r["pujl"]))
         groups = (("all", ""), ("system", r["system"]), ("chapter", chapter(r["system"], r["page"])))
@@ -113,8 +120,8 @@ def main() -> None:
                 st["edits"] += Levenshtein.distance(gold[0], out[0])
                 for level, g, o in zip(LEVELS, gold, out):
                     st[level] += g == o
-            if gold[3] != out[3] and len(shown[name, r["system"]]) < args.show:
-                shown[name, r["system"]].append((r["page"], r["pujl"], gold[0], out[0]))
+            if gold[show_index] != out[show_index] and len(shown[name, r["system"]]) < args.show:
+                shown[name, r["system"]].append((index, r["page"], r["pujl"], gold[0], out[0]))
     result = {"bennylin sha256": versions, "examples": len(rows), "scores": {}}
     for name, groups in stats.items():
         print(f"\n== {name}")
@@ -133,9 +140,9 @@ def main() -> None:
         print(f"{c:<48}" + "".join(f"{x:>20}" for x in cells))
     result["conventions"] = {n: dict(v) for n, v in used.items()}
     for (name, system), items in shown.items():
-        print(f"\n-- {name}, {system}: mismatches even with conventions aside")
-        for page, pujl, gold, out in items:
-            print(f"  p{page} {pujl}: book {gold}, given {out}")
+        print(f"\n-- {name}, {system}: mismatches ({args.show_level})")
+        for index, page, pujl, gold, out in items:
+            print(f"  #{index} p{page} {pujl}: book {gold}, given {out}")
     if args.json:
         args.json.write_text(json.dumps(result, ensure_ascii=False, indent=1))
 
