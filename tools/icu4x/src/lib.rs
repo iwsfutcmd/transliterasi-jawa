@@ -54,5 +54,7 @@ impl Transform {
 
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    // Checked against the locked dependency by test_versions.py.
+    m.add("ICU_EXPERIMENTAL_VERSION", "0.7.0")?;
     m.add_class::<Transform>()
 }
