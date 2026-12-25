@@ -56,6 +56,7 @@ from rapidfuzz.distance import Levenshtein
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
+from benchmark_inputs import identify_held  # noqa: E402
 from aksara_conventions import count as conventions, neutral  # noqa: E402
 from evaluate import WORDS, doubled  # noqa: E402
 from transliterasi_jawa import latin_to_aksara, transliterate  # noqa: E402
@@ -754,7 +755,10 @@ def report(name: str, rows: dict) -> None:
 
 def report_to_aksara(held: Path, benny: BennyLin) -> dict:
     print("\n== Latin to aksara: words of held-out pages, in their standard spelling")
+    identity = identify_held(held)
+    print(f"  Input {identity['sample']} ({identity['records']} rows, SHA-256 {identity['sha256']})")
     ak = to_aksara_rows(held, benny)
+    ak["input"] = identity
     for name, st in ak["stats"].items():
         print(f"  {name}: {st['words']} words, {st['tokens']} tokens: as the pages write them "
               f"{pct(st['tokens exact'], st['tokens'])}; as the most common spelling "
@@ -797,7 +801,8 @@ def main() -> None:
     benny = BennyLin(args.cache)
     if args.examples:
         sentences = [l for l in (ROOT / "data/eval/wikipedia.txt").read_text().splitlines() if l.strip()]
-        out = {"bennylin sha256": versions, **examples(sentences, args.held, benny, args.sample)}
+        out = {"bennylin sha256": versions, "input": identify_held(args.held),
+               **examples(sentences, args.held, benny, args.sample)}
         args.examples.write_text(escaped(json.dumps(out, ensure_ascii=False, indent=1)))
         return
     out = {"bennylin sha256": versions, "round trip": {}, "to latin": {}}

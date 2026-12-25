@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "public": {
+    "review.txt": {
+      "sha256": "cd9f2410dfe9cf3357e1edcfba9f4c4d7efc2e2b3006fcb8377e106868abae56",
+      "records": 156
+    },
+    "wikipedia.txt": {
+      "sha256": "add421469041932aa69b0ac72a54e147d8d85737c8dfda9ccc88f84c44b558b3",
+      "records": 2000
+    }
+  },
+  "dumps": {
+    "jvwikisource": "02ccdf478403e43ce73707295f16ba20017169378ad80fbea0c140f0349e10eb",
+    "jvwiki": "ba40f16d2e0a65744a64507f026a09b9eee9eb07079674719ac5616c2f0e14a2"
+  },
+  "samples": {
+    "chunks-v1": {
+      "revision": "a943326d5dd49c6d8b672273f5e9628c39f6da20",
+      "training": {
+        "sha256": "73d7498afede7257d934879b4f5fa459921fd59c76473d5a0e6c222a1b846d0f",
+        "records": 23061
+      },
+      "held": {
+        "sha256": "a500d006c3d25387a59582c1578b2775204570c8a63fe6fe557bba5067772779",
+        "records": 50243
+      }
+    },
+    "pages-v1": {
+      "revision": "9dd2d906473b0b9c7dd8a314c1593d60528e6824",
+      "training": {
+        "sha256": "382cd784f4b196d3e840ea342c731b61324287ab766ae3c660eb554cd0cf4ef4",
+        "records": 25556
+      },
+      "held": {
+        "sha256": "050379d666f0a57f54c296c245819e5900135b593b68757f6ba569d51a9c3c8f",
+        "records": 47673
+      }
+    }
+  }
+}
