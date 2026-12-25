@@ -104,3 +104,4 @@ jobs:
           python -m pip install PyICU
           python tools/icu4x/check.py
           TRANSLITERASI_JAWA_ICU4X=0 python -m pytest -q
+          python tools/fuzz_unicode.py --compare --cases 3000 --report-known
