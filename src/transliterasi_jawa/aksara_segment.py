@@ -71,6 +71,9 @@ VOWEL_SWARA = re.compile("(?<=[\ua984-\ua9bf])(?=[\ua984-\ua988\ua98c-\ua98e])")
 KAKE = re.compile("\ua98f\ua9c0\ua9b2(?=\ua98f[\ua9ba\ua9bc](?:\ua9a4\ua9c0)?"
                   "(?![\ua980-\ua983\ua9b3-\ua9c0]))")  # with taling or pepet: -kaké, -kake
 
+# A doubled consonant after layar, including a rekan with cecak telu.
+AFTER_LAYAR = re.compile(r"ꦂ([ꦏ-ꦲ]꦳?)꧀\1")
+
 Entry = tuple[int, bool, str]  # count, in Robson & Wibisono, spelling
 
 
@@ -270,7 +273,25 @@ class AksaraSegmenter:
             elif found := self.cost(span):
                 out.append((span, found[0]))
             else:  # words too close to call: together, each with its own letters
-                pieces = [w[2] or taling.respell(self.read(run[starts[w[0]] : starts[w[1]]])) for w in group]
+                pieces = []
+                start = starts[group[0][0]]
+                # Keep both copies with the preceding layar. An uncertain
+                # cut before or inside the pair loses the r context that
+                # lets the Traditional transform read just one consonant.
+                protected = set()
+                if self.traditional:
+                    for m in AFTER_LAYAR.finditer(run, start, starts[group[-1][1]]):
+                        # Some pairs (e.g. na) instead signal a word start.
+                        if self.read(m[0]) == "r" + self.read(m[1]):
+                            protected.update((m.start(1), m.end(1) + 1))
+                for a, b, spelling, *_ in group:
+                    end = starts[b]
+                    if end in protected:
+                        continue
+                    if start != starts[a] or not spelling:
+                        spelling = taling.respell(self.read(run[start:end]))
+                    pieces.append(spelling)
+                    start = end
                 out.append((span, inside("".join(pieces))))
         return out
 
