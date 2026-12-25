@@ -76,3 +76,21 @@ predict the memory use or throughput of an entire book.
 Prioritize Latin frequencies and aksara words for a byte-buffer experiment.
 Keep the existing writer data and compare output digests in both orthographies.
 Even eliminating lookup time entirely would leave most reader work in place.
+
+## Skipping unreachable word starts
+
+The aksara reader visits proposed word starts from left to right. A start
+becomes reachable when a known or unknown candidate connects it to a
+reachable earlier start. By the time the reader reaches a start, it has
+seen every possible incoming candidate. If none connects it to the beginning
+of the run, its forward cost is infinite. Reading spans from there cannot
+change either the cheapest path or the cost of crossing any boundary.
+
+With stock ICU4X and cldr-rbt `7e1da25`, the same 2,000 Wikipedia sentences
+gave the following counts before and after skipping those starts. The output
+digest for each orthography stayed identical.
+
+| Reader | Uncached reads before | After | Aksara word lookups before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Simplified | 544,262 | 508,939 | 504,710 | 472,131 |
+| Traditional | 571,783 | 536,148 | 528,974 | 496,181 |

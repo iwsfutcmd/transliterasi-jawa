@@ -235,7 +235,13 @@ class AksaraSegmenter:
         if n < 2:
             return [(run, None)]
         words = []
+        # Starts are visited in order. Without a path from zero, a span can
+        # neither win nor compete with a boundary in groups_by_cost.
+        reachable = [False] * (n + 1)
+        reachable[0] = True
         for a in range(n):
+            if not reachable[a]:
+                continue
             if a and starts[a] >= 2 and KAKE.match(run, starts[a] - 2):
                 continue  # the ha of -kaké: ꦢꦶꦒꦸꦤꦏ꧀ꦲꦏꦺ, not ꦢꦶꦒꦸꦤꦏ꧀ ꦲꦏꦺ
             for b in range(a + 1, min(n, a + MAX_UNITS) + 1):
@@ -250,6 +256,7 @@ class AksaraSegmenter:
                     if best is None or unknown < best[1]:
                         best = (None, unknown, False)
                 if best:
+                    reachable[b] = True
                     words.append((a, b) + best)
         forced = frozenset(i for i in range(1, n) if WORD_START.match(run, starts[i] - 1))
         groups = groups_by_cost(words, n, s, forced=forced)
