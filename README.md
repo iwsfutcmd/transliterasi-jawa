@@ -219,6 +219,35 @@ With segmentation disabled, JGST analysis uses entire aksara runs.
 | `transform` | A transform or fallback reading, including punctuation changes. |
 | `unicode`, `unchanged` | Unicode cleanup alone or text preserved exactly. |
 
+### Record the engine, rules and data versions
+
+Save `version_info()` alongside a result to help reproduce it on another machine.
+
+```python
+import json
+import transliterasi_jawa as jawa
+
+print(json.dumps(jawa.version_info(), indent=2))
+```
+
+The report includes the installed distribution's `package_version`, selected
+`backend`, and `engine_version` (the icu_experimental crate for ICU4X or
+the linked ICU4C version for PyICU). It also reports `pyicu_version` when
+applicable and `python_unicode_version`. Missing metadata or an unavailable
+binding gives `None` for the corresponding version.
+
+Three SHA-256 fingerprints cover the Python package sources (`code_sha256`),
+Javanese XML files including a `CLDR_RBT` override (`rules_sha256`), and
+linguistic TSV files plus `rw.txt` (`data_sha256`). They ignore checkout paths,
+CRLF versus LF, generated SQLite files and caches. Save your orthography,
+options and personal dictionaries separately. The report contains no text
+you passed to the library.
+
+The call reads files on disk and imports the selected binding when available.
+It does not compile transforms or build a dictionary. Call it once per run
+and restart the process after replacing rules or data so cached conversions
+use the same files.
+
 ### Build a wheel with the precompiled aksara dictionary
 
 For faster startup and lower memory use, build the dictionaries once in a

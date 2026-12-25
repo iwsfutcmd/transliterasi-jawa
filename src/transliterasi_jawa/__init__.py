@@ -12,6 +12,7 @@ from typing import Literal
 from transliterasi_jawa import annotate, jgst
 from transliterasi_jawa._analysis import Analysis, Span, align as _align, analyze as _analyze
 from transliterasi_jawa._stream import lines
+from transliterasi_jawa._versions import version_info
 from transliterasi_jawa.aksara_segment import (
     AKSARA, AksaraSegmenter, breaks, default_aksara_segmenter, segment_aksara,
 )
@@ -219,4 +220,4 @@ class Transliterator:
 __all__ = ["AksaraSegmenter", "Analysis", "Normalizer", "Segmenter", "Settings", "Span", "Transliterator",
            "adeg", "breaks", "latin_to_aksara",
            "normalize", "segment", "segment_aksara",
-           "to_aksara", "to_latin", "transliterate", "transliterate_jgst"]
+           "to_aksara", "to_latin", "transliterate", "transliterate_jgst", "version_info"]

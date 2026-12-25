@@ -21,6 +21,9 @@ def main() -> None:
     assert jawa.normalize("dheweke") == "dhèwèké"
     assert jawa.segment("tulissan") == "tulisan"
     assert "_jawa_icu4x" not in sys.modules
+    info = jawa.version_info()
+    assert info["package_version"] and info["backend"] == "ICU4X" and info["engine_version"]
+    assert all(info[k] for k in ("code_sha256", "rules_sha256", "data_sha256"))
     for traditional in (False, True):
         assert isinstance(jawa.AksaraSegmenter(traditional).words, Words)
 
