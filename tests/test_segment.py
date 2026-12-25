@@ -210,3 +210,20 @@ def test_boundary_margin_and_loose_ha():
     assert groups_by_cost(words, 3, settings, loose=frozenset({1})) == [[left], [right]]
     assert groups_by_cost(words, 3, settings, forced=frozenset({1})) == [[left], [right]]
     assert groups_by_cost([left], 3, settings) == []
+
+
+@pytest.mark.parametrize("word", ["interplanet", "intergalaksi", "intervokal", "antarwilayah"])
+def test_traditional_doubled_consonant_in_ambiguous_group(word):
+    # The proposed cut can fall before the pair or between the two copies.
+    aksara = to_aksara(word, traditional=True)
+    assert transliterate(aksara, traditional=True) == word
+
+
+def test_traditional_word_boundary_after_layar():
+    assert transliterate(to_aksara("pasar kota", True), True) == "pasar kota"
+
+
+def test_traditional_layar_preserves_unfolded_pair():
+    # The rules read na + pangkon + na here as two consonants.
+    text = "ꦲꦶꦤ꧀ꦠꦼꦂꦤ꧀ꦤꦺꦠ꧀"
+    assert "nn" in transliterate(text, traditional=True)
