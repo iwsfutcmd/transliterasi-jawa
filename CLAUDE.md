@@ -46,10 +46,11 @@ transforms). See [README.md](README.md).
   search do without it.
 
 - **The word lists and the owner's rulings are Katantra's** (iwsfutcmd/katantra, `words/jv/`; the owner, December 2026: everything
-  known about a language belongs there). `katantra/` is a copy. A tool writes into it, or you edit it, and then, with a checkout
-  beside this one: `python3 katantra/vendor.py save katantra --to ../katantra`, `npm test` there, commit and push there,
-  `python3 katantra/vendor.py update katantra --from ../katantra` here. A test fails while the copy differs from its lock. A new
-  list needs its entry in `lists.json` (columns, sources, licence). `data/` has what is derived from them, and the test texts.
+  known about a language belongs there). `katantra/` is a Git submodule. Edit it in place, or let a tool write into it. First `git -C katantra switch main && git -C katantra pull` (a fresh checkout is on no branch); then
+  `npm test` there, commit and push there, straight to its main; then `git add katantra` here names the new commit. Push there
+  before here: nobody can fetch a commit that is only on this machine. In a cloud session, `add_repo` iwsfutcmd/katantra to push.
+  An empty `katantra/` (a plain clone, a new worktree) needs `git submodule update --init`; after a pull, `git submodule update`.
+  A new list needs its entry in `lists.json` (columns, sources, licence). `data/` has what is derived from them, and the test texts.
 
 ## Working here
 

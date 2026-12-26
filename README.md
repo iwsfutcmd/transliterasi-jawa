@@ -27,7 +27,8 @@ It runs without Rust, PyICU or a system ICU installation. See the
 [release wheel guide](docs/release-wheels.md) for CI artifacts and offline installation.
 
 To build from source, use Python 3.10+, a current stable Rust toolchain with
-Cargo, and the initialized cldr-rbt submodule.
+Cargo, and the submodules (cldr-rbt, the transforms, and
+[Katantra](https://github.com/iwsfutcmd/katantra), the word lists).
 
 ```sh
 git clone --recurse-submodules https://github.com/iwsfutcmd/transliterasi-jawa

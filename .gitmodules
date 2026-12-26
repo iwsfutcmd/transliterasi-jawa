@@ -1,3 +1,7 @@
 [submodule "vendor/cldr-rbt"]
 	path = vendor/cldr-rbt
 	url = https://github.com/iwsfutcmd/cldr-rbt
+[submodule "katantra"]
+	path = katantra
+	url = https://github.com/iwsfutcmd/katantra
+	branch = main
