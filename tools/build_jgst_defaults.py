@@ -1,4 +1,4 @@
-"""Generate the JGST exceptions for Latin segmentation from data/aksara.tsv.
+"""Generate the JGST exceptions for Latin segmentation from katantra/words/jv/aksara.tsv.
 
 Run from the checkout after updating the aksara counts or the PUJL to JGST
 transform. The output follows the source word order and shares its CC BY-SA

@@ -402,7 +402,7 @@ can know which words take them; the texts can.
 [tools/aksara_spellings.py](tools/aksara_spellings.py) reads the aksara of Javanese Wikisource
 (transcribed books of the 19th and early 20th centuries, and a Bible) and Wikipedia into JGST,
 the letter-for-letter Latin, splits it into words with the segmenter, and keeps each word's
-spellings: `data/aksara.tsv`. [annotate.py](src/transliterasi_jawa/annotate.py) then gives a word
+spellings: `katantra/words/jv/aksara.tsv`. [annotate.py](src/transliterasi_jawa/annotate.py) then gives a word
 the marks its texts mostly give it:
 
 - in **Traditional** spelling, murda and mahaprana letters (ꦑ ꦓ ꦖ ꦙ ꦟ ꦜ ꦞ ꦦ ꦨ ꦯ ꦰ ꦘ), long
@@ -426,14 +426,14 @@ rules change they get eight right and none wrong (*éugénol*, *èkspor*, *alfam
 occurrences in Simplified and 46 in Traditional are written as the pages write them.
 `python tools/swara_candidates.py` lists every word written with a swara at its start, and why,
 and the dictionary words the texts' swara does not reach by three quarters, for review; the
-owner's corrections go in `data/marks_override.tsv` (the word, then `-` for none).
+owner's corrections go in `katantra/words/jv/marks_override.tsv` (the word, then `-` for none).
 
 A vowel after a is written three ways ([hiatus.py](src/transliterasi_jawa/hiatus.py), KAJ
 pp. 73-76): ha in Javanese words (*mau* ꦩꦲꦸ, *saiki*), swara in loans and names (*maaf* ꦩꦄꦥ꦳꧀,
 *bait* ꦧꦆꦠ꧀), and dirga mure for ai and au said as one syllable (*santai* ꦱꦤ꧀ꦠꦻ, *taulan*
 ꦠꦻꦴꦭꦤ꧀). Javanese words are a closed class and loans and names an open one (the owner's
 reasoning), so ha goes to the words on a list and swara or dirga mure to the rest. The list, first
-to last: the owner's decisions (`data/hiatus.tsv`); the aksara texts, for a word they write twice
+to last: the owner's decisions (`katantra/words/jv/hiatus.tsv`); the aksara texts, for a word they write twice
 or more (a name they write with ha keeps it in both systems, the owner's choice: *Israél*
 ꦆꦱꦿꦲꦺꦭ꧀); Robson & Wibisono's words; and a derived word's root, with ha where an affix meets it
 (*ka-anggep* ꦏꦲꦁꦒꦼꦥ꧀). Dirga mure follows the Indonesian syllable rule: ai and au at the end of a
@@ -452,11 +452,11 @@ dh) as a variant (*dhateng* with ꦣ 387 times, with ꦝ 2,529). Names keep thei
 and are written in aksara as they are said: the old spelling (*Soekarno* ꦱꦸꦏꦂꦤ), and -o for the
 [ɔ] that PUJL writes a. The first of these that speaks for a name decides:
 
-1. the owner's names, `data/names.tsv`: the name as written, then as said (*Tjokroaminoto*
+1. the owner's names, `katantra/words/jv/names.tsv`: the name as written, then as said (*Tjokroaminoto*
    *Cakraaminata*, as Javanese Wikipedia's article writes it, ꦕꦏꦿꦲꦩꦶꦤꦠ);
 2. the aksara texts, where they write the name with a, in the last syllables or all of them, at
    least ten times as often as with o (*Prabowo* ꦥꦿꦧꦮ, *Joko Widodo* ꦗꦏꦮꦶꦢꦢ, *Wonosobo* ꦮꦤꦱꦧ);
-3. Javanese Wikipedia, `data/names_wikipedia.tsv`: 796 names, mostly of villages, whose
+3. Javanese Wikipedia, `katantra/words/jv/names_wikipedia.tsv`: 796 names, mostly of villages, whose
    Indonesian spelling redirects to a PUJL title (*Banjarejo* → *Banjareja*, *Cokroyasan* →
    *Cakrayasan*) or whose lead gives them in aksara (*Ganjar Pranowo*: *Pranawa*). Where the aksara
    texts write these names, they write the a (151 names) and not the o (2: *Slendro*, *Trowulan*,
@@ -492,12 +492,12 @@ has them on 88%; of the marks on the pages, 58% are given.
 
 `python tools/list_marks.py` lists every word given marks, with how many texts give it these
 marks, none or another spelling, for review by eye. The owner's decisions go in
-`data/marks_override.tsv` (word, then the JGST to use, or `-` for none) and come before what the
+`katantra/words/jv/marks_override.tsv` (word, then the JGST to use, or `-` for none) and come before what the
 texts say.
 
 **Murda for names.** KAJ (pp. 4-5) allows murda, in Simplified too, for the name of God and of
 people, places and things held in honour, and on the first letter only for an ordinary person's
-name; it is never required. Which name is which is the owner's call, in `data/murda.tsv`: a word,
+name; it is never required. Which name is which is the owner's call, in `katantra/words/jv/murda.tsv`: a word,
 then `revered` or `name`. annotate.py puts the transforms' marks before such a word when it is
 capitalized (ʺ revered, ʹ name; *budi* "mind" is not *Budi*): *Sinuhun Pakubuwana* with
 *Pakubuwana* revered is ꦱꦶꦤꦸꦲꦸꦤ꧀ꦦꦑꦸꦨꦸꦮꦟ in Simplified. In Traditional, the texts' marks for a word
@@ -575,17 +575,21 @@ we can tell but *katriṇi*.
 
 ## Data
 
-- `data/rw.txt`: the Javanese words of Stuart Robson and Singgih Wibisono, *Javanese English
+The word lists are a copy of [Katantra](https://github.com/iwsfutcmd/katantra)'s `words/jv/`, where they are kept with what else is
+known of Javanese; `katantra/words/jv/lists.json` gives each one's columns, sources and licence. `data/` has what is derived
+from them.
+
+- `katantra/words/jv/rw.txt`: the Javanese words of Stuart Robson and Singgih Wibisono, *Javanese English
   Dictionary* (Periplus, 2002): the words of its headwords, derived forms and set phrases, each
   once, sorted, with nothing else from the book (no glosses, labels, phrases or examples). Made by
   [tools/rw_words.py](tools/rw_words.py) from the EPUB.
-- `data/wikimedia.tsv`: word counts from the Javanese Wikipedia, Wikisource and Wiktionary (dumps
+- `katantra/words/jv/wikimedia.tsv`: word counts from the Javanese Wikipedia, Wikisource and Wiktionary (dumps
   of December 2026), every word seen twice or more, in the articles and lines that pass the
   spelling checks below. One article in 16 is held out of the counts.
   Made by [tools/count_wikimedia.py](tools/count_wikimedia.py). From text under
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by the contributors to those
   projects; shared under the same licence.
-- `data/leipzig.tsv`: word counts from the Javanese web corpora of the
+- `katantra/words/jv/leipzig.tsv`: word counts from the Javanese web corpora of the
   [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download/Javanese)
   (jav-id_web_2013_30K and jav-id_web_2015_30K), every word seen twice or more, from the
   sentences that pass the spelling checks below; one in 16 is held out. Made by
@@ -595,7 +599,7 @@ we can tell but *katriṇi*.
 - `data/lexicon.tsv`: all three together, without the English glosses that the EPUB sets in bold
   by mistake ([tools/build_lexicon.py](tools/build_lexicon.py)). This is what the segmenter
   reads.
-- `data/aksara.tsv`: how the aksara of Javanese Wikisource and Wikipedia spell 18,000 words, in
+- `katantra/words/jv/aksara.tsv`: how the aksara of Javanese Wikisource and Wikipedia spell 18,000 words, in
   JGST, from the pages not held out ([tools/aksara_spellings.py](tools/aksara_spellings.py)).
   CC BY-SA 4.0, as above.
 - `data/jgst_defaults.tsv` lists the keys in `aksara.tsv` whose default JGST spelling folds
@@ -603,10 +607,10 @@ we can tell but *katriṇi*.
   Run `python tools/build_jgst_defaults.py` after updating the counts or the PUJL to JGST
   rules. Use `--check` to verify the table. If either input differs, the library calculates
   the defaults with the selected transform engine.
-- `data/names_wikipedia.tsv`: 796 names as Javanese Wikipedia spells them where Latin writes o for
+- `katantra/words/jv/names_wikipedia.tsv`: 796 names as Javanese Wikipedia spells them where Latin writes o for
   a, from its redirects and leads ([tools/wikipedia_names.py](tools/wikipedia_names.py)).
   CC BY-SA 4.0, as above.
-- `data/names.tsv`: the owner's names, as written and as said.
+- `katantra/words/jv/names.tsv`: the owner's names, as written and as said.
 - `data/eval/review.txt`: 156 sentences written for a review of the cldr-rbt transforms.
 - `data/eval/wikipedia.txt`: 2,000 Javanese sentences from the held-out Wikipedia articles
   ([tools/sample_heldout.py](tools/sample_heldout.py)); CC BY-SA 4.0, as above.
@@ -904,7 +908,7 @@ loans and names (BAB II B: 96.8% Simplified, 98.5% Traditional, every convention
   KAJ writes an r before a suffix). For -aké after a vowel it writes kk, where KAJ mostly writes
   ha (below): six examples.
 - **Murda in names** (p. 20, 22 examples): KAJ's names of the revered (*Kangjeng Sunan Kudus*);
-  this one writes murda for the names in `data/murda.tsv` only.
+  this one writes murda for the names in `katantra/words/jv/murda.tsv` only.
 - **A vowel after a** (pp. 73-76): this one writes ha in Javanese words and swara or dirga mure
   in the rest (above), as KAJ does in 32 of its 38 examples. Two words Robson & Wibisono list,
   *taat* and *syair*, KAJ writes with swara (this one: ha); two loans, *baik* and *Zaénal*, it

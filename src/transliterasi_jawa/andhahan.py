@@ -27,7 +27,7 @@ Where a word's suffixes are, two sources say:
   several readings the longest root's is taken, and its own suffixes too (*gambar-an-é*). One
   syllable roots are left out (*ras-i* for *rasi*), and so is a bare -a or -i on a word Robson &
   Wibisono have whole (*antar-a* for *antara*, *mater-i*).
-- **The aksara texts** (`data/aksara.tsv`), for a word they write in the same letters but for
+- **The aksara texts** (`katantra/words/jv/aksara.tsv`), for a word they write in the same letters but for
   these. Where a third of their spellings or more write a letter, they add it to a word the
   rules cannot take apart (*dhèwèk-é*: ꦝꦺꦮꦺꦏ꧀ꦏꦺ), or a ha between vowels the rules do not write
   (*di-hakon-i*); and where they write a word 10 times or more
@@ -47,7 +47,7 @@ from collections import Counter
 from functools import cache, lru_cache
 from typing import Container, Iterable
 
-from transliterasi_jawa.lexicon import DATA, key
+from transliterasi_jawa.lexicon import DATA, WORDS, key
 from transliterasi_jawa.normalize import forms, matching_keys
 from transliterasi_jawa.transforms import TO_JGST, TRANSFORMS, run
 
@@ -137,7 +137,7 @@ def allowed(k: str, at: int, letter: str) -> bool:
 def defaults_header() -> str:
     """Identify the inputs independently of the checkout's line endings."""
     digest = hashlib.sha256()
-    for path in (DATA / "aksara.tsv", TRANSFORMS / f"{TO_JGST}.xml"):
+    for path in (WORDS / "aksara.tsv", TRANSFORMS / f"{TO_JGST}.xml"):
         digest.update(path.read_text(encoding="utf-8").encode("utf-8"))
     return "# sha256 " + digest.hexdigest()
 

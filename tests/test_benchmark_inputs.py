@@ -16,7 +16,7 @@ def test_public_benchmarks():
     for name in ("review.txt", "wikipedia.txt"):
         inputs.verify(ROOT / "data/eval" / name, manifest["public"][name])
     samples = manifest["samples"]
-    inputs.verify(ROOT / "data/aksara.tsv", samples["chunks-v1"]["training"])
+    inputs.verify(ROOT / "katantra/words/jv/aksara.tsv", samples["chunks-v1"]["training"])
     assert samples["chunks-v1"]["held"] != samples["pages-v1"]["held"]
 
 

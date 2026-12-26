@@ -1,10 +1,10 @@
 """Word counts from the Javanese web corpora of the Leipzig Corpora Collection.
 
-    python tools/count_leipzig.py --out data/leipzig.tsv [--held ~/leipzig-held.txt] \\
+    python tools/count_leipzig.py --out katantra/words/jv/leipzig.tsv [--held ~/leipzig-held.txt] \\
         jav-id_web_2013_30K jav-id_web_2015_30K
 
 Corpora: https://wortschatz.uni-leipzig.de/en/download/Javanese (each a .tar.gz of one folder;
-give the unpacked folders). They are under CC BY, and `data/leipzig.tsv` is shared under it too.
+give the unpacked folders). They are under CC BY, and `katantra/words/jv/leipzig.tsv` is shared under it too.
 
 These corpora are crawled from Indonesian websites, and half their sentences are Indonesian,
 English or too short to tell. A sentence is counted only if it passes

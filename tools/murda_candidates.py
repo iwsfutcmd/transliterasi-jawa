@@ -1,10 +1,10 @@
-"""Lists the words the aksara texts write with murda, as candidates for `data/murda.tsv`.
+"""Lists the words the aksara texts write with murda, as candidates for `katantra/words/jv/murda.tsv`.
 
     python tools/murda_candidates.py [--min N] > candidates.tsv
 
-For each word of `data/aksara.tsv` that the texts write with a murda letter (ꦟ ꦑ ꦡ ꦯ ꦦ ꦘ ꦓ ꦨ ꦖ ꦙ
+For each word of `katantra/words/jv/aksara.tsv` that the texts write with a murda letter (ꦟ ꦑ ꦡ ꦯ ꦦ ꦘ ꦓ ꦨ ꦖ ꦙ
 ꦬ) at least N times (default 3): how often they write it, how often with murda, and which of
-the two kinds of `data/murda.tsv` their commonest murda spelling follows: `revered`, every letter
+the two kinds of `katantra/words/jv/murda.tsv` their commonest murda spelling follows: `revered`, every letter
 that has a murda (KAJ p. 5, e: ꦦꦑꦸꦨꦸꦮꦟ), or `name`, the first such letter only (p. 4, d:
 ꦦꦏꦸꦧꦸꦮꦤ); `partly revered` where two or more of its murda are some of revered's (the texts
 leave a closing letter plain: ꦯꦶꦟꦸꦲꦸꦤ꧀), and `other` where it follows none (one murda, not the
@@ -31,7 +31,7 @@ import icu
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from transliterasi_jawa import andhahan  # noqa: E402
-from transliterasi_jawa.lexicon import DATA  # noqa: E402
+from transliterasi_jawa.lexicon import WORDS  # noqa: E402
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, run, to_aksara  # noqa: E402
 
 MURDA = set("ꦟꦑꦡꦯꦦꦘꦓꦨꦖꦙꦬ")
@@ -55,7 +55,7 @@ def main() -> None:
     ap.add_argument("--min", type=int, default=3, help="list words written with murda this often")
     args = ap.parse_args()
     spellings: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
-    for line in (DATA / "aksara.tsv").read_text(encoding="utf-8").splitlines():
+    for line in (WORDS / "aksara.tsv").read_text(encoding="utf-8").splitlines():
         latin, jgst, n = line.split("\t")
         spellings[latin][run(JGST_TO_AKSARA, jgst)] += int(n)
     rw = andhahan.rw_words()

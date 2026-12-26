@@ -2,7 +2,7 @@
 
     python tools/root_misses.py [--show N] [--kind KIND]
 
-The aksara texts (`data/aksara.tsv`) double a consonant before a suffix in many words, without
+The aksara texts (`katantra/words/jv/aksara.tsv`) double a consonant before a suffix in many words, without
 knowing any rule: for each word they write with a doubled consonant in a third of its spellings
 or more (and 3 times or more), this asks whether the rules, which see only the Latin, double it
 there too. Where they do not, the root was not found, or the texts follow a habit KAJ does not.

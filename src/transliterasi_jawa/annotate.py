@@ -3,7 +3,7 @@
 PUJL writes *dharma* and *darma* alike and *Islam* as it writes *iku*, but the aksara a text uses
 may differ: ꦣꦂꦩ with da mahaprana, ꦆꦱ꧀ꦭꦩ꧀ with swara i where *iku* is ꦲꦶꦏꦸ with ha. The rules
 of *Tata Tulis Aksara Jawa* cannot know these; how aksara texts spell each word can.
-`data/aksara.tsv` (from `tools/aksara_spellings.py`) has each word's spellings in JGST, the
+`katantra/words/jv/aksara.tsv` (from `tools/aksara_spellings.py`) has each word's spellings in JGST, the
 letter-for-letter Latin of the aksara.
 
 - **Traditional.** Each word's JGST, as jv-Latn-t-jv-latn-m0-jgst spells it, takes the marks the
@@ -18,7 +18,7 @@ letter-for-letter Latin of the aksara.
 - **A vowel after a** (both spellings): ha for native words, swara or dirga mure for loans and
   names (`hiatus.py`: *mau* ꦩꦲꦸ, *maˆaf* ꦩꦄꦥ꦳꧀, *santꜽ* ꦱꦤ꧀ꦠꦻ), but not in a word the texts give
   marks to in Traditional, whose spelling is theirs.
-- **Murda for names** (both spellings), as the owner sets it in `data/murda.tsv`: a revered name
+- **Murda for names** (both spellings), as the owner sets it in `katantra/words/jv/murda.tsv`: a revered name
   takes murda on every letter that has one (KAJ p. 4, c), an ordinary person's name on its first
   (p. 4, d), through the transforms' marks ʺ and ʹ. In Traditional, the texts' own marks for a word
   come first.
@@ -36,7 +36,7 @@ from collections import Counter, defaultdict
 from functools import cache, lru_cache
 
 from transliterasi_jawa import andhahan, hiatus
-from transliterasi_jawa.lexicon import DATA, compiled, key
+from transliterasi_jawa.lexicon import WORDS, compiled, key
 from transliterasi_jawa.lexicon import default as default_lexicon
 from transliterasi_jawa.normalize import WORD, final_a, native, recase
 from transliterasi_jawa.transforms import JGST_TO_AKSARA, TO_AKSARA, TO_JGST, run
@@ -124,7 +124,7 @@ def merge(default: str, found: str) -> str | None:
 @cache
 def spellings() -> dict[str, Counter]:
     out: dict[str, Counter] = defaultdict(Counter)
-    path = DATA / "aksara.tsv"
+    path = WORDS / "aksara.tsv"
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             pujl, jgst, n = line.split("\t")
@@ -143,10 +143,10 @@ def readings(k: str) -> Counter:
 
 @cache
 def overrides() -> dict[str, str | None]:
-    """The owner's decisions on learned marks (`data/marks_override.tsv`: word, then the JGST to
+    """The owner's decisions on learned marks (`katantra/words/jv/marks_override.tsv`: word, then the JGST to
     use, or `-` for none; `#` starts a comment)."""
     out: dict[str, str | None] = {}
-    path = DATA / "marks_override.tsv"
+    path = WORDS / "marks_override.tsv"
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].rstrip()
@@ -161,10 +161,10 @@ MURDA_MARK = {"revered": "\u02ba", "name": "\u02b9"}  # ʺ and ʹ, read by the t
 
 @cache
 def murda_classes() -> dict[str, str]:
-    """The owner's murda for names (`data/murda.tsv`: word, then `revered` for every letter that
+    """The owner's murda for names (`katantra/words/jv/murda.tsv`: word, then `revered` for every letter that
     has a murda, or `name` for the first only; `#` starts a comment)."""
     out: dict[str, str] = {}
-    path = DATA / "murda.tsv"
+    path = WORDS / "murda.tsv"
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].rstrip()
@@ -178,7 +178,7 @@ def murda_classes() -> dict[str, str]:
 
 
 def murda_mark(pujl_word: str) -> str:
-    """ʺ or ʹ for a capitalized word in `data/murda.tsv`, else nothing: *budi* "mind" is not the
+    """ʺ or ʹ for a capitalized word in `katantra/words/jv/murda.tsv`, else nothing: *budi* "mind" is not the
     name *Budi*."""
     if not pujl_word[:1].isupper():
         return ""
@@ -349,10 +349,10 @@ def read_names(path) -> dict[str, str]:
 
 @cache
 def names() -> tuple[dict[str, str], dict[str, str]]:
-    """Names as they are said: the owner's (`data/names.tsv`: the name as written, then as said,
-    in PUJL; `#` starts a comment), and Javanese Wikipedia's (`data/names_wikipedia.tsv`, from
+    """Names as they are said: the owner's (`katantra/words/jv/names.tsv`: the name as written, then as said,
+    in PUJL; `#` starts a comment), and Javanese Wikipedia's (`katantra/words/jv/names_wikipedia.tsv`, from
     `tools/wikipedia_names.py`)."""
-    return read_names(DATA / "names.tsv"), read_names(DATA / "names_wikipedia.tsv")
+    return read_names(WORDS / "names.tsv"), read_names(WORDS / "names_wikipedia.tsv")
 
 
 def pronounced(word: str) -> str:

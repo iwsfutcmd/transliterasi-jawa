@@ -1,6 +1,6 @@
 """How aksara texts spell words: each word's JGST spellings, from the Javanese Wikimedia dumps.
 
-    python tools/aksara_spellings.py --out data/aksara.tsv --held ~/aksara-held.tsv \\
+    python tools/aksara_spellings.py --out katantra/words/jv/aksara.tsv --held ~/aksara-held.tsv \\
         jvwikisource-….xml.bz2 jvwiki-….xml.bz2
 
 Text in aksara (Wikisource's transcribed books and Bible, namespaces 0 and Page; Wikipedia's

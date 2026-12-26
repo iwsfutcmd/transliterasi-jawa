@@ -1,4 +1,4 @@
-"""data/names_wikipedia.tsv: names as Javanese Wikipedia spells them where Latin writes o for [ɔ].
+"""katantra/words/jv/names_wikipedia.tsv: names as Javanese Wikipedia spells them where Latin writes o for [ɔ].
 
     python tools/wikipedia_names.py jvwiki-….xml.bz2
 
@@ -10,7 +10,7 @@ word as the redirect's target or the aksara writes it, with its accents (*Ampeld
 *Ampèldenta*). A word left out:
 
 - one Wikipedia spells two ways (*Bojonegoro*: *Bajanegara*, *Bojanegara*);
-- one the aksara texts (data/aksara.tsv) write with o, unless they write the a A_SHARE times as
+- one the aksara texts (katantra/words/jv/aksara.tsv) write with o, unless they write the a A_SHARE times as
   often (*Slendro*, *Trowulan*);
 - one Robson & Wibisono list with o: a word in its own right (*Semono*, *Roro*).
 
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 import transliterasi_jawa  # noqa: E402
 from transliterasi_jawa import annotate  # noqa: E402
-from transliterasi_jawa.lexicon import DATA, key  # noqa: E402
+from transliterasi_jawa.lexicon import WORDS, key  # noqa: E402
 
 AKSARA = "ꦀ-꧟"
 WORD = re.compile(r"[^\W\d_]+")
@@ -105,12 +105,12 @@ def pairs(dump: Path):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("dump", type=Path)
-    ap.add_argument("--out", type=Path, default=DATA / "names_wikipedia.tsv")
+    ap.add_argument("--out", type=Path, default=WORDS / "names_wikipedia.tsv")
     args = ap.parse_args()
     found: dict[str, set[str]] = defaultdict(set)
     for w, s, _ in pairs(args.dump):
         found[w].add(unicodedata.normalize("NFC", s))
-    rw = {key(w) for w in (DATA / "rw.txt").read_text().splitlines()}
+    rw = {key(w) for w in (WORDS / "rw.txt").read_text().splitlines()}
     kept: dict[str, str] = {}
     dropped = defaultdict(list)
     for w, standard in found.items():

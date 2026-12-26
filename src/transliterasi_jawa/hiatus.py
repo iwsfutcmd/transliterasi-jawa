@@ -8,8 +8,8 @@ ai and au said as one syllable, dirga mure (*santai* ꦱꦤ꧀ꦠꦻ, *taulan* �
 Native words are a closed class, loans and names an open one (the owner's reasoning), so ha is
 for the words on a list, and swara or dirga mure for the rest:
 
-- **The owner's decisions** (`data/hiatus.tsv`: word, then `ha`, `swara` or `dirga`) come first.
-- **The aksara texts** (`data/aksara.tsv`): a word they write MIN_COUNT times or more takes what
+- **The owner's decisions** (`katantra/words/jv/hiatus.tsv`: word, then `ha`, `swara` or `dirga`) come first.
+- **The aksara texts** (`katantra/words/jv/aksara.tsv`): a word they write MIN_COUNT times or more takes what
   most of their spellings give it. Names too: a name the texts write with ha keeps ha, in both
   spellings (the owner's choice: *Israél* ꦆꦱꦿꦲꦺꦭ꧀).
 - **Robson & Wibisono's words** take ha (*mau*, *taun*, *malaékat*).
@@ -36,7 +36,7 @@ from collections import Counter
 from functools import cache
 
 from transliterasi_jawa import andhahan
-from transliterasi_jawa.lexicon import DATA, key
+from transliterasi_jawa.lexicon import WORDS, key
 
 VOWELS = "aiueo"
 KINDS = ("ha", "swara", "dirga")
@@ -82,10 +82,10 @@ def texts() -> dict[str, str]:
 
 @cache
 def overrides() -> dict[str, str]:
-    """The owner's decisions (`data/hiatus.tsv`: word, then ha, swara or dirga; `#` starts a
+    """The owner's decisions (`katantra/words/jv/hiatus.tsv`: word, then ha, swara or dirga; `#` starts a
     comment)."""
     out = {}
-    path = DATA / "hiatus.tsv"
+    path = WORDS / "hiatus.tsv"
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].rstrip()

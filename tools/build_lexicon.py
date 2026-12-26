@@ -1,5 +1,5 @@
-"""data/lexicon.tsv, the segmenter's word list, from data/rw.txt, data/wikimedia.tsv and
-data/leipzig.tsv.
+"""data/lexicon.tsv, the segmenter's word list, from katantra/words/jv/rw.txt, katantra/words/jv/wikimedia.tsv and
+katantra/words/jv/leipzig.tsv.
 
     python tools/build_lexicon.py
 
@@ -24,6 +24,7 @@ import icu
 from wordfreq import word_frequency
 
 DATA = Path(__file__).resolve().parents[1] / "data"
+WORDS = Path(__file__).resolve().parents[1] / "katantra/words/jv"
 ENGLISH_MIN = 1e-6
 RATIO = 0.5
 
@@ -32,14 +33,14 @@ def main() -> None:
     counts: dict[str, int] = {}
     found: dict[str, str] = {}
     for name, letter in (("wikimedia.tsv", "w"), ("leipzig.tsv", "l")):
-        for line in (DATA / name).read_text().splitlines():
+        for line in (WORDS / name).read_text().splitlines():
             word, n = line.split("\t")
             counts[word] = counts.get(word, 0) + int(n)
             found[word] = found.get(word, "") + letter
     total = sum(counts.values())
     rw: set[str] = set()
     dropped = []
-    for word in (DATA / "rw.txt").read_text().splitlines():
+    for word in (WORDS / "rw.txt").read_text().splitlines():
         lower = word.lower()
         english = word_frequency(lower, "en")
         plain = word == lower and not any(c in word for c in "-'")

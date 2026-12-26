@@ -14,6 +14,11 @@ DATA = Path(__file__).resolve().with_name("_data")
 if not DATA.is_dir():  # source checkout
     DATA = Path(__file__).resolve().parents[2] / "data"
 
+# The word lists that are Katantra's: counts, the aksara texts' spellings, the owner's rulings.
+WORDS = Path(__file__).resolve().with_name("_words")
+if not WORDS.is_dir():
+    WORDS = Path(__file__).resolve().parents[2] / "katantra/words/jv"
+
 # Marks that say nothing about which word it is: ˆ (a swara inside a word), apostrophes and ‘ain,
 # hyphens. Accents are folded too: Wikipedia writes é, è and e for the same vowel.
 IGNORED = re.compile("[ˆ'‘’ʼʿ\\-]")

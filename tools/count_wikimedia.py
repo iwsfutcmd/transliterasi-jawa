@@ -1,6 +1,6 @@
 """Word counts from Javanese Wikimedia dumps (Wikipedia, Wikisource, Wiktionary).
 
-    python tools/count_wikimedia.py --out data/wikimedia.tsv --held ~/jv-held.txt \\
+    python tools/count_wikimedia.py --out katantra/words/jv/wikimedia.tsv --held ~/jv-held.txt \\
         jvwiki-latest-pages-articles.xml.bz2 jvwikisource-… jvwiktionary-…
 
 Dumps: https://dumps.wikimedia.org/<project>/latest/<project>-latest-pages-articles.xml.bz2.
@@ -14,7 +14,7 @@ An article is counted only if its spelling is standard (`tools/orthography.py`):
 are, a line with more Indonesian or English function words than Javanese ones (a quotation, a
 list of references) is left out. How many articles were left out, and why, goes to stderr.
 
-The counts come from text under CC BY-SA 4.0, and `data/wikimedia.tsv` is shared under it too.
+The counts come from text under CC BY-SA 4.0, and `katantra/words/jv/wikimedia.tsv` is shared under it too.
 """
 
 from __future__ import annotations

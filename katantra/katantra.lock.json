@@ -1,0 +1,27 @@
+{
+ "version": "0.2.0",
+ "commit": "35a51a5108456b2353499ddb07b41b1b045f3164",
+ "languages": [
+  "jv"
+ ],
+ "parts": [
+  "words"
+ ],
+ "files": {
+  "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "LICENSE-CC-BY": "d557539df68e771cc1eedcc91d13f70fca930e508d11eedcafa4b15db49e3744",
+  "LICENSE-CC-BY-SA": "cde7883b9050a1104f4ac19a1572aafd6e5d7323b68351aaf51fbf4beba54966",
+  "LICENSE-DATA": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+  "LICENSE-MIT": "65c7ee95d3ee1b24aad1ec6e3a76fe051dc3a9cfcf54da153b5267613a4711af",
+  "vendor.py": "afb5ec13c79d89ac574fcba190e778930fab92f4e24bd0232c1499ab2550eebf",
+  "words/README.md": "759ac2e8c8b1f99eb6597fdf1c7189fe22d5859a2401c0225c1c6bd4c6d65192",
+  "words/jv/aksara.tsv": "73d7498afede7257d934879b4f5fa459921fd59c76473d5a0e6c222a1b846d0f",
+  "words/jv/hiatus.tsv": "065d58266b7ae751e2be7449a75898184366f1629b761466d65d589f534c97d6",
+  "words/jv/leipzig.tsv": "cc9a50a8dfccd3a288f23763f9ca6733aab8aa79398599e03b9db7ebd6fcc49c",
+  "words/jv/lists.json": "9feacdfd88fa7af9a907e144fe77d378ee35d2385df787314d0bf4f10d60eb5d",
+  "words/jv/names.tsv": "15aba7f4566e8f8ec3ab24dcc879a131cc4d151b351722d8bf1a1f4be740c6be",
+  "words/jv/names_wikipedia.tsv": "e33b88f3a733cc6c1edad766a15870bd9a8cb9fac6e8299f3a674bdc965850ad",
+  "words/jv/rw.txt": "f5b4642682593692347d9af9d0760ded87e2dad1746311fcfe5f7a9d278761b7",
+  "words/jv/wikimedia.tsv": "183f4e53119430e3cefaf6c183a7a161442ade485534b7bd322212863a95c3d1"
+ }
+}

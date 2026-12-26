@@ -58,7 +58,7 @@ def shown(k: str, aksara_pujl: str) -> str:
 
 def rows() -> list[dict]:
     pujl_of: dict[str, str] = {}
-    for line in (annotate.DATA / "aksara.tsv").read_text().splitlines():
+    for line in (annotate.WORDS / "aksara.tsv").read_text().splitlines():
         pujl_of.setdefault(annotate.key(line.split("\t")[0]), line.split("\t")[0])
     out = []
     for k, found in annotate.spellings().items():

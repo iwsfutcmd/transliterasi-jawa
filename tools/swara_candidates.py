@@ -3,7 +3,7 @@ from one, for review by eye.
 
     python tools/swara_candidates.py [--min N] > swara.tsv
 
-For each word of the Latin sources (`data/wikimedia.tsv`, `data/leipzig.tsv`, `data/rw.txt`) that
+For each word of the Latin sources (`katantra/words/jv/wikimedia.tsv`, `katantra/words/jv/leipzig.tsv`, `katantra/words/jv/rw.txt`) that
 starts with a vowel and occurs at least N times (default 20), or that the aksara texts write: how
 the Simplified aksara begins (`swara` or `ha`) and why:
 
@@ -18,7 +18,7 @@ the Simplified aksara begins (`swara` or `ha`) and why:
 Words with ha for any other reason (Javanese, or the texts' ha) are left out. Then the texts'
 spellings with swara and with ha, whether Robson & Wibisono have the word (`word`) or its root
 (`root`), how often the Latin sources write it, and its Simplified aksara. Sorted by reason, then
-with ICU collation. The owner's corrections go in `data/marks_override.tsv` (the word, then `-`
+with ICU collation. The owner's corrections go in `katantra/words/jv/marks_override.tsv` (the word, then `-`
 for no mark, or the JGST to use).
 """
 

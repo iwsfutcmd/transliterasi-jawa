@@ -32,7 +32,7 @@ from collections.abc import Callable, Container, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 
-from transliterasi_jawa.lexicon import DATA, compiled, key
+from transliterasi_jawa.lexicon import WORDS, compiled, key
 
 WORD = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f]|['\u2019\u02bc](?=[^\W\d_]))*")
 PUJL = re.compile(r"[a-zéè'\-]+")  # the letters a standard spelling may have
@@ -85,7 +85,7 @@ MIN_COUNT = 20
 def spellings() -> dict[str, Spellings]:
     out = defaultdict(Spellings)
     for source in ("wikimedia.tsv", "leipzig.tsv"):
-        with (DATA / source).open(encoding="utf-8") as lines:
+        with (WORDS / source).open(encoding="utf-8") as lines:
             for line in lines:
                 word, raw_count = line.split("\t")
                 count = int(raw_count)
@@ -94,7 +94,7 @@ def spellings() -> dict[str, Spellings]:
                 if source == "wikimedia.tsv":
                     s.counts[word] = s.counts.get(word, 0) + count
     # Most keys have no dictionary form and share the empty frozenset.
-    with (DATA / "rw.txt").open(encoding="utf-8") as lines:
+    with (WORDS / "rw.txt").open(encoding="utf-8") as lines:
         for line in lines:
             word = line.rstrip("\n")
             if word == word.lower():

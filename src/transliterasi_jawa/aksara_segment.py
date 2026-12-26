@@ -38,7 +38,7 @@ from pathlib import Path
 
 from transliterasi_jawa import andhahan, hiatus, taling
 from transliterasi_jawa._analysis import Span
-from transliterasi_jawa.lexicon import DATA, Lexicon, compiled, default, key
+from transliterasi_jawa.lexicon import DATA, WORDS, Lexicon, compiled, default, key
 from transliterasi_jawa.segment import (
     BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, groups_by_cost, letters,
 )
@@ -100,8 +100,8 @@ def forms(spelled: str, k: str) -> list[tuple[str, str]]:
 
 def sources() -> list[Path]:
     """The files the word lists are made from."""
-    return ([DATA / name for name in ("lexicon.tsv", "wikimedia.tsv", "leipzig.tsv", "rw.txt", "aksara.tsv",
-                                      "hiatus.tsv", "jgst_defaults.tsv")]
+    return ([DATA / name for name in ("lexicon.tsv", "jgst_defaults.tsv")]
+            + [WORDS / name for name in ("wikimedia.tsv", "leipzig.tsv", "rw.txt", "aksara.tsv", "hiatus.tsv")]
             + sorted(TRANSFORMS.glob("jv-*.xml"))
             + [Path(__file__).with_name(name) for name in ("taling.py", "andhahan.py", "hiatus.py",
                                                             "normalize.py", "lexicon.py", "annotate.py", "transforms.py")])

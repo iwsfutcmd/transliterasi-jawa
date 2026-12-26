@@ -126,7 +126,7 @@ def test_spelling_sources(tmp_path, monkeypatch):
     from importlib import import_module
 
     module = import_module("transliterasi_jawa.normalize")
-    monkeypatch.setattr(module, "DATA", tmp_path)
+    monkeypatch.setattr(module, "WORDS", tmp_path)
     (tmp_path / "wikimedia.tsv").write_bytes("bècik\t3\r\nbècik\t2\r\nbecik\t1\r\n".encode())
     (tmp_path / "leipzig.tsv").write_text("becik\t100\nanyar\t30", encoding="utf-8")
     (tmp_path / "rw.txt").write_bytes("bècik\r\nbecik\r\nBudi\r\ntéka".encode())

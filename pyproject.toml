@@ -19,16 +19,18 @@ tools = ["mwparserfromhell", "wordfreq", "rapidfuzz", "PyICU"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["transliterasi_jawa", "transliterasi_jawa._data", "transliterasi_jawa._rules", "_jawa_icu4x"]
+packages = ["transliterasi_jawa", "transliterasi_jawa._data", "transliterasi_jawa._words", "transliterasi_jawa._rules", "_jawa_icu4x"]
 
 [tool.setuptools.package-dir]
 "" = "src"
 "_jawa_icu4x" = "tools/icu4x/python"
 "transliterasi_jawa._data" = "data"
+"transliterasi_jawa._words" = "katantra/words/jv"
 "transliterasi_jawa._rules" = "vendor/cldr-rbt/common/transforms"
 
 [tool.setuptools.package-data]
-"transliterasi_jawa._data" = ["*.tsv", "rw.txt", "aksara.sqlite3"]
+"transliterasi_jawa._data" = ["*.tsv", "aksara.sqlite3"]
+"transliterasi_jawa._words" = ["*.tsv", "rw.txt", "lists.json"]
 "transliterasi_jawa._rules" = ["jv-*.xml"]
 
 [[tool.setuptools-rust.ext-modules]]

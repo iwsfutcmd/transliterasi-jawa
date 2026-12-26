@@ -44,7 +44,7 @@ NONSTANDARD_O = {o: a for a, o in FINAL_O.items()}
 
 OLD = re.compile(r"dj|tj|oe")
 OLD_TO_NEW = (("dj", "j"), ("tj", "c"), ("oe", "u"))
-RW = Path(__file__).resolve().parents[1] / "data" / "rw.txt"
+RW = Path(__file__).resolve().parents[1] / "katantra/words/jv/rw.txt"
 _standard: frozenset[str] | None = None
 
 

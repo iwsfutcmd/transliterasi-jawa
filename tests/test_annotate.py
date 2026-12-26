@@ -51,7 +51,7 @@ def test_pronounced():
     assert annotate.pronounced("Mendocino") == "Mendocino"
     assert annotate.pronounced("Tokyo") == "Tokyo"
     assert annotate.pronounced("Gadogado") == "Gadogado"
-    # the owner's names (data/names.tsv), then Javanese Wikipedia's, where the texts say nothing
+    # the owner's names (katantra/words/jv/names.tsv), then Javanese Wikipedia's, where the texts say nothing
     assert annotate.pronounced("Tjokroaminoto") == "Cakraaminata"
     assert annotate.pronounced("Cokroyasan") == "Cakrayasan"  # not only a final -o
     assert annotate.pronounced("Tobo") == "Taba"  # not Toba, for Lake Toba in Latin text
@@ -90,7 +90,7 @@ def test_initial_swara():
 def test_overrides(tmp_path, monkeypatch):
     (tmp_path / "marks_override.tsv").write_text(
         "# the owner's decisions\nIslam\t-\nsemar\ts\u0301\u011bma\u1e59  # sa murda\n")
-    monkeypatch.setattr(annotate, "DATA", tmp_path)
+    monkeypatch.setattr(annotate, "WORDS", tmp_path)
     annotate.overrides.cache_clear()
     try:
         assert annotate.marked("Islam") is None
@@ -103,7 +103,7 @@ def test_overrides(tmp_path, monkeypatch):
 
 def test_murda_for_names(tmp_path, monkeypatch):
     (tmp_path / "murda.tsv").write_text("# the owner's choices\nPakubuwana\trevered\nBudi\tname\n")
-    monkeypatch.setattr(annotate, "DATA", tmp_path)
+    monkeypatch.setattr(annotate, "WORDS", tmp_path)
     annotate.murda_classes.cache_clear()
     try:
         # Simplified: every murda of a revered name, the first of an ordinary one

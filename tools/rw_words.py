@@ -1,6 +1,6 @@
 """Javanese word forms from Robson & Wibisono's dictionary, as a bare word list.
 
-    python tools/rw_words.py <Javanese English Dictionary.epub> > data/rw.txt
+    python tools/rw_words.py <Javanese English Dictionary.epub> > katantra/words/jv/rw.txt
 
 Stuart Robson and Singgih Wibisono, *Javanese English Dictionary* (Periplus, 2002). The EPUB marks
 Javanese in bold: headwords, derived forms and set phrases. This keeps the words of bold runs of

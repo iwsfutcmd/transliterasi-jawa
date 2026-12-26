@@ -7,7 +7,7 @@ import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
-from transliterasi_jawa.lexicon import DATA
+from transliterasi_jawa.lexicon import DATA, WORDS
 from transliterasi_jawa.transforms import ICU4X, TRANSFORMS
 
 
@@ -57,5 +57,5 @@ def version_info() -> dict[str, str | None]:
         "python_unicode_version": unicodedata.unidata_version,
         "code_sha256": _fingerprint(Path(__file__).parent.glob("*.py")),
         "rules_sha256": _fingerprint(TRANSFORMS.glob("jv-*.xml")),
-        "data_sha256": _fingerprint([*DATA.glob("*.tsv"), *DATA.glob("rw.txt")]),
+        "data_sha256": _fingerprint([*DATA.glob("*.tsv"), *WORDS.glob("*.tsv"), *WORDS.glob("rw.txt")]),
     }

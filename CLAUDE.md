@@ -17,7 +17,7 @@ transforms). See [README.md](README.md).
 - **The same for the normalizer:** a word left as written is better than a word changed into
   another. Measure every change with `python tools/evaluate_normalize.py` and report the words
   given other letters, not only the ones restored.
-- **Robson & Wibisono: a word list only.** `data/rw.txt` holds the Javanese words of the
+- **Robson & Wibisono: a word list only.** `katantra/words/jv/rw.txt` holds the Javanese words of the
   dictionary's bold runs and nothing else: no glosses, labels, phrases or example sentences (the
   owner judges a bare word list fair use). Never commit the EPUB, text from it or anything
   else out of a book. The book is in the owner's library (the bookshelf repo): fetch it to
@@ -27,9 +27,9 @@ transforms). See [README.md](README.md).
   another language altogether. Run `python tools/orthography.py report` on it, look at what it
   flags, and count it through the same checks (as `count_wikimedia.py` and `count_leipzig.py`
   do). Extend the checks when a source shows a new pattern.
-- **Leipzig data is CC BY**: `data/leipzig.tsv` keeps that licence and its attribution.
-- **Wikimedia data is CC BY-SA 4.0**: `data/wikimedia.tsv`, `data/aksara.tsv`,
-  `data/names_wikipedia.tsv` and `data/eval/wikipedia.txt` keep
+- **Leipzig data is CC BY**: `katantra/words/jv/leipzig.tsv` keeps that licence and its attribution.
+- **Wikimedia data is CC BY-SA 4.0**: `katantra/words/jv/wikimedia.tsv`, `katantra/words/jv/aksara.tsv`,
+  `katantra/words/jv/names_wikipedia.tsv` and `data/eval/wikipedia.txt` keep
   that licence and its attribution in the README.
 - **Unicode:** NFC; write invisible characters as `\u` escapes in source and data; sort word lists
   with ICU collation; keep words in their own script.
@@ -45,6 +45,12 @@ transforms). See [README.md](README.md).
   blocks pasangan after a pangkon and changes nothing else in shaping, and line breaking and
   search do without it.
 
+- **The word lists and the owner's rulings are Katantra's** (iwsfutcmd/katantra, `words/jv/`; the owner, December 2026: everything
+  known about a language belongs there). `katantra/` is a copy. A tool writes into it, or you edit it, and then, with a checkout
+  beside this one: `python3 katantra/vendor.py save katantra --to ../katantra`, `npm test` there, commit and push there,
+  `python3 katantra/vendor.py update katantra --from ../katantra` here. A test fails while the copy differs from its lock. A new
+  list needs its entry in `lists.json` (columns, sources, licence). `data/` has what is derived from them, and the test texts.
+
 ## Working here
 
 - Tests: `python -m pytest`. Measurement: `python tools/evaluate.py [--show N]` (segmenter),
@@ -53,15 +59,15 @@ transforms). See [README.md](README.md).
   `python tools/root_misses.py` (how the doubling rules find roots, against the aksara texts).
 - Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
   Simplified gets their swara. Murda for names (KAJ pp. 4-5) is the owner's call in
-  `data/murda.tsv` (revered: every letter; name: the first), passed to the transforms as ʺ and ʹ.
+  `katantra/words/jv/murda.tsv` (revered: every letter; name: the first), passed to the transforms as ʺ and ʹ.
   `python tools/murda_candidates.py` lists the words the aksara texts write with murda, for review.
   Names are written in aksara as said (old spelling; -o for [ɔ] where the texts write a). The
-  owner's names are in `data/names.tsv` (as written, then as said); they win over the texts and
+  owner's names are in `katantra/words/jv/names.tsv` (as written, then as said); they win over the texts and
   Javanese Wikipedia's list.
-- The owner's decisions on learned marks are in `data/marks_override.tsv`; they win over the
+- The owner's decisions on learned marks are in `katantra/words/jv/marks_override.tsv`; they win over the
   texts. `python tools/list_marks.py` lists every learned mark for review, and
   `python tools/swara_candidates.py` every word written with a swara at its start.
-- A vowel after a (`hiatus.py`): ha for the words on a list (the owner's `data/hiatus.tsv`, then
+- A vowel after a (`hiatus.py`): ha for the words on a list (the owner's `katantra/words/jv/hiatus.tsv`, then
   the aksara texts, then Robson & Wibisono's words, then a derived word's root), swara or dirga
   mure for the rest (the owner's reasoning: native words are a closed class, loans and names an
   open one). A name the texts write with ha keeps ha in both systems (the owner's choice).
