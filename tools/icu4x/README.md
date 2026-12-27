@@ -8,7 +8,7 @@ PyICU keep separate caches of the generated aksara dictionary.
 ## Build and test
 
 Use a Python 3.10+ environment with Rust and Cargo. Run these commands from
-the repository root with the submodule initialized.
+the repository root with the submodules initialized (`git submodule update --init`).
 
 ```sh
 python -m pip install -e '.[test]'

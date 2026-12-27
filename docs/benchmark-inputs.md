@@ -20,7 +20,7 @@ in the writer comparison at `9dd2d90`. One TSV row can represent many tokens.
 | pages-v1 | Whole page | 47,673 | 11,157 | 107,678 |
 
 Use `chunks-v1` to reproduce the older README figures. Its training file
-matches the bundled `data/aksara.tsv` exactly. Different chunks of one page
+matches `katantra/words/jv/aksara.tsv` exactly. Different chunks of one page
 could land in both partitions. Use `pages-v1` for a new whole-page experiment.
 Its extractor also uses a different version of the segmenter. A model trained
 on the older split can have seen parts of the newer evaluation pages.

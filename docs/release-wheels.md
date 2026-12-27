@@ -5,7 +5,7 @@ version tag starting with `v` when releasing. Packaging PRs also exercise
 the workflow. It creates GitHub Actions artifacts only. Publication remains
 a separate decision after the [licence review](../ROADMAP.md#distribution-and-integrations).
 
-The source job uses the pinned CLDR submodule and stock ICU4X to build
+The source job uses the pinned submodules (cldr-rbt and Katantra) and stock ICU4X to build
 the dictionaries once. The five wheel jobs download that same source archive.
 They target manylinux and macOS on x86-64 and ARM64, and Windows on x86-64.
 Each job tests the CPython 3.10 stable ABI wheel on 3.10 and installs it

@@ -427,7 +427,8 @@ rules change they get eight right and none wrong (*éugénol*, *èkspor*, *alfam
 occurrences in Simplified and 46 in Traditional are written as the pages write them.
 `python tools/swara_candidates.py` lists every word written with a swara at its start, and why,
 and the dictionary words the texts' swara does not reach by three quarters, for review; the
-owner's corrections go in `katantra/words/jv/marks_override.tsv` (the word, then `-` for none).
+owner's corrections go in `katantra/words/jv/marks_override.tsv` (the word, then `-` for none; not made yet:
+create it with the first correction, and give it an entry in `lists.json`).
 
 A vowel after a is written three ways ([hiatus.py](src/transliterasi_jawa/hiatus.py), KAJ
 pp. 73-76): ha in Javanese words (*mau* ꦩꦲꦸ, *saiki*), swara in loans and names (*maaf* ꦩꦄꦥ꦳꧀,
@@ -498,8 +499,8 @@ texts say.
 
 **Murda for names.** KAJ (pp. 4-5) allows murda, in Simplified too, for the name of God and of
 people, places and things held in honour, and on the first letter only for an ordinary person's
-name; it is never required. Which name is which is the owner's call, in `katantra/words/jv/murda.tsv`: a word,
-then `revered` or `name`. annotate.py puts the transforms' marks before such a word when it is
+name; it is never required. Which name is which is the owner's call, in `katantra/words/jv/murda.tsv` (not made yet, like
+`marks_override.tsv`): a word, then `revered` or `name`. annotate.py puts the transforms' marks before such a word when it is
 capitalized (ʺ revered, ʹ name; *budi* "mind" is not *Budi*): *Sinuhun Pakubuwana* with
 *Pakubuwana* revered is ꦱꦶꦤꦸꦲꦸꦤ꧀ꦦꦑꦸꦨꦸꦮꦟ in Simplified. In Traditional, the texts' marks for a word
 come first, and the owner's murda applies where they give none.
@@ -576,8 +577,8 @@ we can tell but *katriṇi*.
 
 ## Data
 
-The word lists are a copy of [Katantra](https://github.com/iwsfutcmd/katantra)'s `words/jv/`, where they are kept with what else is
-known of Javanese; `katantra/words/jv/lists.json` gives each one's columns, sources and licence. `data/` has what is derived
+The word lists are [Katantra](https://github.com/iwsfutcmd/katantra)'s `words/jv/`, read from the submodule `katantra/`, where they
+are kept with what else is known of Javanese; `katantra/words/jv/lists.json` gives each one's columns, sources and licence. `data/` has what is derived
 from them.
 
 - `katantra/words/jv/rw.txt`: the Javanese words of Stuart Robson and Singgih Wibisono, *Javanese English
@@ -671,7 +672,7 @@ spaces put inside a word.
 | | Traditional | 521 | 38%, 3 | 90%, 1 |
 | | Simplified, KAJ | 510 | | 89%, 1 |
 | Wikipedia, held out | Simplified | 18,061 | 12%, 31 | 87%, 104 |
-| | Traditional | 19,699 | 35%, 159 | 89%, 131 |
+| | Traditional | 19,755 | 35%, 159 | 89%, 131 |
 | | Simplified, KAJ | 16,606 | | 88%, 94 |
 | JGST, Wikipedia | Simplified | 18,061 | | 87%, 110 |
 | | Traditional | 19,699 | | 89%, 150 |
@@ -691,7 +692,7 @@ aside):
 | Review sentences | Simplified | 156 | 132 | 154 | 1 |
 | | Traditional | 156 | 135 | 155 | 0 |
 | Wikipedia, held out | Simplified | 2,000 | 990 | 1,571 | 16 |
-| | Traditional | 2,000 | 1,067 | 1,692 | 14 |
+| | Traditional | 2,000 | 1,067 | 1,696 | 13 |
 | Leipzig web, held out | Simplified | 1,301 | 743 | 1,042 | 37 |
 | | Traditional | 1,301 | 770 | 1,090 | 35 |
 
@@ -909,7 +910,7 @@ loans and names (BAB II B: 96.8% Simplified, 98.5% Traditional, every convention
   KAJ writes an r before a suffix). For -aké after a vowel it writes kk, where KAJ mostly writes
   ha (below): six examples.
 - **Murda in names** (p. 20, 22 examples): KAJ's names of the revered (*Kangjeng Sunan Kudus*);
-  this one writes murda for the names in `katantra/words/jv/murda.tsv` only.
+  this one writes murda only for names the owner lists in `katantra/words/jv/murda.tsv`, none so far.
 - **A vowel after a** (pp. 73-76): this one writes ha in Javanese words and swara or dirga mure
   in the rest (above), as KAJ does in 32 of its 38 examples. Two words Robson & Wibisono list,
   *taat* and *syair*, KAJ writes with swara (this one: ha); two loans, *baik* and *Zaénal*, it

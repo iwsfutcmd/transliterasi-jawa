@@ -60,13 +60,14 @@ transforms). See [README.md](README.md).
   `python tools/root_misses.py` (how the doubling rules find roots, against the aksara texts).
 - Murda and swara follow what the aksara texts do (the owner's choice), in Traditional output;
   Simplified gets their swara. Murda for names (KAJ pp. 4-5) is the owner's call in
-  `katantra/words/jv/murda.tsv` (revered: every letter; name: the first), passed to the transforms as ʺ and ʹ.
+  `katantra/words/jv/murda.tsv` (revered: every letter; name: the first; not made yet: create it with
+  the first ruling, and give it an entry in `lists.json`), passed to the transforms as ʺ and ʹ.
   `python tools/murda_candidates.py` lists the words the aksara texts write with murda, for review.
   Names are written in aksara as said (old spelling; -o for [ɔ] where the texts write a). The
   owner's names are in `katantra/words/jv/names.tsv` (as written, then as said); they win over the texts and
   Javanese Wikipedia's list.
-- The owner's decisions on learned marks are in `katantra/words/jv/marks_override.tsv`; they win over the
-  texts. `python tools/list_marks.py` lists every learned mark for review, and
+- The owner's decisions on learned marks go in `katantra/words/jv/marks_override.tsv` (not made yet either); they win over
+  the texts. `python tools/list_marks.py` lists every learned mark for review, and
   `python tools/swara_candidates.py` every word written with a swara at its start.
 - A vowel after a (`hiatus.py`): ha for the words on a list (the owner's `katantra/words/jv/hiatus.tsv`, then
   the aksara texts, then Robson & Wibisono's words, then a derived word's root), swara or dirga

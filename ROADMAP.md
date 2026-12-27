@@ -20,13 +20,16 @@ below remain future work.
 
 ## Repository scope
 
-Keep the linguistic data, conversion engine, library APIs, tests and build
-tooling here. The existing CLI remains available for compatibility. New user
+Keep the conversion engine, library APIs, tests, build tooling and the data
+derived from the word lists here. The word lists and the owner's rulings are
+in [Katantra](https://github.com/iwsfutcmd/katantra), a submodule. The existing CLI remains available for compatibility. New user
 interfaces, standalone applications, browser demos and integrations belong
 in separate repositories that consume the library. The sections below describe
 the broader ecosystem as well as the library's own plans.
 
 ## Delivery order
+
+Phases 1 to 4 are built; publishing the packages is still to do.
 
 | Phase | Priority | Deliverable | How to tell it works |
 | --- | --- | --- | --- |
@@ -185,7 +188,7 @@ The three layers should be independently testable.
 
 | Layer | Responsibilities |
 | --- | --- |
-| Versioned linguistic resources | CLDR XML, dictionaries and frequencies, names, learned spelling conventions, morphology tables and rules, provenance |
+| Versioned linguistic resources | CLDR XML, dictionaries and frequencies, names, learned spelling conventions, morphology tables and rules, provenance (the word lists, names and learned spellings are Katantra's) |
 | Engine | Unicode handling, normalization, segmentation, morphological analysis, orthographic annotation and transform execution |
 | Interfaces | Python, CLI, JavaScript and WebAssembly, a C ABI, desktop and mobile bindings |
 
