@@ -675,7 +675,7 @@ spaces put inside a word.
 | | Traditional | 19,755 | 35%, 159 | 89%, 131 |
 | | Simplified, KAJ | 16,606 | | 88%, 94 |
 | JGST, Wikipedia | Simplified | 18,061 | | 87%, 110 |
-| | Traditional | 19,699 | | 89%, 150 |
+| | Traditional | 19,755 | | 89%, 150 |
 | Leipzig web, held out | Simplified | 12,803 | 13%, 23 | 87%, 75 |
 | | Traditional | 13,458 | 34%, 127 | 88%, 92 |
 
@@ -787,8 +787,8 @@ often the output agrees:
 
 These are in the sentences measured before the segmenter left out letters the aksara write. In
 all the sentences that now come back with their letters, the last column is 94% and 96% for the
-review (78 and 80 of 83) and 94% for Wikipedia (Simplified 2,386 of 2,539; Traditional 2,551 of
-2,705).
+review (78 and 80 of 83) and 94% for Wikipedia (Simplified 2,386 of 2,539; Traditional 2,567 of
+2,721).
 
 Of the 89 Wikipedia taling still read otherwise in Simplified, 28 are where the writer's spelling
 is not the standard one (*matèri*, *sél*, *akéh*, *kontemporér*), 25 are in words the sources do
