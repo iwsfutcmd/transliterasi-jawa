@@ -26,7 +26,7 @@ const SUFFIXES: &[(&str, &str)] = &[
     ("i", "i"),
 ];
 
-fn letter(c: char) -> bool {
+pub(crate) fn letter(c: char) -> bool {
     if c.is_ascii() {
         return c.is_ascii_alphabetic();
     }
@@ -62,7 +62,7 @@ fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
     })
 }
 
-fn key(word: &str) -> String {
+pub(crate) fn key(word: &str) -> String {
     if word.is_ascii() {
         return word.replace(['-', '\''], "").to_ascii_lowercase();
     }
@@ -73,18 +73,18 @@ fn key(word: &str) -> String {
         .collect()
 }
 
-fn pujl(s: &str) -> bool {
+pub(crate) fn pujl(s: &str) -> bool {
     !s.is_empty()
         && s.chars()
             .all(|c| c.is_ascii_lowercase() || matches!(c, 'é' | 'è' | '\'' | '-'))
 }
 
 impl<'a> Forms<'a> {
-    fn known(&self) -> bool {
+    pub(crate) fn known(&self) -> bool {
         self.total >= 20 || self.variants.clone().any(|v| v.reference)
     }
 
-    fn best(&self) -> Option<&'a str> {
+    pub(crate) fn best(&self) -> Option<&'a str> {
         let (mut plain, mut accented) = (None, None);
         let mut only_reference = None;
         let mut references = 0;
