@@ -3,7 +3,8 @@
 This Rust library reads the [v2 dictionary](../../docs/packed-dictionary.md)
 and implements the default Latin operations `normalize` and `segment`. It has no Python, SQLite, filesystem or ICU
 dependency. Python uses its existing implementation by default and exposes this crate
-through the optional [PackedNormalizer binding](../../README.md#try-native-normalization).
+through the optional [normalization](../../README.md#try-native-normalization)
+and [segmentation](../../README.md#try-native-latin-segmentation) bindings.
 
 The caller supplies trusted bytes and the expected 32-byte source fingerprint
 for the release. In the checkout, `bytes.fromhex(aksara_segment.checksum())`

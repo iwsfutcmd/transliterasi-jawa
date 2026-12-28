@@ -91,10 +91,18 @@ def extended_segments():
                 yield written, False
 
 
-def write_segments(path, extended):
+def write_segments(path, extended, dictionary):
+    from transliterasi_jawa.experimental import PackedSegmenter
+
+    readers = {
+        traditional: PackedSegmenter(dictionary, traditional=traditional, mmap=traditional)
+        for traditional in (False, True)
+    }
     fixtures = json.loads((ROOT / "tests/fixtures/conformance.json").read_text(encoding="utf-8"))
     with path.open("wb") as out:
         def record(text, traditional, expected):
+            if readers[traditional](text) != expected:
+                raise ValueError(f"Segmentation binding disagrees on {text!r}, {traditional=}")
             out.write(bytes([traditional]))
             for s in (text, expected):
                 raw = s.encode()
@@ -156,7 +164,7 @@ def check(dictionary, tmp, wasm, extended):
         })
         write_tables(db, tables)
     segments = tmp / "segments"
-    write_segments(segments, extended)
+    write_segments(segments, extended, dictionary)
     flags = ["--release", "--locked", "--example", "parity"]
     corpus = ROOT / "data/eval/wikipedia.txt"
     lines = corpus.read_text(encoding="utf-8").splitlines()

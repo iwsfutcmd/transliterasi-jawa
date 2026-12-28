@@ -270,6 +270,28 @@ The dictionary is a separate file. A stale or corrupt build raises
 `ValueError`. Keep using the Python API for personal spellings and analysis.
 The normal package entry points and their lazy loading behavior are unchanged.
 
+### Try native Latin segmentation
+
+Use `PackedSegmenter` with the same [packed dictionary](docs/packed-dictionary.md).
+Pass Latin text, including unspaced text read from aksara. Choose the
+orthography of the original script when constructing the segmenter.
+
+```python
+from transliterasi_jawa.experimental import PackedSegmenter
+
+simple = PackedSegmenter("/tmp/jawa.bin")
+traditional = PackedSegmenter("/tmp/jawa.bin", traditional=True)
+assert simple("akuarepmangansega") == "aku arep mangan sega"
+assert simple("tulissan") == "tulisan"
+assert traditional("tulissan") == "tulissan"
+```
+
+Reuse each instance across documents. The same immutable-file requirements
+apply to `mmap=True`. Simplified mode uses the package's JGST defaults and
+checks them against the current rules and word lists. The experimental
+reader uses default scoring and only folds doubled consonants when the
+accentless key is ASCII. For direct aksara input, keep using `transliterate`.
+
 ### Build a wheel with the precompiled aksara dictionary
 
 For faster startup and lower memory use, build the dictionaries once in a

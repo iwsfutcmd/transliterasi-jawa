@@ -156,3 +156,44 @@ def test_mapped_native_binding(tmp_path):
     del second
     assert path.read_bytes() == data
     path.unlink()
+
+
+@pytest.mark.parametrize("traditional", [False, True])
+@pytest.mark.parametrize("mapped", [False, True])
+def test_native_segmentation(tmp_path, traditional, mapped):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from transliterasi_jawa.aksara_segment import checksum
+    from transliterasi_jawa.experimental import PackedSegmenter
+
+    path = tmp_path / "wacan.bin"
+    rows = [(k, 100, True, (100, {k: 100}, [k]), False)
+            for k in ("aku", "arep", "tulis", "tulisan")]
+    path.write_bytes(pack(checksum(), [], rows, frequency_sum=400, buckets=1))
+    reader = PackedSegmenter(path, traditional=traditional, mmap=mapped)
+    if not mapped:
+        path.unlink()
+    assert reader("") == ""
+    assert reader("akuarep\r\n😀") == "aku arep\r\n😀"
+    expected = "tulissan" if traditional else "tulisan"
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(reader, ["tulissan"] * 12)) == [expected] * 12
+
+
+def test_native_segmentation_checks_resources(tmp_path, monkeypatch):
+    from transliterasi_jawa import andhahan
+    from transliterasi_jawa.aksara_segment import checksum
+    from transliterasi_jawa.experimental import PackedSegmenter
+
+    path = tmp_path / "dictionary.bin"
+    path.write_bytes(pack(SOURCE, [], [], buckets=1))
+    with pytest.raises(ValueError, match="Fingerprint"):
+        PackedSegmenter(path)
+    with pytest.raises(TypeError, match="traditional"):
+        PackedSegmenter(path, traditional="false")
+
+    path.write_bytes(pack(checksum(), [], [], frequency_sum=1, buckets=1))
+    monkeypatch.setattr(andhahan, "defaults_header", lambda: "changed")
+    with pytest.raises(ValueError, match="JGST defaults"):
+        PackedSegmenter(path)
+    assert PackedSegmenter(path, traditional=True)("tulissan") == "tulissan"
