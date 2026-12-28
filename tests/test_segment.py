@@ -227,3 +227,69 @@ def test_traditional_layar_preserves_unfolded_pair():
     # The rules read na + pangkon + na here as two consonants.
     text = "ꦲꦶꦤ꧀ꦠꦼꦂꦤ꧀ꦤꦺꦠ꧀"
     assert "nn" in transliterate(text, traditional=True)
+
+
+@pytest.mark.parametrize("traditional", [False, True])
+def test_reused_readings_agree_with_whole_transform(traditional):
+    from transliterasi_jawa.aksara_segment import AksaraSegmenter
+
+    reader = AksaraSegmenter(traditional)
+    # Include contexts that reach across units, incomplete syllables and
+    # marks that turn a neighbouring vowel into a word start or word end.
+    contexts = (
+        "", "ꦺ", "꧀", "ꦂ", "ꦁ", "ꦃ", "ꦏ꦳", "ꦏ꧀ꦲꦏꦺ", "ꦔꦿ", "ꦂꦤ꧀ꦤ",
+        "ꦺꦏ꧀ꦏ", "ꦤ꧀ꦗ", "ꦲꦶ", "ꦄ", "ꧏ", "ꦏ\u200b", "ꦏ\u200c", "ꦏ\u2060",
+    )
+    for middle in ("ꦏꦩꦭ", "ꦩꦶꦠꦸ", "ꦩꦼꦱꦲ", "ꦤꦔ꧀ꦭ", "ꦏ꧀ꦲꦏꦼꦤ꧀"):
+        for before in contexts:
+            for after in contexts:
+                span = before + middle + after
+                assert reader.read(span) == reader._read(span), span
+
+
+@pytest.mark.parametrize("traditional", [False, True])
+def test_all_review_candidates(traditional):
+    from transliterasi_jawa import aksara_segment as segment
+
+    if not segment.ICU4X:
+        pytest.skip("reuse is specific to stock ICU4X")
+
+    class CheckedReader(segment.AksaraSegmenter):
+        def _candidate_reading(self, span):
+            result = super()._candidate_reading(span)
+            assert result == self._read(span), span
+            return result
+
+    reader = CheckedReader(traditional)
+    path = Path(__file__).resolve().parents[1] / "data/eval/review.txt"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        reader(to_aksara(line, traditional))
+
+
+@pytest.mark.parametrize("traditional", [False, True])
+def test_candidate_cache_reuses_parts_and_falls_back(monkeypatch, tmp_path, traditional):
+    from transliterasi_jawa import aksara_segment as segment
+
+    if not segment.ICU4X:
+        pytest.skip("reuse is specific to stock ICU4X")
+
+    class TrackingReader(segment.AksaraSegmenter):
+        def _read(self, span):
+            calls.append(span)
+            return super()._read(span)
+
+    calls = []
+    reader = TrackingReader(traditional)
+    for part in ("ꦏ", "ꦩꦭ"):
+        reader.read(part)
+    calls.clear()
+    expected = segment.to_latin("ꦏꦩꦭ", traditional)
+    assert reader.read("ꦏꦩꦭ") == expected
+    assert not calls
+    # Changed reader rules can introduce new context across the same cut.
+    monkeypatch.setattr(segment, "TRANSFORMS", tmp_path)
+    name = segment.TRADITIONAL if traditional else segment.SIMPLIFIED
+    (tmp_path / f"{name}.xml").write_text("different", encoding="utf-8")
+    other = TrackingReader(traditional)
+    assert other.read("ꦏꦩꦭ") == expected
+    assert calls == ["ꦏꦩꦭ"]
