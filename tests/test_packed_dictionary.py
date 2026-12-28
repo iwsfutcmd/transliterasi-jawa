@@ -110,3 +110,27 @@ def test_ordered_forms_readings_and_hyphens():
     assert not view.readings("missing")
     assert view.hyphenated("a", "bc") and not view.hyphenated("ab", "c")
     assert view.hyphens("abc") == [1, 2] and not view.hyphens("missing")
+
+
+def test_native_binding(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from transliterasi_jawa.aksara_segment import checksum
+    from transliterasi_jawa.experimental import PackedNormalizer
+
+    path = tmp_path / "tèst.bin"
+    rows = [("dheweke", 50, True, (50, {"dhèwèké": 50}, ["dhèwèké"]), False)]
+    path.write_bytes(pack(checksum(), [], rows, buckets=1))
+    normalize = PackedNormalizer(path)
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        PackedNormalizer(path)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(normalize, ["Dheweke\0😀"] * 16)) == ["Dhèwèké\0😀"] * 16
+    assert normalize("") == ""
+    with pytest.raises(TypeError):
+        normalize(b"input")
+    for invalid in (pack(SOURCE, [], [], buckets=1), b"bad header"):
+        path.write_bytes(invalid)
+        with pytest.raises(ValueError, match="invalid packed dictionary"):
+            PackedNormalizer(path)

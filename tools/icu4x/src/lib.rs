@@ -1,3 +1,5 @@
+mod normalize;
+
 use icu_experimental::transliterate::{RuleCollection, Transliterator};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -56,5 +58,6 @@ impl Transform {
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Checked against the locked dependency by test_versions.py.
     m.add("ICU_EXPERIMENTAL_VERSION", "0.7.0")?;
+    m.add_class::<normalize::PackedNormalizer>()?;
     m.add_class::<Transform>()
 }
