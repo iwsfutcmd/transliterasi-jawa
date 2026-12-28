@@ -40,6 +40,31 @@ data and the Rust binding in fresh processes. It compares output hashes and
 reports startup, throughput and peak memory. Run
 `python tools/check_rust_core.py /tmp/jawa.bin` for case-by-case comparisons.
 
+### Memory mapping
+
+The opt-in `PackedNormalizer(path, mmap=True)` maps a local file read-only.
+Use this only when you can guarantee the file stays immutable for the entire
+lifetime of every instance. Concurrent writes or truncation can crash the
+process. Deploy updates to new paths. Use the default copied mode if the
+file can change or the platform does not support mapping.
+
+Five fresh processes per mode on Apple silicon and Python 3.13 measured
+the following medians for normalization of 2,000 Wikipedia sentences.
+First use includes imports, data validation and the first conversion.
+The corpus time includes calls across the Python boundary. Outputs matched.
+
+| Python call | First use | Corpus | Peak RSS |
+| --- | ---: | ---: | ---: |
+| Python with SQLite | 32.9 ms | 156 ms | 34.6 MiB |
+| Python with packed tables | 32.1 ms | 139 ms | 48.1 MiB |
+| Rust, copied | 30.4 ms | 12 ms | 41.8 MiB |
+| Rust, mapped | 29.1 ms | 12 ms | 41.7 MiB |
+
+Validation checks the CRC of the whole file in either mode. Mapping avoids
+a private file copy and allows the OS to share file-backed pages. The
+single-process peak was practically unchanged here. The default remains
+copied storage.
+
 ## Wire format
 
 Integers are unsigned little-endian. The 76-byte header holds the eight

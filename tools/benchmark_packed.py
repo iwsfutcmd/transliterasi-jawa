@@ -77,10 +77,10 @@ def worker(args):
 
     if args.worker == "packed":
         install(args.data.read_bytes())
-    if args.worker == "rust":
+    if args.worker in ("rust", "mmap"):
         from transliterasi_jawa.experimental import PackedNormalizer
 
-        normalize = PackedNormalizer(args.data)
+        normalize = PackedNormalizer(args.data, mmap=args.worker == "mmap")
     elif lexicon.compiled() is None:
         raise RuntimeError("Build the stock SQLite dictionary first")
     if args.fixtures:
@@ -116,7 +116,7 @@ def main():
     operation.add_argument("--normalize", action="store_true")
     parser.add_argument("--corpus", choices=("review", "wikipedia"), default="review")
     parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--worker", choices=("packed", "sqlite", "rust"), help=argparse.SUPPRESS)
+    parser.add_argument("--worker", choices=("packed", "sqlite", "rust", "mmap"), help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("--repeat must be positive")
@@ -134,6 +134,7 @@ def main():
         command.append("--traditional")
     if args.normalize:
         timings["rust"] = []
+        timings["mmap"] = []
         command.append("--normalize")
     corpus = ROOT / "data" / "eval" / f"{args.corpus}.txt"
     lines = corpus.read_text(encoding="utf-8").splitlines()

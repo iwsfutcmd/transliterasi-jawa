@@ -134,3 +134,25 @@ def test_native_binding(tmp_path):
         path.write_bytes(invalid)
         with pytest.raises(ValueError, match="invalid packed dictionary"):
             PackedNormalizer(path)
+
+
+def test_mapped_native_binding(tmp_path):
+    from transliterasi_jawa.aksara_segment import checksum
+    from transliterasi_jawa.experimental import PackedNormalizer
+
+    path = tmp_path / "dictionary.bin"
+    data = pack(checksum(), [], [("kowe", 40, True, (40, {"kowé": 40}, []), False)], buckets=1)
+    for invalid in (b"", data[:-1], pack(SOURCE, [], [], buckets=1)):
+        path.write_bytes(invalid)
+        with pytest.raises(ValueError):
+            PackedNormalizer(path, mmap=True)
+
+    path.write_bytes(data)
+    first = PackedNormalizer(path, mmap=True)
+    second = PackedNormalizer(path, mmap=True)
+    assert first("Kowe") == second("Kowe") == "Kowé"
+    del first
+    assert second("KOWE") == "KOWÉ"
+    del second
+    assert path.read_bytes() == data
+    path.unlink()

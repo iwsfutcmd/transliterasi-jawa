@@ -262,6 +262,10 @@ normalize_fast = PackedNormalizer("/tmp/jawa.bin")
 assert normalize_fast("dheweke lungo") == "dhèwèké lunga"
 ```
 
+Use `PackedNormalizer(path, mmap=True)` only with a trusted, immutable local
+file. Never edit or truncate the mapped file while an instance is alive.
+The default copies the file and allows it to change after loading.
+
 The dictionary is a separate file. A stale or corrupt build raises
 `ValueError`. Keep using the Python API for personal spellings and analysis.
 The normal package entry points and their lazy loading behavior are unchanged.
