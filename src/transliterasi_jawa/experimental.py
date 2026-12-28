@@ -10,14 +10,19 @@ class PackedNormalizer:
 
     Build the dictionary from the same checkout as the package. Reuse the
     instance across documents and threads. Only default spellings are supported.
+
+    By default, the file is copied into memory. Set mmap=True only for an
+    immutable local file. Writing to or truncating it while mapped can crash
+    the process. Use a new path for updates and keep the original unchanged
+    until every instance has been released.
     """
 
-    def __init__(self, path: str | PathLike[str]):
+    def __init__(self, path: str | PathLike[str], *, mmap: bool = False):
         from _jawa_icu4x._native import PackedNormalizer as Native
 
         from .aksara_segment import checksum
 
-        self._normalize = Native(path, bytes.fromhex(checksum()))
+        self._normalize = Native(path, bytes.fromhex(checksum()), mmap=mmap)
 
     def __call__(self, text: str) -> str:
         """Normalize one complete document of Unicode text."""
