@@ -1,5 +1,5 @@
 //! Differential test driven by tools/check_rust_core.py.
-use jawa_core::Dictionary;
+use jawa_core::{Dictionary, Segmenter};
 
 fn field<'a>(bytes: &mut &'a [u8]) -> &'a str {
     let (len, rest) = bytes.split_at(4);
@@ -24,11 +24,57 @@ fn check<'a>(data: &'a [u8], cases: &[u8]) -> Dictionary<'a> {
     dict
 }
 
+const DEFAULTS: &str = include_str!("../../../data/jgst_defaults.tsv");
+
+fn check_segments(dict: &Dictionary, mut rest: &[u8]) {
+    let simple = Segmenter::simplified(dict, DEFAULTS);
+    let traditional = Segmenter::traditional(dict);
+    let mut count = [0; 2];
+    while !rest.is_empty() {
+        let mode = rest[0] as usize;
+        rest = &rest[1..];
+        let text = field(&mut rest);
+        let expected = field(&mut rest);
+        let reader = [&simple, &traditional][mode];
+        assert_eq!(
+            reader.segment(text),
+            expected,
+            "segment {mode} {:?} {text:?}",
+            count
+        );
+        count[mode] += 1;
+    }
+    assert!(count.iter().all(|n| *n > 0));
+    #[cfg(not(target_arch = "wasm32"))]
+    println!(
+        "Matched {} Simplified and {} Traditional segmentations",
+        count[0], count[1]
+    );
+}
+
 #[cfg(target_arch = "wasm32")]
 fn main() {
-    check(
+    let dict = check(
         include_bytes!(env!("JAWA_DICT")),
         include_bytes!(env!("JAWA_CASES")),
+    );
+    check_segments(&dict, include_bytes!(env!("JAWA_SEGMENTS")));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn benchmark(label: &str, lines: &[&str], convert: impl Fn(&str) -> String) {
+    let mut times = Vec::new();
+    for _ in 0..5 {
+        let start = std::time::Instant::now();
+        let results = lines.iter().map(|s| convert(s)).collect::<Vec<_>>();
+        times.push(start.elapsed());
+        std::hint::black_box(results);
+    }
+    times.sort_unstable();
+    println!(
+        "Rust {label} median on {} lines {:.1?}",
+        lines.len(),
+        times[2]
     );
 }
 
@@ -61,16 +107,14 @@ fn main() {
     let dict = check(&data, &cases);
     let tables_path = args.next().unwrap();
     let corpus = fs::read_to_string(args.next().unwrap()).unwrap();
+    let segments = fs::read(args.next().unwrap()).unwrap();
+    check_segments(&dict, &segments);
     let lines = corpus.lines().collect::<Vec<_>>();
-    let mut times = Vec::new();
-    for _ in 0..5 {
-        let start = std::time::Instant::now();
-        let results = lines.iter().map(|s| dict.normalize(s)).collect::<Vec<_>>();
-        times.push(start.elapsed());
-        std::hint::black_box(results);
-    }
-    times.sort_unstable();
-    println!("Rust median on {} lines {:.1?}", lines.len(), times[2]);
+    benchmark("normalization", &lines, |s| dict.normalize(s));
+    let simple = Segmenter::simplified(&dict, DEFAULTS);
+    let trad = Segmenter::traditional(&dict);
+    benchmark("Simplified segmentation", &lines, |s| simple.segment(s));
+    benchmark("Traditional segmentation", &lines, |s| trad.segment(s));
     let tables = fs::read_to_string(tables_path).unwrap();
     for line in tables.lines() {
         let mut fields = line.split('\t');

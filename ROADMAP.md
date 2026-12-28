@@ -210,8 +210,8 @@ normalization, spelling annotations and JGST spacing still run in Python.
 
 The [byte-buffer prototype](docs/packed-dictionary.md) covers all five
 SQLite lookup tables. The [experimental Rust core](rust/jawa-core/README.md)
-reads this buffer directly and performs default Latin normalization on
-native and WebAssembly targets. The full Python buffer uses more peak
+reads this buffer directly and performs default Latin normalization and
+segmentation on native and WebAssembly targets. The full Python buffer uses more peak
 memory and compresses slightly larger than SQLite. Keep SQLite in releases
 and any interactive playground in a separate repository.
 
@@ -233,12 +233,10 @@ has the full timings, algorithm, edge cases and upgrade checks.
 
 ### Move one operation at a time
 
-Keep Python as the reference for differential tests. The first Rust operation
-is default PUJL normalization. Before integrating it, compare the cost of
-loading the data, steady-state memory and end-to-end throughput through a
-Python binding. Check spelling overrides and analysis offsets separately.
-Port segmentation, morphology and annotation incrementally where profiling
-or an embedding requirement justifies the work.
+Keep Python as the reference for differential tests. Default PUJL normalization
+and Latin segmentation now run in Rust. Check spelling overrides and analysis
+offsets separately. Port the aksara candidate search and spelling recovery
+incrementally, comparing both orthographies with Python on the same inputs.
 
 Expose a small native interface with explicit UTF-8 lengths, ownership,
 errors and engine lifetime. Reuse the core through Python bindings and
@@ -436,10 +434,11 @@ both to test the API before committing to long-lived platform bindings.
 
 ## Next steps for the shared core
 
-1. Measure startup, memory and cross-language overhead when Python calls
-   Rust normalization. Compare the installed wheel with the SQLite baseline.
+1. Measure Latin segmentation through the Python binding, including startup,
+   memory and the cost of unspaced runs.
 2. Extend the [public fixtures](tests/fixtures/README.md) to cover normalization
    overrides and source spans. Preserve the Python behavior for callers that
    use analysis.
-3. Use the [lookup profile](docs/lookup-profile.md) to guide a segmentation
-   prototype. Compare both orthographies with Python before changing defaults.
+3. Reuse the Latin candidate scorer for an aksara reader prototype. Preserve
+   the [reader optimizations](docs/lookup-profile.md) and compare both systems
+   before changing defaults.

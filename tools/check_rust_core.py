@@ -1,14 +1,16 @@
-"""Compare the experimental Rust core to the release SQLite data and Python normalizer."""
+"""Compare the experimental Rust core to the release SQLite data and Python operations."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import tempfile
 from contextlib import closing
+from functools import partial
 from pathlib import Path
 from statistics import median
 from struct import pack
@@ -17,7 +19,7 @@ from time import perf_counter
 from build_packed_dictionary import HYPHENS, PAIRS, READINGS, ROOT, WORDS, decoded, latin_rows
 from evaluate_normalize import SPELLINGS, respell
 from fuzz_unicode import sample
-from transliterasi_jawa import aksara_segment, normalize
+from transliterasi_jawa import aksara_segment, normalize, segment, to_aksara, to_latin
 
 CORE = ROOT / "rust/jawa-core"
 WASM = "wasm32-unknown-unknown"
@@ -55,6 +57,60 @@ def write_cases(db, path, bindings):
                 out.write(pack("<I", len(raw)) + raw)
 
 
+def segment_inputs():
+    for filename in ("review.txt", "wikipedia.txt"):
+        lines = (ROOT / "data/eval" / filename).read_text(encoding="utf-8").splitlines()
+        for line in lines:
+            yield line
+            if filename == "review.txt":
+                yield re.sub(r"\s+", "", line)
+                for traditional in (False, True):
+                    yield to_latin(to_aksara(line, traditional), traditional)
+    for seed in range(1000):
+        yield sample(seed)[0]
+    yield "tulissan omahhé gambarranné kacamattan dhéwèkké kangngetokake ingngalaga massa"
+    yield "dipundékék disepélékaké digawékaké matur nuwun anak anak bola bali"
+    yield "mahos anggawe biyasane sabenhésuk tahuntahun bukuhiki"
+    yield "tulissan\u0000tulisan\re\u0301\n'jawa'  -ku-  ꦏꦭ"
+    yield "dh" * 50
+    yield "a" * 125
+
+
+def extended_segments():
+    from transliterasi_jawa import andhahan
+    from transliterasi_jawa.lexicon import default
+
+    lines = (ROOT / "data/eval/wikipedia.txt").read_text(encoding="utf-8").splitlines()
+    for traditional in (False, True):
+        for line in lines:
+            yield to_latin(to_aksara(line, traditional), traditional), traditional
+    for key in default().entries:
+        if key.isascii() and key.isalpha() and len(key) >= 4:
+            written = andhahan.respell(key)
+            if written != key:
+                yield written, False
+
+
+def write_segments(path, extended):
+    fixtures = json.loads((ROOT / "tests/fixtures/conformance.json").read_text(encoding="utf-8"))
+    with path.open("wb") as out:
+        def record(text, traditional, expected):
+            out.write(bytes([traditional]))
+            for s in (text, expected):
+                raw = s.encode()
+                out.write(pack("<I", len(raw)) + raw)
+
+        for case in fixtures:
+            if case["operation"] == "segment":
+                record(case["input"], case["settings"].get("traditional", False), case["expected"])
+        if extended:
+            for text, traditional in extended_segments():
+                record(text, traditional, segment(text, traditional=traditional))
+        for text in segment_inputs():
+            for traditional in (False, True):
+                record(text, traditional, segment(text, traditional=traditional))
+
+
 def write_tables(db, path):
     # Keep expected fields independent of the packed record layout.
     def row(*fields):
@@ -86,7 +142,7 @@ def write_tables(db, path):
             row("hyphens", key, *offsets)
 
 
-def check(dictionary, tmp, wasm):
+def check(dictionary, tmp, wasm, extended):
     from transliterasi_jawa.experimental import PackedNormalizer
 
     if aksara_segment.database() is None:
@@ -99,20 +155,29 @@ def check(dictionary, tmp, wasm):
             "mapped": PackedNormalizer(dictionary, mmap=True),
         })
         write_tables(db, tables)
+    segments = tmp / "segments"
+    write_segments(segments, extended)
     flags = ["--release", "--locked", "--example", "parity"]
     corpus = ROOT / "data/eval/wikipedia.txt"
     lines = corpus.read_text(encoding="utf-8").splitlines()
-    times = []
-    for _ in range(5):
-        start = perf_counter()
-        results = list(map(normalize, lines))
-        times.append(perf_counter() - start)
-        del results
-    print(f"Python median on {len(lines)} lines {median(times) * 1000:.1f} ms", flush=True)
-    subprocess.run(["cargo", "run", *flags, "--", dictionary, inputs, tables, corpus],
+    for name, convert in [
+        ("normalization", normalize),
+        ("Simplified segmentation", segment),
+        ("Traditional segmentation", partial(segment, traditional=True)),
+    ]:
+        times = []
+        for _ in range(5):
+            start = perf_counter()
+            results = list(map(convert, lines))
+            times.append(perf_counter() - start)
+            del results
+        print(f"Python {name} median on {len(lines)} lines {median(times) * 1000:.1f} ms",
+              flush=True)
+    subprocess.run(["cargo", "run", *flags, "--", dictionary, inputs, tables, corpus, segments],
                    cwd=CORE, check=True)
     if wasm:
-        env = dict(os.environ, JAWA_DICT=str(dictionary), JAWA_CASES=str(inputs))
+        env = dict(os.environ, JAWA_DICT=str(dictionary), JAWA_CASES=str(inputs),
+                   JAWA_SEGMENTS=str(segments))
         subprocess.run(["cargo", "build", *flags, "--target", WASM], cwd=CORE, env=env, check=True)
         metadata = subprocess.check_output(
             ["cargo", "metadata", "--format-version=1", "--locked", "--no-deps"], cwd=CORE)
@@ -122,8 +187,8 @@ def check(dictionary, tmp, wasm):
             const mod = new WebAssembly.Module(require("fs").readFileSync(process.argv[1]));
             if (WebAssembly.Module.imports(mod).length) throw Error("unexpected Wasm imports");
             const {main} = new WebAssembly.Instance(mod).exports;
-            if (main(0, 0) !== 0) throw Error("normalization mismatch");
-            console.log("WebAssembly normalization passed with no host imports");
+            if (main(0, 0) !== 0) throw Error("Rust core parity failed");
+            console.log("WebAssembly normalization and segmentation passed with no host imports");
         """, module], check=True)
 
 
@@ -131,9 +196,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dictionary", type=Path)
     parser.add_argument("--wasm", action="store_true")
+    parser.add_argument("--extended", action="store_true",
+                        help="also compare raw Wikipedia readings and derived Simplified forms")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        check(args.dictionary.resolve(), Path(tmp).resolve(), args.wasm)
+        check(args.dictionary.resolve(), Path(tmp).resolve(), args.wasm, args.extended)
 
 
 if __name__ == "__main__":
