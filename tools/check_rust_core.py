@@ -42,11 +42,13 @@ def cases(db):
         yield key, normalize(key)
 
 
-def write_cases(db, path):
+def write_cases(db, path, binding):
     # Lengths in bytes allow arbitrary text, including newlines and NUL.
     with path.open("wb") as out:
         out.write(bytes.fromhex(aksara_segment.checksum()))
         for pair in cases(db):
+            if binding(pair[0]) != pair[1]:
+                raise ValueError(f"Python binding disagrees on {pair[0]!r}")
             for s in pair:
                 raw = s.encode()
                 out.write(pack("<I", len(raw)) + raw)
@@ -84,12 +86,14 @@ def write_tables(db, path):
 
 
 def check(dictionary, tmp, wasm):
+    from transliterasi_jawa.experimental import PackedNormalizer
+
     if aksara_segment.database() is None:
         raise RuntimeError("Build the stock SQLite dictionary for this checkout first")
     inputs, tables = tmp / "cases", tmp / "tables"
     source = aksara_segment.DATA / "aksara.sqlite3"
     with closing(sqlite3.connect(source.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
-        write_cases(db, inputs)
+        write_cases(db, inputs, PackedNormalizer(dictionary))
         write_tables(db, tables)
     flags = ["--release", "--locked", "--example", "parity"]
     corpus = ROOT / "data/eval/wikipedia.txt"

@@ -13,6 +13,8 @@ on:
       - MANIFEST.in
       - tools/icu4x/Cargo.*
       - tools/icu4x/src/**
+      - rust/jawa-core/Cargo.toml
+      - rust/jawa-core/src/**
 
 permissions:
   contents: read

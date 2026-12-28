@@ -4,7 +4,8 @@ Version 2 holds all five lookup tables of the release SQLite database.
 The Python benchmark can use this immutable buffer for all five without
 opening SQLite. Conversion still uses the Python code and other resources,
 such as name lists and XML rules. SQLite remains the release format.
-The experimental data and benchmark code stay outside the wheel.
+The wheel includes an opt-in Rust binding. The experimental dictionary and
+benchmark code stay outside the wheel.
 
 ## Reproduce
 
@@ -25,6 +26,19 @@ python tools/benchmark_packed.py /tmp/jawa.bin --corpus wikipedia --traditional 
 The builder verifies each row against the source, including the order of
 tied spelling and reading counts. Use the same checkout to build both
 files. Rebuild any experimental version 1 file before using these tools.
+
+## Python binding
+
+Use the same version of the source checkout and wheel. Construct
+`transliterasi_jawa.experimental.PackedNormalizer(path)` once and call it with
+each document. It loads and validates the file once, shares immutable data
+across threads and releases the GIL during normalization. It accepts Unicode
+text encodable as UTF-8. No SQLite connection is needed during normalization.
+
+The normalization benchmark runs Python with SQLite, Python with packed
+data and the Rust binding in fresh processes. It compares output hashes and
+reports startup, throughput and peak memory. Run
+`python tools/check_rust_core.py /tmp/jawa.bin` for case-by-case comparisons.
 
 ## Wire format
 

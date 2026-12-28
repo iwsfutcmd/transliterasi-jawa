@@ -249,6 +249,23 @@ It does not compile transforms or build a dictionary. Call it once per run
 and restart the process after replacing rules or data so cached conversions
 use the same files.
 
+### Try native normalization
+
+The experimental Rust normalizer uses the same default spelling policy as
+`normalize`. Build a [packed dictionary](docs/packed-dictionary.md) from the
+same revision as the installed package. Reuse one instance for many documents.
+
+```python
+from transliterasi_jawa.experimental import PackedNormalizer
+
+normalize_fast = PackedNormalizer("/tmp/jawa.bin")
+assert normalize_fast("dheweke lungo") == "dhèwèké lunga"
+```
+
+The dictionary is a separate file. A stale or corrupt build raises
+`ValueError`. Keep using the Python API for personal spellings and analysis.
+The normal package entry points and their lazy loading behavior are unchanged.
+
 ### Build a wheel with the precompiled aksara dictionary
 
 For faster startup and lower memory use, build the dictionaries once in a
