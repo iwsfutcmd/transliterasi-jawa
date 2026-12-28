@@ -94,3 +94,36 @@ digest for each orthography stayed identical.
 | --- | ---: | ---: | ---: | ---: |
 | Simplified | 544,262 | 508,939 | 504,710 | 472,131 |
 | Traditional | 571,783 | 536,148 | 528,974 | 496,181 |
+
+## Reusing candidate readings
+
+The reader often asks for overlapping spans of the same run. At a boundary
+between two ordinary open syllables, the bundled ICU4X rules can read the
+parts independently. Reuse the existing bounded cache for both parts, then
+concatenate their readings without inserting a word boundary. The original
+span still goes through the same dictionary lookups and scoring.
+
+The check excludes contexts where a cut can change how the rules treat
+ha, nga, pangkon, taling or doubled consonants. Mixed text, longer spans,
+PyICU and changed rule files use the whole transform. The two SHA-256
+values in `aksara_segment.py` identify the reviewed XML files with line
+endings normalized. Before updating either hash, check the new contexts
+in the rules and compare the candidate readings again. The review test
+compares even the candidates that do not make the final path.
+
+The following paired runs used the 2,000 Wikipedia lines on Apple silicon,
+CPython 3.13, SQLite, stock ICU4X and cldr-rbt `7e1da25`. Each run used a
+fresh process, prepared inputs and one warm-up line. The count measures
+actual calls to the transform from the reader. Times are from one pass
+per configuration and include segmentation and spelling recovery.
+
+| Reader | Calls before | Calls after | Time before | Time after | Peak RSS before | Peak RSS after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Simplified | 508,939 | 189,523 | 22.025 s | 11.821 s | 121.1 MiB | 123.4 MiB |
+| Traditional | 536,195 | 208,314 | 20.931 s | 10.185 s | 102.3 MiB | 107.9 MiB |
+
+Output hashes matched for each orthography. The complete reports from
+`python tools/evaluate.py` were identical. On the aligned Wikipedia test,
+Simplified recovered 20,123 of 23,731 boundaries with 154 false spaces.
+Traditional recovered 20,699 with 173 false spaces. On the 156 review
+sentences, each orthography produced one false space.

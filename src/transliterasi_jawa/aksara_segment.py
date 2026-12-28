@@ -42,7 +42,7 @@ from transliterasi_jawa.lexicon import DATA, WORDS, Lexicon, compiled, default, 
 from transliterasi_jawa.segment import (
     BOUND, RUN, SHORT, Segmenter, Settings, default_segmenter, groups_by_cost, letters,
 )
-from transliterasi_jawa.transforms import ICU4X, TRANSFORMS, to_aksara, to_latin
+from transliterasi_jawa.transforms import ICU4X, SIMPLIFIED, TRADITIONAL, TRANSFORMS, to_aksara, to_latin
 
 # A run of aksara letters and marks, and pangrangkep, which ends a word but no run. ZWNJ is not in
 # one: after pangkon it is a comma (ꦧꦥꦏ꧀\u200cꦲꦶꦧꦸ bapak, ibu).
@@ -198,6 +198,28 @@ def units(run: str) -> list[int]:
     return [i for i, c in enumerate(run) if i == 0 or unicodedata.category(c) not in ("Mn", "Mc", "Cf")]
 
 
+# The bundled PUJL readers give independent readings on either side of
+# two open syllables here. The left one ends in a vowel, with no pangkon
+# or layar before it whose lookahead could change at the end of a span.
+# Starting the right one afresh must not trigger the initial ha or medial
+# nga rules. Require an ordinary vowel or a bare consonant on that side
+# too, keeping pangkon, taling and doubled consonant contexts together.
+_REUSE = re.compile(r"(?<![꧀ꦂ])[ꦏ-ꦱ][ꦶꦸꦼ]?(?=[ꦏ-ꦓꦕ-ꦱ](?:[ꦏ-ꦲꦶꦸꦼ]|$))")
+_READER_HASHES = {
+    SIMPLIFIED: "9dca449a8d06fe17d582c9a03b6621bc2ce6c6cb5df49466dae58d78f41c1c50",
+    TRADITIONAL: "7fe2acb803ff57b846454d62b62b95e74d8cebce0fcbb244084bda49c74371e6",
+}
+
+
+def _can_reuse(traditional: bool) -> bool:
+    """Use whole transforms until a new rule revision has been checked."""
+    if not ICU4X:
+        return False
+    name = TRADITIONAL if traditional else SIMPLIFIED
+    rules = (TRANSFORMS / f"{name}.xml").read_text(encoding="utf-8")
+    return hashlib.sha256(rules.encode()).hexdigest() == _READER_HASHES[name]
+
+
 class AksaraSegmenter:
     def __init__(self, traditional: bool = False, settings: Settings = SETTINGS,
                  latin: Segmenter | None = None):
@@ -206,11 +228,21 @@ class AksaraSegmenter:
         self.words = word_lists()["T" if traditional else "S"]
         self.lexicon = default()
         self.latin = latin or default_segmenter(traditional)
-        self.read = lru_cache(maxsize=1 << 16)(self._read)
+        read = self._candidate_reading if _can_reuse(traditional) else self._read
+        self.read = lru_cache(maxsize=1 << 16)(read)
         self.cost = lru_cache(maxsize=1 << 16)(self._cost)
 
     def _read(self, aksara: str) -> str:
         return to_latin(KAKE.sub("\ua98f", aksara), self.traditional)
+
+    def _candidate_reading(self, span: str) -> str:
+        # Overlapping candidates share suffixes and prefixes. Bound recursion
+        # even for an unsegmented document or a long run of combining marks.
+        if 3 <= len(span) <= 3 * MAX_UNITS and AKSARA.fullmatch(span):
+            if m := _REUSE.search(span):
+                cut = m.end()
+                return self.read(span[:cut]) + self.read(span[cut:])
+        return self._read(span)
 
     def _cost(self, span: str) -> tuple[str, float] | None:
         """The span's spelling and cost as a word: from the word lists, or as the Latin segmenter
