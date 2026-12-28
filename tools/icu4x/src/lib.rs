@@ -31,10 +31,10 @@ impl Transform {
 
     fn transliterate(&self, text: String) -> PyResult<String> {
         COMPILED.with_borrow_mut(|cache| {
-            if let Some((rules, tr)) = cache.get(&self.id) {
-                if Arc::ptr_eq(rules, &self.rules) {
-                    return Ok(tr.transliterate(text));
-                }
+            if let Some((rules, tr)) = cache.get(&self.id)
+                && Arc::ptr_eq(rules, &self.rules)
+            {
+                return Ok(tr.transliterate(text));
             }
             let locale = self
                 .id
@@ -59,5 +59,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Checked against the locked dependency by test_versions.py.
     m.add("ICU_EXPERIMENTAL_VERSION", "0.7.0")?;
     m.add_class::<normalize::PackedNormalizer>()?;
+    m.add_class::<normalize::PackedSegmenter>()?;
     m.add_class::<Transform>()
 }

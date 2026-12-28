@@ -434,8 +434,8 @@ both to test the API before committing to long-lived platform bindings.
 
 ## Next steps for the shared core
 
-1. Measure Latin segmentation through the Python binding, including startup,
-   memory and the cost of unspaced runs.
+1. Extend the [binding benchmarks](docs/packed-dictionary.md#latin-segmentation)
+   to sustained workloads and shared dictionaries across worker processes.
 2. Extend the [public fixtures](tests/fixtures/README.md) to cover normalization
    overrides and source spans. Preserve the Python behavior for callers that
    use analysis.

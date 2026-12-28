@@ -128,3 +128,34 @@ worker through the corpus pass. Output digests matched within each pair.
 The full buffer saves about 31% uncompressed. Loading the entire file in
 Python raises peak memory and the compressed file is about 1% larger.
 Keep SQLite in Python releases while testing the buffer in native runtimes.
+
+## Latin segmentation
+
+The [experimental segmenter](../README.md#try-native-latin-segmentation) uses
+the same v2 file as normalization. Use the following commands to compare
+Python, Rust and mapped storage with identical inputs. Add `--traditional`
+to run the Traditional reader.
+
+```sh
+python tools/benchmark_packed.py /tmp/jawa.bin --segment --corpus wikipedia
+python tools/benchmark_packed.py /tmp/jawa.bin --segment --corpus review --unspaced
+```
+
+These medians use three fresh processes on Apple silicon with CPython 3.13.
+Wikipedia contains 2,000 original lines. The review test removes whitespace
+within each of 156 lines before timing. First use includes import, loading
+and the first conversion. Corpus time includes calls through Python.
+All four modes produced matching output hashes on each input set.
+
+| Input | Python + SQLite | Rust copied | Rust mapped |
+| --- | ---: | ---: | ---: |
+| Wikipedia, Simplified | 408 ms | 36 ms | 38 ms |
+| Wikipedia, Traditional | 355 ms | 30 ms | 30 ms |
+| Unspaced review, Simplified | 200 ms | 14 ms | 14 ms |
+| Unspaced review, Traditional | 153 ms | 9 ms | 9 ms |
+
+On Wikipedia the copied Rust reader took 30.0 ms at first use for Simplified
+and 26.7 ms for Traditional, compared with 39.2 and 37.4 ms for SQLite.
+Peak RSS changed from 46.1 to 42.4 MiB for Simplified and from 40.3 to
+42.1 MiB for Traditional. These tests measure the Latin segmentation stage
+alone. Direct aksara reading has a separate search and transform cost.

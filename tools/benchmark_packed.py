@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from functools import lru_cache, partial
@@ -73,16 +74,21 @@ def worker(args):
     from benchmark_dictionary import peak_mib
     lines = [] if args.fixtures else json.load(sys.stdin)
     first = perf_counter()
-    from transliterasi_jawa import lexicon, normalize, transliterate
+    from transliterasi_jawa import lexicon, normalize, segment, transliterate
 
     if args.worker == "packed":
         install(args.data.read_bytes())
     if args.worker in ("rust", "mmap"):
-        from transliterasi_jawa.experimental import PackedNormalizer
+        from transliterasi_jawa.experimental import PackedNormalizer, PackedSegmenter
 
-        normalize = PackedNormalizer(args.data, mmap=args.worker == "mmap")
-    elif lexicon.compiled() is None:
-        raise RuntimeError("Build the stock SQLite dictionary first")
+        mapped = args.worker == "mmap"
+        convert = (PackedSegmenter(args.data, traditional=args.traditional, mmap=mapped)
+                   if args.segment else PackedNormalizer(args.data, mmap=mapped))
+    else:
+        if lexicon.compiled() is None:
+            raise RuntimeError("Build the stock SQLite dictionary first")
+        convert = normalize if args.normalize else partial(
+            segment if args.segment else transliterate, traditional=args.traditional)
     if args.fixtures:
         import transliterasi_jawa as jawa
 
@@ -97,7 +103,6 @@ def worker(args):
                     raise ValueError(case["id"])
         print(f'{args.worker} passed {len(cases)} cases')
         return
-    convert = normalize if args.normalize else partial(transliterate, traditional=args.traditional)
     convert(lines[0])
     cold = perf_counter() - first
     start = perf_counter()
@@ -112,12 +117,18 @@ def main():
     parser.add_argument("data", type=Path)
     parser.add_argument("--fixtures", type=Path)
     operation = parser.add_mutually_exclusive_group()
-    operation.add_argument("--traditional", action="store_true")
+    parser.add_argument("--traditional", action="store_true")
+    operation.add_argument("--segment", action="store_true", help="segment Latin text")
+    parser.add_argument("--unspaced", action="store_true", help="remove whitespace before segmentation")
     operation.add_argument("--normalize", action="store_true")
     parser.add_argument("--corpus", choices=("review", "wikipedia"), default="review")
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--worker", choices=("packed", "sqlite", "rust", "mmap"), help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.traditional and args.normalize:
+        parser.error("--traditional does not apply to normalization")
+    if args.unspaced and not args.segment:
+        parser.error("--unspaced requires --segment")
     if args.repeat < 1:
         parser.error("--repeat must be positive")
     if args.worker:
@@ -132,13 +143,17 @@ def main():
         return
     if args.traditional:
         command.append("--traditional")
-    if args.normalize:
+    if args.normalize or args.segment:
         timings["rust"] = []
         timings["mmap"] = []
-        command.append("--normalize")
+        command.append("--normalize" if args.normalize else "--segment")
     corpus = ROOT / "data" / "eval" / f"{args.corpus}.txt"
     lines = corpus.read_text(encoding="utf-8").splitlines()
-    inputs = json.dumps(lines if args.normalize else [to_aksara(line, args.traditional) for line in lines]).encode()
+    if args.unspaced:
+        lines = [re.sub(r"\s+", "", line) for line in lines]
+    if not (args.normalize or args.segment):
+        lines = [to_aksara(line, args.traditional) for line in lines]
+    inputs = json.dumps(lines).encode()
     digests = set()
     for n in range(args.repeat):
         for mode in reversed(timings) if n % 2 else timings:
